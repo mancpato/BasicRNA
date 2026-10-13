@@ -29,7 +29,7 @@ y ve qué le pasa a la frontera, o ve cómo los mueve el algoritmo, un punto a l
 10-VariasNeuronas.html  2 o 3 neuronas de estado: paridad y residuo entre tres
 11-LazoComoMatriz.html  el lazo como matriz: la señal de regreso con dos neuronas
 index.html e img/     el portal; miniaturas 900×600, portada, originales/ intactos
-ESPEC-n-*.md          spec previa; se borra al construir, la sustituye su cabecera
+ESPEC-*.md            spec previa; se borra al construir, la sustituye su cabecera
 Explica.md y TODO.md  arquitecturas, fórmulas y cifras medidas; pendientes
 doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 ```
@@ -55,6 +55,6 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- La serie recurrente está completa, de la 7 a la 11; la teoría de la 11 está en `doc/LazoComoMatriz.md` (D19, D23); último commit 0227756.
-- Sigue la 12: una red recurrente pequeña a la que se agrega un mecanismo de atención básico (D24).
-- Antes, decidir qué se hace con `ESPEC-12-Atencion.md`: describe otra cosa, cuatro flechas en el círculo unitario y ninguna red recurrente (`TODO.md`, 6).
+- La serie recurrente está completa, de la 7 a la 11, y el diseño de la 12, la celda LSTM, está cerrado en `ESPEC-CeldaLSTM.md`; último commit 42f2bbc.
+- Sigue construir `12-CeldaLSTM.html`, «La neurona desdoblada»: la neurona de la 8 desdoblada en cuatro, de a una compuerta, en cuatro pasos y sin entrenar.
+- Abierto: el disco todavía numera la atención como la 12 (D24, `ESPEC-12-Atencion.md`, la cabecera de la 9, `TODO.md` 6 y 7b); pasa a la 13 en el cierre de la celda LSTM.
