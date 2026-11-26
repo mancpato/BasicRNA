@@ -663,52 +663,70 @@ function verificarGradiente() {
   return true;
 }
 
-/* ── Retícula y frontera ───────────────────────────────────────────────────*/
+/* ── Retícula y frontera ───────────────────────────────────────────────────
+   Cada nodo guarda el logit de la salida, zy, no ŷ: el mapa lo pasa por la
+   sigmoide para colorear y la frontera es la curva zy = 0. */
 function reticula(theta, clave) {
   var g = new Float64Array(RES * RES);
   for (var i = 0; i < RES; i++) {
     var x2 = 1 - (i / (RES - 1)) * 2;
-    for (var j = 0; j < RES; j++) g[i * RES + j] = evaluar(theta, clave, -1 + (j / (RES - 1)) * 2, x2);
+    for (var j = 0; j < RES; j++) g[i * RES + j] = adelante(theta, clave, -1 + (j / (RES - 1)) * 2, x2).zy;
   }
   return g;
 }
 function aDatos(i, j) {
   return { x1: -1 + (j / (RES - 1)) * 2, x2: 1 - (i / (RES - 1)) * 2 };
 }
+/* Cuadrados marchantes sobre el logit, nivel z = 0.
+   Un nodo es de clase 1 si z >= 0. Es la regla de malClasificados
+   (ŷ >= 0.5) salvo por redondeo: en binary64 la sigmoide vale 0.5 exacto para
+   −3.3e-16 < z < 0, y ahí ŷ >= 0.5 dice clase 1 aunque z sea negativo.
+   Las esquinas de una celda se nombran ai, ad, bd, bi (arriba izquierda,
+   arriba derecha, abajo derecha, abajo izquierda) y sus lados 0 arriba,
+   1 derecha, 2 abajo y 3 izquierda. El caso es 8·ai + 4·ad + 2·bd + bi,
+   con 1 en las esquinas de clase 1, y CASOS dice qué lados une el segmento.
+   Los casos 5 y 10 son la silla: dos esquinas opuestas de cada clase. Ahí
+   decide el promedio de las cuatro: si es >= 0, el centro cuenta como de
+   clase 1 y las esquinas de clase 1 quedan unidas por él, así que los
+   segmentos aíslan las de clase 0; si no, al revés.
+   El cruce sobre un lado se interpola linealmente en z, t = z_a / (z_a − z_b);
+   los dos extremos de un lado que cruza son de clases distintas, así que el
+   denominador nunca es cero.
+   Cada segmento queda dentro de su celda y se dibuja solo, sin unirlo con
+   otros. Antes se ordenaban los puntos de cruce por ángulo y se cerraba el
+   polígono, y en los primeros cientos de pasos, con la frontera abierta o en
+   varias piezas, eso unía puntos lejanos con rectas que no son frontera. */
+var LADOS = [[0, 1], [1, 2], [3, 2], [0, 3]];
+var CASOS = [
+  [],       [[3, 2]], [[2, 1]], [[3, 1]],
+  [[0, 1]], null,     [[0, 2]], [[0, 3]],
+  [[0, 3]], [[0, 2]], null,     [[0, 1]],
+  [[3, 1]], [[2, 1]], [[3, 2]], []
+];
+var AISLA_AI_BD = [[0, 3], [1, 2]], AISLA_AD_BI = [[0, 1], [2, 3]];
 function frontera(g) {
-  var P = [];
-  for (var i = 0; i < RES; i++) for (var j = 0; j < RES; j++) {
-    var v = g[i * RES + j];
-    if (j + 1 < RES) {
-      var vr = g[i * RES + j + 1];
-      if ((v - 0.5) * (vr - 0.5) < 0) {
-        var t = (0.5 - v) / (vr - v), a = aDatos(i, j), b = aDatos(i, j + 1);
-        P.push({ x1: a.x1 + t * (b.x1 - a.x1), x2: a.x2 + t * (b.x2 - a.x2) });
-      }
+  var S = [];
+  for (var i = 0; i + 1 < RES; i++) for (var j = 0; j + 1 < RES; j++) {
+    var z = [g[i * RES + j], g[i * RES + j + 1], g[(i + 1) * RES + j + 1], g[(i + 1) * RES + j]];
+    var caso = (z[0] >= 0 ? 8 : 0) + (z[1] >= 0 ? 4 : 0) + (z[2] >= 0 ? 2 : 0) + (z[3] >= 0 ? 1 : 0);
+    var pares = CASOS[caso];
+    if (pares === null) {
+      // caso 5: ad y bi son de clase 1; caso 10: ai y bd
+      var centroUno = (z[0] + z[1] + z[2] + z[3]) / 4 >= 0;
+      pares = ((caso === 5) === centroUno) ? AISLA_AI_BD : AISLA_AD_BI;
     }
-    if (i + 1 < RES) {
-      var vd = g[(i + 1) * RES + j];
-      if ((v - 0.5) * (vd - 0.5) < 0) {
-        var u = (0.5 - v) / (vd - v), c = aDatos(i, j), d = aDatos(i + 1, j);
-        P.push({ x1: c.x1 + u * (d.x1 - c.x1), x2: c.x2 + u * (d.x2 - c.x2) });
+    var P = [aDatos(i, j), aDatos(i, j + 1), aDatos(i + 1, j + 1), aDatos(i + 1, j)];
+    for (var k = 0; k < pares.length; k++) {
+      var ext = [];
+      for (var e = 0; e < 2; e++) {
+        var m = LADOS[pares[k][e]][0], n = LADOS[pares[k][e]][1];
+        var t = z[m] / (z[m] - z[n]);
+        ext.push({ x1: P[m].x1 + t * (P[n].x1 - P[m].x1), x2: P[m].x2 + t * (P[n].x2 - P[m].x2) });
       }
+      S.push({ a: ext[0], b: ext[1] });
     }
   }
-  return P;
-}
-/* Orden angular alrededor del centroide. Vale mientras el lazo sea estrellado
-   respecto de su centroide, que es el caso de las fronteras entrenadas de estos
-   datos; con pesos al azar puede no serlo, y entonces la curva se cruza a sí
-   misma. No se corrige: pasa sólo al principio, dura pocos cientos de pasos, y
-   una frontera enredada al arrancar dice la verdad sobre la red que hay. */
-function ordenar(P) {
-  if (P.length === 0) return P;
-  var cx = 0, cy = 0;
-  for (var k = 0; k < P.length; k++) { cx += P[k].x1; cy += P[k].x2; }
-  cx /= P.length; cy /= P.length;
-  return P.slice().sort(function (a, b) {
-    return Math.atan2(a.x2 - cy, a.x1 - cx) - Math.atan2(b.x2 - cy, b.x1 - cx);
-  });
+  return S;
 }
 
 /* ── Geometría del diagrama ────────────────────────────────────────────────
@@ -914,7 +932,7 @@ function dibujarMapa(vista, r) {
 
   var g = gridDe(r), cel = lado / RES, i, j;
   for (i = 0; i < RES; i++) for (j = 0; j < RES; j++) {
-    var yhat = g[i * RES + j];
+    var yhat = sigmoide(g[i * RES + j]);
     var alfa = Math.abs(yhat - 0.5) * 2 * 180 / 255;
     ctx.fillStyle = (yhat < 0.5 ? 'rgba(75,139,190,' : 'rgba(232,130,90,') + alfa.toFixed(4) + ')';
     var cx0 = Math.round(MARCO + j * cel), cx1 = Math.round(MARCO + (j + 1) * cel);
@@ -949,17 +967,19 @@ function dibujarMapa(vista, r) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
   ctx.fillText('x₂', o.px, b1.py - 7);
 
-  var P = ordenar(frontera(g));
-  if (P.length > 1) {
-    ctx.strokeStyle = 'rgba(28,34,40,0.85)'; ctx.lineWidth = 2.2;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    for (var k = 0; k < P.length; k++) {
-      var q = aPixel(P[k].x1, P[k].x2);
-      if (k === 0) ctx.moveTo(q.px, q.py); else ctx.lineTo(q.px, q.py);
-    }
-    ctx.closePath(); ctx.stroke();
+  /* La frontera, un segmento por celda. Van todos en un solo trazo, cada uno
+     como subtrayecto propio: no se unen entre sí y el traslape de dos remates
+     redondos no oscurece, porque se rellena una sola vez. */
+  var S = frontera(g);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(28,34,40,0.85)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (var k = 0; k < S.length; k++) {
+    var qa = aPixel(S[k].a.x1, S[k].a.x2), qb = aPixel(S[k].b.x1, S[k].b.x2);
+    ctx.moveTo(qa.px, qa.py); ctx.lineTo(qb.px, qb.py);
   }
+  ctx.stroke();
+  ctx.restore();
 
   for (var d = 0; d < PUNTOS_TRAIN.length; d++) {
     var pt = PUNTOS_TRAIN[d], pp = aPixel(pt[0], pt[1]);
@@ -1652,7 +1672,7 @@ window.EXPL = {
   verificarGradiente: verificarGradiente,
   perdidaMedia: perdidaMedia, perdidaPunto: perdidaPunto,
   malClasificados: malClasificados,
-  evaluar: evaluar, reticula: reticula, frontera: frontera, ordenar: ordenar,
+  evaluar: evaluar, sigmoide: sigmoide, reticula: reticula, frontera: frontera,
   sortearPunto: sortearPunto, pasoCompleto: pasoCompleto, tanda: tanda,
   unPaso: unPaso, tandaDe: tandaDe, reiniciar: reiniciar, redibujar: redibujar,
   puntos: { train: PUNTOS_TRAIN, test: PUNTOS_TEST }

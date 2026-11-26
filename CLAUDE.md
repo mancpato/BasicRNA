@@ -55,6 +55,6 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- La serie recurrente está completa, de la 7 a la 11, y el diseño de la 12, la celda LSTM, está cerrado en `ESPEC-CeldaLSTM.md`; último commit 42f2bbc.
+- Las páginas 1 a 4 trazan la frontera con cuadrados marchantes sobre el logit (D28 a D31); la serie recurrente, de la 7 a la 11, está completa y la celda LSTM, diseñada en `ESPEC-CeldaLSTM.md`; último commit 559bf22.
 - Sigue construir `12-CeldaLSTM.html`, «La neurona desdoblada»: la neurona de la 8 desdoblada en cuatro, de a una compuerta, en cuatro pasos y sin entrenar.
 - Abierto: el disco todavía numera la atención como la 12 (D24, `ESPEC-12-Atencion.md`, la cabecera de la 9, `TODO.md` 6 y 7b); pasa a la 13 en el cierre de la celda LSTM.

@@ -129,3 +129,7 @@ sí mismo —colores, etiquetas, tamaños— no entra aquí.
   proyecto.
 - **D26**, el `README.md` no lleva tope de líneas (2026-10-09). Basta con que sea breve. Reemplaza a D25.
 - **D27**, `Explica.md` documenta el desarrollo de las páginas (2026-10-09). Las arquitecturas, los datos y las cifras medidas, no la teoría; la teoría va en `doc/`.
+- **D28**, la frontera de las páginas 1 a 4 se traza con cuadrados marchantes sobre el logit z de la salida, nivel z = 0 (2026-11-26). Sustituye al orden angular alrededor del centroide con polígono cerrado, que unía puntos lejanos cuando la frontera estaba abierta o tenía varias piezas.
+- **D29**, un nodo de la retícula es de clase 1 si z ≥ 0 (2026-11-26). Es la regla de `malClasificados` (ŷ ≥ 0.5) salvo por redondeo: en binary64 la sigmoide vale 0.5 exacto para −3.3e-16 < z < 0, y ahí las dos reglas difieren. Se aceptó así para no tocar el contador; unificarlas en el signo del logit queda en `TODO.md`.
+- **D30**, en la silla de los cuadrados marchantes (casos 5 y 10) decide el promedio de las cuatro esquinas (2026-11-26). Si es ≥ 0, el centro cuenta como de clase 1 y se unen las esquinas de clase 1; si no, las de clase 0.
+- **D31**, la frontera se dibuja como línea en las cuatro páginas (2026-11-26), con el trazo de la 2. La 1 y la 3 dibujaban puntos sueltos.

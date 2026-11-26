@@ -116,13 +116,6 @@ al mismo tiempo borraría la lección, que es justamente cuántos pasos hacen fa
 Se quedó en +10 y +100 por eso. Si en clase resulta insufrible, la salida menos
 mala es un +500, no un botón que llegue solo al final.
 
-**La frontera enredada de los primeros pasos.** Los puntos de cruce se ordenan
-por ángulo alrededor de su centroide, lo que supone un lazo estrellado. Con los
-pesos iniciales no lo es y la curva se cruza a sí misma durante unos cientos de
-iteraciones. Dice la verdad sobre la red que hay, y se arregla sola, así que se
-dejó; sustituirlo por un seguimiento de contorno en regla es trabajo real y
-beneficia a las cuatro páginas, no sólo a ésta.
-
 **Las tres primeras ya caben proyectadas** en 1196 × 940, con 20 px de margen
 lateral: terminan en 908, 903 y 927 px (medido con Claude Code, en Chrome).
 Por homogeneizar: su margen de arriba y de abajo (28 y 48 px) sigue siendo
@@ -399,3 +392,6 @@ alcanza para eso.
 
 - `index.html` dice «cuatro páginas» en el título, la descripción y la entrada,
   aunque ya lleva once tarjetas.
+- Unificar en el signo del logit la regla de clasificación de las páginas 1 a 4:
+  que `malClasificados` cuente con z ≥ 0, como ya lo hace la frontera (D29).
+  Hoy difieren sólo donde la sigmoide redondea a 0.5, con −3.3e-16 < z < 0.
