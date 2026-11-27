@@ -55,6 +55,6 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- Primer bloque de BasicRNA cerrado (1 a 13, `PROGRESO.md`, D50 y D51); después, la rejilla del portal pone tantas columnas como quepan (mínimo 400 px); arneses en `../BasicRNA-trabajo/portal/`; sobre 619b3e3.
+- Primer bloque de BasicRNA cerrado (1 a 13, `PROGRESO.md`, D50 y D51); después, el portal pone tantas columnas como quepan y la 9 rotula sus dos pérdidas medias, con miniaturas nuevas de la 8 y la 9; arneses en `../BasicRNA-trabajo/portal/`; sobre 286f8dc.
 - Sigue la atención, la 14: construir `14-Atencion.html` desde `ESPEC-14-Atencion.md`, cuyas decisiones abiertas están en su §13.
-- Abierto: la leyenda de la 4 dice «frontera, donde la salida vale 0.5» y la clase se decide con z ≥ 0 (D36); la 9 muestra «media sobre las N» del vector de antes sin decirlo; miniaturas de la 8 y la 9 viejas.
+- Abierto: la leyenda de la 4 dice «frontera, donde la salida vale 0.5» y la clase se decide con z ≥ 0 (D36).

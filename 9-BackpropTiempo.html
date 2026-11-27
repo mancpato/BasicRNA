@@ -928,7 +928,8 @@ var paso = null, fase = -1, u = 0, animando = false, t0 = 0, pendiente = null;
    vector de antes. La excepción es la red dibujada una vez, que lee siempre
    r.theta: es donde cae la suma, y al aplicarse muestra los valores nuevos.
    Los contadores, la cifra de pérdida media, la curva y el pie leen el estado
-   nuevo: miden el entrenamiento, no el paso. */
+   nuevo: miden el entrenamiento, no el paso. Las dos pérdidas medias dicen en
+   su rótulo si son de antes o de después del ajuste. */
 function thetaDibujo(r) { return paso !== null ? paso.thetaAntes : r.theta; }
 function lecturasDibujo(r) { return paso !== null ? paso.lecturasAntes : r.cache.lecturas; }
 /* Lo de antes del ajuste, guardado en el paso al empezarlo. */
@@ -1551,7 +1552,7 @@ function textoPanelTira() {
     ? '<div class="fila">ŷ = ' + s.yhat.toFixed(4) + ' → dice ' + ((s.s >= 0) ? 'Sí' : 'No') +
       (((s.s >= 0) ? 1 : 0) === s.y ? ' <span class="tenue">(acierta)</span>' : ' <span class="tenue">(falla)</span>') +
       '</div><div class="fila"><span class="tenue">pérdida</span> ' + num(s.perdida, 4) + SEP +
-      '<span class="tenue">media sobre las ' + NTRAIN + '</span> ' + num(s.LAntes, 4) + '</div>'
+      '<span class="tenue">media antes del ajuste</span> ' + num(s.LAntes, 4) + '</div>'
     : '<div class="fila mudo">ŷ todavía no llega a la salida</div>' +
       '<div class="fila mudo">la pérdida se calcula al llegar a la salida</div>';
   return h;
@@ -1626,6 +1627,10 @@ function redibujar() {
   nodos.cTrain.textContent = c.eTrain;
   nodos.cTest.textContent = c.eTest;
   nodos.cPerdida.textContent = num(c.L, 4);
+  /* Con un paso en pantalla se ven dos pérdidas medias; cada una dice de qué
+     pesos es. Mientras corre la animación el paso no se ha aplicado. */
+  nodos.dePerdida.textContent = paso === null ? '−log verosimilitud'
+    : (pendiente !== null ? 'antes del ajuste' : 'después del ajuste');
   nodos.cIter.textContent = r.iter;
   nodos.deIter.textContent = 'época ' + (r.epoca + 1) + ' · van ' + r.pos + ' de ' + NTRAIN;
   nodos.cTrain.className = 'cifra ' + (c.eTrain === 0 ? 'cero' : 'noCero');
@@ -1807,7 +1812,8 @@ function montar() {
   }
   nodos.cTrain = par('noCero', 'mal clasificadas', 'de ' + NTRAIN + ' entren.').cifra;
   nodos.cTest = par('noCero', 'mal clasificadas', 'de ' + NTEST + ' prueba').cifra;
-  nodos.cPerdida = par('neutra', 'pérdida media', '−log verosimilitud').cifra;
+  var parPerdida = par('neutra', 'pérdida media', '−log verosimilitud');
+  nodos.cPerdida = parPerdida.cifra; nodos.dePerdida = parPerdida.de;
   var pIter = par('neutra', 'tiras vistas', '');
   nodos.cIter = pIter.cifra; nodos.deIter = pIter.de;
   instr.appendChild(cifras);
