@@ -125,7 +125,7 @@ Es la SEXTA página de BasicRNA y la segunda sobre una red convolucional. La
 quinta usa la red ya entrenada; ésta la entrena. La figura es la de la quinta
 —la misma red, el mismo dibujo— y los controles son los de la cuarta: la
 activación, la tasa η, «Un paso» animado y tandas. Sobre la figura no hay
-ningún gesto: no se pinta, no se gira el filtro, no se señala. El alumno mira
+ningún gesto: no se pinta, no se traspone el filtro, no se señala. El alumno mira
 cómo el algoritmo mueve los 27 parámetros, una imagen a la vez.
 
 LA RED
@@ -159,7 +159,8 @@ posiciones, y su cambio es la SUMA de lo que pide cada posición:
      filtro va sumando. Al final cada celda muestra cuánto subió o bajó.
 Los tiempos 6 y 7 son independientes: se muestran uno tras otro sólo para que
 se lean. Los pesos se aplican AL FINAL del paso; durante toda la animación el
-diagrama muestra los de antes, que son los que produjeron ese ŷ y esas δ.
+diagrama muestra los de antes, que son los que produjeron ese ŷ y esas δ, y se
+queda en los de antes mientras el paso siga en pantalla.
 Con ReLU, al arrancar quedan encendidas en promedio unas 8.5 de 16 posiciones
 (medido con el vector inicial y las 160 imágenes de entrenamiento; puede haber
 0 y puede haber 16). Con 0 encendidas ni el filtro ni las u_p cambian, y sólo
@@ -662,6 +663,14 @@ function faseEn(ms, dur) {
    queda después de una tanda y al reiniciar—. */
 var paso = null, fase = -1, u = 0, animando = false, t0 = 0, pendiente = null;
 
+/* El vector con que se dibuja el diagrama. Mientras se muestra un paso es el
+   de ANTES del ajuste, guardado al empezar: el paso se aplica al terminar la
+   animación con el paso todavía en pantalla, y su mapa, sus δ y sus pulsos son
+   del vector de antes; dibujar el nuevo junto a ellos mezclaría dos estados.
+   Los contadores, la cifra de pérdida media y la curva sí leen el estado
+   nuevo: miden el entrenamiento, no el paso. */
+function thetaDibujo(r) { return paso !== null ? paso.thetaAntes : r.theta; }
+
 /* ── Geometría del diagrama: la de la quinta ───────────────────────────────
    De izquierda a derecha: la imagen, la flecha con el filtro debajo, el mapa,
    las llaves de los grupos, los nodos y la salida con su texto. Todo centrado
@@ -821,7 +830,7 @@ function rayarDisco(ctx, cx, cy, R, claro) {
 }
 
 function dibujarDiagrama(vista) {
-  var r = red(), th = r.theta, clave = redActiva, ctx = vista.ctx, p, q, rr, c, k;
+  var r = red(), th = thetaDibujo(r), clave = redActiva, ctx = vista.ctx, p, q, rr, c, k;
   var hay = paso !== null, nAct = hay ? paso.activos.length : 0;
 
   /* Qué se muestra en cada tiempo. Una vez que algo apareció no se quita hasta
@@ -1202,7 +1211,7 @@ function textoPanelImagen() {
     return '<div class="tit">Ningún paso en curso</div>' +
            '<div class="rotfase mudo">«Un paso» muestra uno completo, en ocho tiempos</div>' +
            '<div class="fila mudo">«+1 época» y «+10 épocas» lo repiten sin animación y sin resaltar nada</div>';
-  var r = red(), y = paso.y;
+  var y = paso.y;
   var s = '<div class="tit">Imagen ' + (paso.pos + 1) + ' de ' + NTRAIN + ' · época ' + (paso.epoca + 1) + '</div>';
   s += '<div class="rotfase">' + FASES[Math.max(0, fase)].rot + '</div>';
   s += '<div class="fila"><span class="tenue">clase verdadera</span> y = ' + y + (y ? ' (vertical)' : ' (horizontal)') + '</div>';
@@ -1211,7 +1220,7 @@ function textoPanelImagen() {
       ((paso.yhat >= 0.5 ? 1 : 0) === y ? ' <span class="tenue">(acierta)</span>' : ' <span class="tenue">(falla)</span>') +
       '</div>' +
       '<div class="fila"><span class="tenue">pérdida</span> ' + paso.perdida.toFixed(4) + SEP +
-      '<span class="tenue">media sobre las ' + NTRAIN + '</span> ' + r.cache.L.toFixed(4) + '</div>'
+      '<span class="tenue">media sobre las ' + NTRAIN + '</span> ' + paso.LAntes.toFixed(4) + '</div>'
     : '<div class="fila mudo">ŷ todavía no llega a la salida</div>' +
       '<div class="fila mudo">la pérdida se calcula al llegar a la salida</div>';
   return s;
@@ -1227,8 +1236,8 @@ function textoPanelDelta() {
   if (fase >= 4) {
     s += '<div class="fila">δ = ŷ − y = ' + signo(paso.dy, 4);
     if (fase >= 5)
-      s += SEP + '<span class="tenue">recibe δ</span> ' + nAct + ' de ' + NMAPA + ' nodos' +
-           (nAct < NMAPA ? ' <span class="tenue">(' + (NMAPA - nAct) + ' con φ′=0)</span>' : '');
+      s += SEP + 'φ′ ≠ 0 <span class="tenue">en</span> ' + nAct + ' de ' + NMAPA + ' nodos' +
+           (nAct < NMAPA ? ' <span class="tenue">(' + (NMAPA - nAct) + ' con φ′ = 0)</span>' : '');
     else s += SEP + '<span class="mudo">δ todavía no regresa a los nodos</span>';
     s += '</div>';
   } else {
@@ -1256,8 +1265,8 @@ function textoPanelDelta() {
 function textoPie(r) {
   if (r.cache.apagada)
     return 'La red está apagada: con ReLU todas las z_p valen cero o menos en las 200 imágenes, todos los ' +
-           'nodos están en cero y la salida es la misma para todas. Sólo c puede cambiar. Con tasas altas pasa más; ' +
-           'Reinicia, o baja η.';
+           'nodos están en cero y la salida es la misma para todas. Sólo c puede cambiar. Con tasas altas pasa más. ' +
+           'Bajar η ya no la enciende: el filtro y las u_p no reciben gradiente. Baja η y reinicia.';
   if (r.clave === 'relu' && r.cache.eTrain === 0 && r.cache.eTest === 0)
     return 'Cero errores en las 160 y en las 40. Sigue entrenando y mira la curva: entre una cuarta parte y la ' +
            'mitad de las redes que llegan a cero vuelven a fallar si se entrenan 50 épocas más (medido en el arnés).';
@@ -1309,7 +1318,8 @@ function cuadro(ahora) {
   redibujar();
   if (ms < paso.total) { requestAnimationFrame(cuadro); return; }
   /* Fin del paso: AQUÍ se aplican los pesos. Durante toda la animación el
-     diagrama mostró los de antes, que son los que produjeron ese ŷ y esas δ. */
+     diagrama mostró los de antes, que son los que produjeron ese ŷ y esas δ,
+     y los sigue mostrando mientras el paso esté en pantalla (thetaDibujo). */
   fase = FASES.length - 1; u = 1;
   var r = red();
   aplicar(r, pendiente);
@@ -1326,6 +1336,9 @@ function unPaso() {
   var i = proximaImagen(r);
   var s = detallar(conAjuste(analizar(r.theta, r.clave, i), eta), r.theta, r.clave);
   s.pos = r.pos; s.epoca = r.epoca;
+  /* Lo de antes del ajuste, para lo que describe el paso (ver thetaDibujo). */
+  s.thetaAntes = r.theta.slice();
+  s.LAntes = r.cache.L;
   s.dur = duraciones(s);
   s.total = s.dur.reduce(function (a, b) { return a + b; }, 0);
   paso = s;
@@ -1544,6 +1557,7 @@ window.EXPL = {
   redes: REDES, redActiva: function () { return redActiva; },
   eta: function () { return eta; }, setEta: function (v) { eta = v; },
   paso: function () { return paso; }, fase: function () { return fase; },
+  thetaDibujo: function () { return thetaDibujo(red()).slice(); },
   propagar: propagar, analizar: analizar, conAjuste: conAjuste, detallar: detallar, acumular: acumular,
   compararGradiente: compararGradiente, verificarGradiente: verificarGradiente,
   perdidaMedia: perdidaMedia, malClasificados: malClasificados, redApagada: redApagada,
@@ -1552,7 +1566,10 @@ window.EXPL = {
   duraciones: duraciones, faseEn: faseEn,
   unPaso: unPaso, tandaEpocas: tandaEpocas, reiniciar: reiniciar, redibujar: redibujar,
   ponerFase: function (f, uu, animar) { fase = f; u = uu; animando = !!animar; redibujar(); },
-  ponerPaso: function (s) { paso = s; },
+  ponerPaso: function (s) {
+    if (s && !s.thetaAntes) { s.thetaAntes = red().theta.slice(); s.LAntes = red().cache.L; }
+    paso = s;
+  },
   cambiarActivacion: function (clave) { redActiva = clave; paso = null; fase = -1; u = 0; redibujar(); }
 };
 

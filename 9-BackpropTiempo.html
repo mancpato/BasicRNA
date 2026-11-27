@@ -175,7 +175,8 @@ LOS OCHO TIEMPOS DE UN PASO
      punto por copia, hacia la única línea de su peso en la red de arriba; y
      ahí cae la suma, punteada sobre esa línea.
 Los pesos se aplican AL FINAL del paso; durante la animación el diagrama y el
-panel muestran los de antes, que son los que produjeron ese ŷ y esas δ.
+panel muestran los de antes, que son los que produjeron ese ŷ y esas δ, y se
+quedan en los de antes mientras el paso siga en pantalla.
 
 EL PULSO QUE SE ACHICA O CRECE
 El cociente δ_1/δ_T no depende del error: es el producto de los seis factores
@@ -903,6 +904,24 @@ function faseEn(ms, dur) {
    tanda, al reiniciar y al cambiar de red—. */
 var paso = null, fase = -1, u = 0, animando = false, t0 = 0, pendiente = null;
 
+/* El vector con que se dibuja el desenrollado. Mientras se muestra un paso es
+   el de ANTES del ajuste, guardado al empezar, y lo mismo las lecturas del
+   panel de tiras: el paso se aplica al terminar la animación con el paso
+   todavía en pantalla, y sus δ, sus factores y lo que pide cada copia son del
+   vector de antes. La excepción es la red dibujada una vez, que lee siempre
+   r.theta: es donde cae la suma, y al aplicarse muestra los valores nuevos.
+   Los contadores, la cifra de pérdida media, la curva y el pie leen el estado
+   nuevo: miden el entrenamiento, no el paso. */
+function thetaDibujo(r) { return paso !== null ? paso.thetaAntes : r.theta; }
+function lecturasDibujo(r) { return paso !== null ? paso.lecturasAntes : r.cache.lecturas; }
+/* Lo de antes del ajuste, guardado en el paso al empezarlo. */
+function guardarAntes(s, r) {
+  s.thetaAntes = r.theta.slice();
+  s.LAntes = r.cache.L;
+  s.lecturasAntes = r.cache.lecturas;
+  return s;
+}
+
 /* ── Dibujo ────────────────────────────────────────────────────────────────*/
 var COLOR_CLASE = ['#4b8bbe', '#e8825a'];
 var BORDE_CLASE = ['#2f6590', '#b35a36'];
@@ -1064,7 +1083,7 @@ function momento() {
 }
 
 function dibujarDiagrama(vista) {
-  var r = red(), th = r.theta, ctx = vista.ctx, an = ancla(), T = T_TR, t, n;
+  var r = red(), th = thetaDibujo(r), ctx = vista.ctx, an = ancla(), T = T_TR, t, n;
   var m = momento();
   ctx.clearRect(0, 0, vista.w, vista.h);
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, vista.w, vista.h);
@@ -1351,7 +1370,7 @@ function dibujarRed(vista) {
    en curso va en negro y, mientras la neurona la lee, se dibuja hasta donde
    va. */
 function dibujarPanel(ctx, r, m) {
-  var t, i, k = iTarea, lect = r.cache.lecturas;
+  var t, i, k = iTarea, lect = lecturasDibujo(r);
   ctx.fillStyle = '#6d777f'; ctx.font = '12px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
   ctx.fillText('lo que diría la red si la tira terminara en ese momento', PAN_X0, PAN_Y1 - 6);
@@ -1501,7 +1520,7 @@ function textoPanelTira() {
     return '<div class="tit">Ningún paso en curso</div>' +
            '<div class="rotfase mudo">«Un paso» muestra uno completo, en ocho tiempos</div>' +
            '<div class="fila mudo">«+1 época» y «+10 épocas» lo repiten sin animación y sin resaltar nada</div>';
-  var r = red(), s = paso;
+  var s = paso;
   var rot = FASES[Math.max(0, fase)].rot;
   if (fase === 6 && animando) {
     var j = Math.min(s.T - 2, Math.floor(u * (s.T - 1))), t = s.T - 2 - j;
@@ -1515,7 +1534,7 @@ function textoPanelTira() {
     ? '<div class="fila">ŷ = ' + s.yhat.toFixed(4) + ' → dice ' + ((s.yhat >= 0.5) ? 'Sí' : 'No') +
       (((s.yhat >= 0.5) ? 1 : 0) === s.y ? ' <span class="tenue">(acierta)</span>' : ' <span class="tenue">(falla)</span>') +
       '</div><div class="fila"><span class="tenue">pérdida</span> ' + s.perdida.toFixed(4) + SEP +
-      '<span class="tenue">media sobre las ' + NTRAIN + '</span> ' + r.cache.L.toFixed(4) + '</div>'
+      '<span class="tenue">media sobre las ' + NTRAIN + '</span> ' + s.LAntes.toFixed(4) + '</div>'
     : '<div class="fila mudo">ŷ todavía no llega a la salida</div>' +
       '<div class="fila mudo">la pérdida se calcula al llegar a la salida</div>';
   return h;
@@ -1626,7 +1645,8 @@ function cuadro(ahora) {
   redibujar();
   if (ms < paso.total) { requestAnimationFrame(cuadro); return; }
   /* Fin del paso: AQUÍ se aplican los pesos. Durante toda la animación el
-     diagrama mostró los de antes, que son los que produjeron ese ŷ y esas δ. */
+     diagrama mostró los de antes, que son los que produjeron ese ŷ y esas δ,
+     y los sigue mostrando mientras el paso esté en pantalla (thetaDibujo). */
   fase = FASES.length - 1; u = 1;
   var r = red();
   aplicar(r, pendiente);
@@ -1650,6 +1670,7 @@ function unPaso() {
   }
   s.pos = r.pos; s.epoca = r.epoca;
   s.lect = leer(r.theta, r.act, x);
+  guardarAntes(s, r);
   s.dur = duraciones(s);
   s.total = s.dur.reduce(function (a, b) { return a + b; }, 0);
   paso = s;
@@ -1876,6 +1897,7 @@ window.EXPL = {
   eta: function () { return eta; },
   setEta: function (v) { eta = v; nodos.slEta.value = v; nodos.valEta.textContent = v.toFixed(2); },
   paso: function () { return paso; }, fase: function () { return fase; },
+  thetaDibujo: function () { return thetaDibujo(red()).slice(); },
   leer: leer, analizar: analizar, conAjuste: conAjuste, pideCopia: pideCopia, cabe: cabe,
   perdidaMedia: perdidaMedia, malClasificadas: malClasificadas, vectorInicial: vectorInicial,
   generarDatos: generarDatos, nuevaRed: nuevaRed, refrescar: refrescar, aplicar: aplicar,
@@ -1884,7 +1906,7 @@ window.EXPL = {
   RED: RED, medioRed: medioRed, desplazamientoRed: desplazamientoRed, lienzoRed: function () { return vistaRed; },
   duraciones: duraciones, faseEn: faseEn, fracLog: fracLog, textoFactor: textoFactor, num: num,
   unPaso: unPaso, tandaEpocas: tandaEpocas, reiniciar: reiniciar, redibujar: redibujar,
-  ponerPaso: function (s) { paso = s; },
+  ponerPaso: function (s) { paso = (s && !s.thetaAntes) ? guardarAntes(s, red()) : s; },
   ponerFase: function (f, uu, animar) { fase = f; u = uu; animando = !!animar; redibujar(); },
   textoPie: function () { return textoPie(red()); }
 };

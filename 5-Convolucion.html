@@ -89,7 +89,7 @@ Es la QUINTA página de BasicRNA y la primera de las dos sobre una red
 convolucional. La red ya viene entrenada y aquí no se mueve ningún peso a
 mano: el alumno cambia la ENTRADA, pintando su propia imagen o eligiendo una de
 la galería, y ve qué hace con ella cada parte de la red. Sobre la red hay un
-solo gesto, girar el filtro, que se explica más abajo. La sexta página,
+solo gesto, trasponer el filtro, que se explica más abajo. La sexta página,
 6-BackpropCNN.html, entrena esta misma red.
 
 Con 27 parámetros ya no tiene sentido moverlos a mano, que era el gesto de las
@@ -129,7 +129,7 @@ en las 160 de entrenamiento, 20 y 20 en las 40 de prueba. Antes de montar se
 comprueba que los pesos del archivo dan cero errores en las dos particiones;
 si no, la página no arranca. El generador guarda además la fila y la columna
 donde empieza cada trazo, sin tocar el orden del sorteo: las usa la
-verificación del filtro girado.
+verificación del filtro traspuesto.
 
 LO QUE EL ALUMNO HACE
 La imagen del diagrama es también el lienzo. Un clic en un píxel lo enciende a
@@ -142,8 +142,8 @@ arranque con algo que mirar.
 
 LA SALIDA PREGUNTA, NO CLASIFICA
 El texto junto a la neurona de salida es «¿Hay un trazo vertical? Sí» o «No»,
-con ŷ a dos decimales; con el filtro girado la pregunta es por un trazo
-horizontal. Con el filtro sin girar nunca dice «horizontal», aunque la red se
+con ŷ a dos decimales; con el filtro traspuesto la pregunta es por un trazo
+horizontal. Con el filtro sin trasponer nunca dice «horizontal», aunque la red se
 entrenó con verticales contra horizontales: el lienzo vacío no es horizontal, y
 la red le contesta que no hay vertical. Medido con estos pesos sobre trazos de 3
 píxeles pintados en 1 sobre fondo 0: los 24 horizontales dicen «No», los 16 verticales
@@ -153,13 +153,14 @@ para esta red: ninguna ventana los tiene bajo su columna central, que es la de
 pesos positivos, y la ReLU apaga todas las celdas que los ven. Por eso los datos
 nunca ponen un trazo en esas columnas.
 
-GIRAR EL FILTRO
-Un clic en el cuadrito del filtro lo gira, y otro lo regresa. En la página se
-dice «girar»; en el código es TRASPONER: el peso de la fila i, columna j pasa a
-la fila j, columna i. Es la operación que corresponde a trasponer la imagen: el
+TRASPONER EL FILTRO
+Un clic en el cuadrito del filtro lo traspone, y otro lo regresa. La página
+dice «trasponer» y no «girar», porque es lo que hace el código: el peso de la
+fila i, columna j pasa a la fila j, columna i; un giro de 90 grados es otra
+operación. Es la operación que corresponde a trasponer la imagen: el
 filtro traspuesto sobre la imagen traspuesta da el mapa traspuesto. Sólo
 cambian esos nueve números; b, los dieciséis u_p y c se quedan iguales. Los u_p
-no se trasponen, así que la red girada no es exactamente la original vista de
+no se trasponen, así que la red traspuesta no es exactamente la original vista de
 lado; funciona porque los dieciséis u_p son positivos, y cualquier celda
 encendida empuja hacia «Sí» esté donde esté. Eso se midió, no se supuso.
 
@@ -168,26 +169,26 @@ misma red busca otra cosa, sin reentrenar. La pregunta de la salida cambia con
 él, y con ella la respuesta correcta de cada imagen: los marcos de la galería y
 el contador se calculan contra la pregunta vigente.
 
-Con el filtro girado el contador deja de estar en cero, y la página lo dice con
+Con el filtro traspuesto el contador deja de estar en cero, y la página lo dice con
 honestidad: los datos no son simétricos. Los trazos verticales nunca tocan las
 columnas 0 y 5, pero los horizontales sí tocan las filas 0 y 5, y un trazo en
-esas filas nunca queda bajo el renglón central del filtro girado, así que la
+esas filas nunca queda bajo el renglón central del filtro traspuesto, así que la
 ReLU apaga todas las celdas que lo ven, igual que a un vertical pintado en la
-columna 0 con el filtro sin girar. Medido con el arnés: 29 errores en las 160 y
+columna 0 con el filtro sin trasponer. Medido con el arnés: 29 errores en las 160 y
 9 en las 40, que son exactamente las 38 horizontales de las filas 0 y 5. Con
 trazos limpios pintados en 1, las 16 horizontales de las filas 1 a 4 dicen
 «Sí», y las 8 de las filas 0 y 5, las 24 verticales y el lienzo vacío dicen
 «No». Las dos líneas que lo explican en la página sólo aparecen con el filtro
-girado, al pie del diagrama, donde sobra lugar y no mueven nada más.
+traspuesto, al pie del diagrama, donde sobra lugar y no mueven nada más.
 
 Antes de montar se verifica que trasponer dos veces devuelve exactamente el
-filtro original, y que con el filtro girado las mal clasificadas son EXACTAMENTE
+filtro original, y que con el filtro traspuesto las mal clasificadas son EXACTAMENTE
 las horizontales cuya fila es 0 o 5, ni una más ni una menos. La primera sola no
 bastaría: un espejo izquierda-derecha también se deshace aplicándolo dos veces y
 deja el detector vertical como estaba; la segunda lo detecta.
 
 El triángulo de b no tiene gesto: b es del filtro, pero no tiene fila ni columna
-que trasponer. Durante el recorrido el filtro no se gira, como no se pinta.
+que trasponer. Durante el recorrido el filtro no se traspone, como no se pinta.
 
 EL DIBUJO, PLANO
 Los números los enseña la página 4; aquí casi no hay cifras. Todo valor se
@@ -258,9 +259,9 @@ DÓNDE VA CADA COSA
 Entra entera en una ventana de 1196 × 940 sin desplazamiento, con el mismo
 criterio que la página 4, y ningún dato aparece dos veces: ŷ sólo junto a la
 salida, los errores sólo en el contador de la galería. El contador cuenta
-contra la pregunta vigente: cero y cero con el filtro sin girar, que es lo que
+contra la pregunta vigente: cero y cero con el filtro sin trasponer, que es lo que
 se verificó al montar, y las horizontales de las filas 0 y 5 con el filtro
-girado.
+traspuesto.
 
 Aritmética nativa de JavaScript, binary64. Un solo archivo, sin dependencias,
 sin build; se abre con doble clic y dibuja con canvas 2D.
@@ -288,8 +289,8 @@ var THETA = [
   1.345844595995589, 1.6678567638799573, -5.862904544863303
 ];
 
-/* El filtro, en sus dos posiciones: tal como se entrenó y traspuesto. Girar el
-   filtro es escoger el otro; THETA no se toca. */
+/* El filtro, en sus dos posiciones: tal como se entrenó y traspuesto.
+   Trasponer el filtro es escoger el otro; THETA no se toca. */
 function trasponer(w) {
   var t = new Array(9);
   for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) t[3 * i + j] = w[3 * j + i];
@@ -401,7 +402,7 @@ function adelante(X, o, w) {
   return { z: z, a: a, t: t, yhat: sigmoide(t) };
 }
 /* La respuesta correcta de la imagen i a la pregunta del filtro g: 1 es «Sí».
-   Con el filtro girado la pregunta es por un trazo horizontal. */
+   Con el filtro traspuesto la pregunta es por un trazo horizontal. */
 function correcta(i, g) { return g ? 1 - DATOS.y[i] : DATOS.y[i]; }
 function malClasificados(g) {
   var tr = 0, te = 0, lista = [];
@@ -416,7 +417,7 @@ function malClasificados(g) {
 /* El mayor a_p que puede dar una imagen con píxeles entre 0 y 1: todos los
    pesos positivos del filtro sobre píxeles en 1 y los negativos sobre píxeles
    en 0. Es la escala fija de la tinta del mapa y de los nodos, y es la misma
-   con el filtro girado, porque trasponer no cambia los nueve números. */
+   con el filtro traspuesto, porque trasponer no cambia los nueve números. */
 var ESCALA_A = (function () {
   var s = THETA[I_B];
   for (var k = 0; k < 9; k++) if (THETA[k] > 0) s += THETA[k];
@@ -529,22 +530,22 @@ function verificarPesos() {
   return e;
 }
 
-/* El giro. Trasponer dos veces tiene que devolver exactamente el filtro
-   original, y con el filtro girado las mal clasificadas tienen que ser
+/* La trasposición. Trasponer dos veces tiene que devolver exactamente el filtro
+   original, y con el filtro traspuesto las mal clasificadas tienen que ser
    EXACTAMENTE las horizontales que empiezan en la fila 0 o en la 5. La segunda
    es la que distingue: un espejo izquierda-derecha también pasa la primera. */
 function verificarGiro() {
   var dos = trasponer(trasponer(FILTROS[0]));
   for (var k = 0; k < 9; k++)
     if (dos[k] !== FILTROS[0][k])
-      throw new Error('el giro: trasponer dos veces no devuelve el filtro original en la entrada ' + k);
+      throw new Error('la trasposición: trasponer dos veces no devuelve el filtro original en la entrada ' + k);
   var e = malClasificados(1), esperadas = [];
   for (var i = 0; i < N; i++)
     if (DATOS.y[i] === 0 && (DATOS.fila[i] === 0 || DATOS.fila[i] === 5)) esperadas.push(i);
   var iguales = e.lista.length === esperadas.length;
   for (var m = 0; iguales && m < esperadas.length; m++) iguales = e.lista[m] === esperadas[m];
   if (!iguales)
-    throw new Error('el giro: con el filtro girado hay ' + e.lista.length + ' mal clasificadas y tendrían que ' +
+    throw new Error('la trasposición: con el filtro traspuesto hay ' + e.lista.length + ' mal clasificadas y tendrían que ' +
                     'ser exactamente las ' + esperadas.length + ' horizontales de las filas 0 y 5');
   return e;
 }
@@ -878,7 +879,7 @@ function alternar(k) {
   galSel = null;
   redibujar();
 }
-/* Girar el filtro: escoger el otro de FILTROS. La imagen, lo señalado y la
+/* Trasponer el filtro: escoger el otro de FILTROS. La imagen, lo señalado y la
    miniatura cargada no cambian; cambian el mapa, la salida, la pregunta, los
    marcos y el contador. */
 function girar() {
@@ -946,7 +947,7 @@ function montar() {
   var legD = document.createElement('div');
   legD.className = 'leyenda';
   legD.innerHTML =
-    '<span class="it">un clic en el filtro lo gira</span>' +
+    '<span class="it">un clic en el filtro lo traspone</span>' +
     '<span class="it"><span class="marca" style="background:#3c64d2"></span>peso positivo</span>' +
     '<span class="it"><span class="marca" style="background:#d23c3c"></span>peso negativo</span>' +
     '<span class="it">grosor = |peso| contra un tope fijo de ' + ESCALA_GROSOR + '</span>' +
@@ -959,7 +960,7 @@ function montar() {
   nodos.nota = document.createElement('div');
   nodos.nota.className = 'nota';
   nodos.nota.innerHTML =
-    '<p>El filtro está girado: sólo cambiaron sus nueve números. El sesgo b, los dieciséis pesos a la ' +
+    '<p>El filtro está traspuesto: sólo cambiaron sus nueve números. El sesgo b, los dieciséis pesos a la ' +
     'salida y c son los mismos de antes.</p>' +
     '<p>Se pierden las horizontales de las filas 0 y 5 porque los datos no son simétricos: los trazos ' +
     'verticales nunca tocan las columnas 0 y 5, pero los horizontales sí tocan las filas 0 y 5, y ninguna ' +

@@ -126,7 +126,7 @@ distinto del de la 4 a la 8 (16 y 22).
 Decidida en lo esencial; lo abierto está al final. Son dos páginas:
 `5-Convolucion.html` usa una red ya entrenada y `6-BackpropCNN.html` la
 entrena. En ninguna se mueven pesos a mano: en la 5 el alumno cambia la
-entrada y puede girar el filtro, y en la 6 sólo cambia los hiperparámetros.
+entrada y puede trasponer el filtro, y en la 6 sólo cambia los hiperparámetros.
 El primer diseño, con máximo global y pesos movidos a mano, se cambió por éste
 porque con 27 parámetros ya no se mueve a mano, y porque así la capa completa
 se entrena de forma visible.
@@ -185,9 +185,9 @@ siguió 50 más. Confianza mínima 0.989, mayor |θ| 5.86, que es el de c, y
 cero errores en las 160 y en las 40. El vector completo lo da
 `elegir-pesos.js`, junto al reporte que se cita abajo.
 
-**Girar el filtro.** Un clic en el cuadrito del filtro lo gira y otro lo
-regresa; en el código es trasponer, que es lo que corresponde a trasponer la
-imagen. Sólo cambian los nueve números del filtro: b, los u_p y c se quedan
+**Trasponer el filtro.** Un clic en el cuadrito del filtro lo traspone y
+otro lo regresa; la página dice «trasponer», no «girar». Trasponer es lo
+que corresponde a trasponer la imagen. Sólo cambian los nueve números del filtro: b, los u_p y c se quedan
 iguales. La razón: el filtro es lo que la red busca, y cambiando el filtro la
 misma red busca otra cosa, sin reentrenar. La pregunta pasa a «¿Hay un trazo
 horizontal?», y los marcos de la galería y el contador se calculan contra

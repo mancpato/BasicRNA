@@ -21,7 +21,7 @@ y ve qué le pasa a la frontera, o ve cómo los mueve el algoritmo, un punto a l
 2-EditParam.html      red 2→4→1, diecisiete a mano, ReLU o tanh global
 3-EditActivFun.html   2→4→1 con activación elegida por neurona (seis)
 4-Backprop.html       SGD de a un punto sobre la red de la 2; expone η
-5-Convolucion.html    CNN 6×6 ya entrenada: se pinta la entrada, el filtro gira
+5-Convolucion.html    CNN 6×6 ya entrenada: se pinta la entrada, el filtro se traspone
 6-BackpropCNN.html    SGD de a una imagen sobre la CNN de la 5; expone η
 7-NeuronaEnElTiempo.html  una neurona en el tiempo: recuerda u olvida
 8-Recurrente.html     red recurrente escalar, cinco a mano; lineal o tanh
@@ -55,6 +55,6 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- Las páginas 1 a 4 trazan la frontera con cuadrados marchantes sobre el logit (D28 a D31); la serie recurrente, de la 7 a la 11, está completa y la celda LSTM, diseñada en `ESPEC-CeldaLSTM.md`; último commit 559bf22.
+- La 4, la 6 y la 9 dibujan el paso mostrado con el estado de antes del ajuste (D32, D33) y la 5 dice trasponer (D34), sobre 944abb5.
 - Sigue construir `12-CeldaLSTM.html`, «La neurona desdoblada»: la neurona de la 8 desdoblada en cuatro, de a una compuerta, en cuatro pasos y sin entrenar.
 - Abierto: el disco todavía numera la atención como la 12 (D24, `ESPEC-12-Atencion.md`, la cabecera de la 9, `TODO.md` 6 y 7b); pasa a la 13 en el cierre de la celda LSTM.
