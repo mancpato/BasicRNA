@@ -42,4 +42,4 @@ La memoria con compuertas, la 12 y la 13:
 
 ## Autoría y licencia
 
-Miguel Ángel Norzagaray Cosío, Departamento Académico de Sistemas Computacionales, UABCS. MIT — ver `LICENSE`.
+Miguel Ángel Norzagaray Cosío, UABCS. MIT — ver `LICENSE`.
