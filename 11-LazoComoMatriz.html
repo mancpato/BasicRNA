@@ -112,6 +112,8 @@
                  border: 1px dashed var(--linea); border-radius: 6px; padding: 10px; }
 
   .leyenda { margin-top: 6px; font-size: 12px; color: var(--tinta-suave); display: flex; flex-wrap: wrap; gap: 2px 14px; line-height: 1.4; }
+  /* El texto de cada renglón va en su propio span: suelto, cada <sub> y <sup>
+     sería un elemento flex aparte y el gap los separaría (σ 1 k, U T). */
   .leyenda .it { display: inline-flex; align-items: center; gap: 5px; }
   .marca { width: 15px; height: 3px; border-radius: 2px; display: inline-block; }
   .marca.guion { background: none !important; border-top: 2px dashed; height: 0; }
@@ -244,7 +246,7 @@ en k = 0, el que se va a recorrer primero (39 → 40).
 El plano (arriba a la derecha): un paso a la vez. La flecha de entrada se
 dibuja con largo 1 sobre el círculo de radio 1 y su largo verdadero se escribe
 abajo; la elipse es la imagen de ese círculo bajo Uᵀ (semiejes σ₁ y σ₂) y, en
-tanh, la de D_t·Uᵀ. Las líneas punteadas son las direcciones que Uᵀ no gira.
+tanh, la de D_t·Uᵀ. Las líneas punteadas son las direcciones que Uᵀ sólo estira (sus eigenvectores).
 La curva (abajo a la derecha) lleva la cuenta acumulada: el largo de la señal,
 el techo σ₁ᵏ y, sólo en lineal, ρᵏ.
 En tanh, junto a la red, el cuadrado de la décima con la memoria h_t como
@@ -296,7 +298,7 @@ var R2 = Math.SQRT1_2, C30 = Math.cos(Math.PI / 6), S30 = Math.sin(Math.PI / 6);
 var MATRICES = [
   { nombre: 'diagonal', U: [[0.9, 0], [0, 0.5]], dT: [R2, R2], simetrica: true,
     rho: 0.9, s1: 0.9, s2: 0.5, normal: true,
-    pista: 'Las neuronas no se mezclan: cada componente se encoge por su propio número. La flecha no gira, pero termina sobre el eje de la neurona 1.' },
+    pista: 'Las neuronas no se mezclan: cada componente se encoge por su propio número. Por eso la flecha sí cambia de dirección: su componente 2 se encoge más rápido y la flecha se acerca al eje de la neurona 1.' },
   { nombre: 'simétrica', U: [[0.8, 0.4], [0.4, 0.8]], dT: [1, 0], simetrica: true,
     rho: 1.2, s1: 1.2, s2: 0.4, normal: true,
     pista: 'En lineal la flecha se alinea con (1, 1) y crece. Pasa a tanh: el eigenvalor 1.2 satura la memoria y la señal se apaga.' },
@@ -344,7 +346,7 @@ function singulares(A) {
   var r = Math.sqrt(Math.max(0, S * S - 4 * det * det));
   return [Math.sqrt((S + r) / 2), Math.sqrt(Math.max(0, (S - r) / 2))];
 }
-/* Las direcciones que A no gira (eigenvectores reales), de largo 1. */
+/* Las direcciones que A sólo estira (eigenvectores reales), de largo 1. */
 function direccionesFijas(A) {
   var e = espectro(A);
   if (e.tipo === 'complejos') return [];
@@ -752,7 +754,7 @@ function dibujarPlano(v, p) {
   ctx.fillStyle = '#8a949c'; ctx.font = '11.5px system-ui, sans-serif'; ctx.textBaseline = 'middle';
   ctx.textAlign = 'right'; ctx.fillText('neurona 1', v.w - 8, cy - 9);
   ctx.textAlign = 'left'; ctx.fillText('neurona 2', cx + 6, 12);
-  // direcciones que Uᵀ no gira
+  // direcciones que Uᵀ sólo estira
   ctx.save(); ctx.setLineDash([2, 4]); ctx.strokeStyle = '#9aa4ac'; ctx.lineWidth = 1.2;
   rec.fijas.forEach(function (d) {
     var L = 2 * Math.max(v.w, v.h);
@@ -1053,16 +1055,16 @@ function montar() {
       '<div class="caja"><div class="tit">El regreso en el plano</div><table class="ficha" id="ficha"></table>' +
         '<div class="pista" id="pista"></div><div id="sitio-plano"></div><div class="pie" id="pie-plano"></div>' +
         '<div class="leyenda">' +
-          '<span class="it"><span class="marca" style="background:#aab3bb"></span>círculo de radio 1</span>' +
-          '<span class="it"><span class="marca" style="background:#5c666f"></span>imagen bajo U<sup>T</sup></span>' +
-          '<span class="it" id="it-elipse-d"><span class="marca guion" style="border-color:#23282e"></span>bajo D·U<sup>T</sup></span>' +
-          '<span class="it"><span class="marca punto" style="border-color:#9aa4ac"></span>sin giro bajo U<sup>T</sup></span>' +
+          '<span class="it"><span class="marca" style="background:#aab3bb"></span><span>círculo de radio 1</span></span>' +
+          '<span class="it"><span class="marca" style="background:#5c666f"></span><span>imagen bajo U<sup>T</sup></span></span>' +
+          '<span class="it" id="it-elipse-d"><span class="marca guion" style="border-color:#23282e"></span><span>bajo D·U<sup>T</sup></span></span>' +
+          '<span class="it"><span class="marca punto" style="border-color:#9aa4ac"></span><span>sin giro bajo U<sup>T</sup></span></span>' +
         '</div></div>' +
       '<div class="caja"><div class="tit">El largo de la señal contra los regresos, k</div><div id="sitio-curva"></div>' +
         '<div class="leyenda">' +
-          '<span class="it"><span class="marca" style="background:rgb(23,150,140)"></span>largo de δ</span>' +
-          '<span class="it"><span class="marca guion" style="border-color:#5c666f"></span>techo σ<sub>1</sub><sup>k</sup></span>' +
-          '<span class="it" id="it-rho"><span class="marca punto" style="border-color:#5c666f"></span>ρ<sup>k</sup></span>' +
+          '<span class="it"><span class="marca" style="background:rgb(23,150,140)"></span><span>largo de δ</span></span>' +
+          '<span class="it"><span class="marca guion" style="border-color:#5c666f"></span><span>techo σ<sub>1</sub><sup>k</sup></span></span>' +
+          '<span class="it" id="it-rho"><span class="marca punto" style="border-color:#5c666f"></span><span>ρ<sup>k</sup></span></span>' +
           '<span class="it" id="nota-rho"></span>' +
         '</div></div>' +
     '</div>';

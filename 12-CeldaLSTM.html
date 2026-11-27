@@ -846,7 +846,7 @@ function el(tag, clase, html) { var e = document.createElement(tag); if (clase) 
 function montar() {
   var raiz = document.getElementById('raiz');
   var caja = el('div', 'caja');
-  var izq = el('div');
+  var izq = el('div'); izq.style.width = DIAG_W + 'px'; izq.style.flex = 'none';
   vista = lienzo(DIAG_W, DIAG_H); izq.appendChild(vista.el);
   var ley = el('div', 'leyenda');
   ley.innerHTML =

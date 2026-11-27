@@ -44,7 +44,7 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 - Ante la duda no se selecciona (6 px; la de OTRO índice al doble; 2.5 px aparte).
 - θ se ordena i·N_oculta + j; el orden traspuesto rompe el ancla.
 - Grosor contra el tope del deslizador, con raíz; nunca contra el máximo.
-- Azul y rojo son el signo del peso y no se reusan para nada más.
+- Azul y rojo son el signo del peso en las líneas (D51).
 - Todo sorteo sale de splitmix32 con semilla fija; nunca Math.random.
 - La 4, la 6, la 9, la 11 y la 13 comparan su gradiente con diferencias centradas al montar.
 - Se proyecta: 1 a 13 caben en 1196×940 sin desplazamiento, y en 1181 de ancho (con barra).
@@ -55,6 +55,6 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- Bloque recurrente cerrado en la 13 (D45 a D49, `PROGRESO.md`); después, la 4 atenúa sólo aristas con ajuste cero y la 11 cuenta «regreso n de 39» (D50); arneses en `../BasicRNA-trabajo/portal/`; sobre 2f18212.
+- Primer bloque de BasicRNA cerrado (1 a 13, `PROGRESO.md`): correcciones de las dos revisiones, D50 y D51; arneses en `../BasicRNA-trabajo/portal/`; sobre 9f22587.
 - Sigue la atención, la 14: construir `14-Atencion.html` desde `ESPEC-14-Atencion.md`, cuyas decisiones abiertas están en su §13.
-- Abierto: la leyenda de la 4 dice «frontera, donde la salida vale 0.5» y la clase se decide con z ≥ 0 (D36); las miniaturas de la 8 y la 9 son de antes de rehacerlas.
+- Abierto: la leyenda de la 4 dice «frontera, donde la salida vale 0.5» y la clase se decide con z ≥ 0 (D36); la 9 muestra «media sobre las N» del vector de antes sin decirlo; miniaturas de la 8 y la 9 viejas.

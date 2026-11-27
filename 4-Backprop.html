@@ -952,10 +952,18 @@ var paso = null, fase = -1, u = 0, animando = false, t0 = 0, pendiente = null, n
    animación con el paso todavía en pantalla, y sus δ, su ŷ y sus pulsos son
    del vector de antes; dibujar el nuevo junto a ellos mezclaría dos estados.
    Los contadores, la cifra de pérdida media, la curva y el mapa sí leen el
-   estado nuevo: miden el entrenamiento, no el paso. */
+   estado nuevo: miden el entrenamiento, no el paso. Las dos pérdidas medias
+   dicen en su rótulo si son de antes o de después del ajuste. */
 function thetaDibujo(r) { return paso !== null ? paso.thetaAntes : r.theta; }
 
 /* ── Dibujo ────────────────────────────────────────────────────────────────*/
+/* La activación junto a la neurona, con dos decimales. Una activación que no
+   es cero pero redondea a 0.00 se escribe con tres cifras significativas:
+   «a=0.00» haría creer que la neurona está apagada, que es otra cosa (φ′=0). */
+function fmtActivacion(a) {
+  return (a !== 0 && Math.abs(a) < 0.005) ? a.toPrecision(3) : a.toFixed(2);
+}
+
 var COLOR_CLASE = ['#4b8bbe', '#e8825a'];
 var C_SENAL = '47,58,68', C_DELTA = '31,138,138', C_SUBE = '122,79,181', C_BAJA = '176,125,43';
 
@@ -1290,7 +1298,7 @@ function dibujarRed(vista, r, aristas) {
     for (var h2 = 0; h2 < NOCULTA; h2++) {
       /* La marca de neurona inactiva va EN EL MISMO RENGLÓN que la activación, no
          debajo: debajo de h₄ está el nodo de sesgo y el rótulo caía encima. */
-      var txt = 'a=' + paso.a[h2].toFixed(2);
+      var txt = 'a=' + fmtActivacion(paso.a[h2]);
       ctx.fillStyle = 'rgb(' + C_SENAL + ')';
       ctx.fillText(txt, GEO.xs[1] + DX, GEO.ys[1][h2] - GEO.RADIO + 10);
       if (anillosOcultos > 0.6 && inactiva[h2]) {
@@ -1393,7 +1401,7 @@ function textoPanelPunto() {
                   : SEP + '<span class="mudo">ŷ todavía no llega a la salida</span>') + '</div>';
   s += (fase >= 3)
     ? '<div class="fila"><span class="tenue">pérdida de este punto</span> ' + paso.perdida.toFixed(4) +
-      SEP + '<span class="tenue">media sobre los ' + PUNTOS_TRAIN.length + '</span> ' +
+      SEP + '<span class="tenue">media antes del ajuste</span> ' +
       paso.LAntes.toFixed(4) + '</div>'
     : '<div class="fila mudo">la pérdida de este punto se calcula al llegar a la salida</div>';
   return s;
@@ -1445,6 +1453,10 @@ function redibujar() {
   nodos.cTrain.textContent = eTrain;
   nodos.cTest.textContent = eTest;
   nodos.cPerdida.textContent = L.toFixed(4);
+  /* Con un paso en pantalla se ven dos pérdidas medias; cada una dice de qué
+     pesos es. Mientras corre la animación el paso no se ha aplicado. */
+  nodos.cPerdida.de.textContent = paso === null ? '−log verosimilitud'
+    : (pendiente !== null ? 'antes del ajuste' : 'después del ajuste');
   nodos.cIter.textContent = r.iter;
   nodos.cTrain.className = 'cifra ' + (eTrain === 0 ? 'cero' : 'noCero');
   nodos.cTest.className = 'cifra ' + (eTest === 0 ? 'cero' : 'noCero');
@@ -1623,6 +1635,7 @@ function montar() {
     rot.appendChild(de);
     caja.appendChild(cifra); caja.appendChild(rot);
     cifras.appendChild(caja);
+    cifra.de = de;
     return cifra;
   }
   nodos.cTrain = par('noCero', 'mal clasificados', 'de ' + PUNTOS_TRAIN.length + ' entren.');
@@ -1738,6 +1751,7 @@ window.EXPL = {
   fase: function () { return fase; },
   thetaDibujo: function () { return thetaDibujo(red()).slice(); },
   adelante: adelante, analizar: analizar, conAjuste: conAjuste, atenuada: atenuada,
+  fmtActivacion: fmtActivacion,
   verificarLados: verificarLados,
   verificarGradiente: verificarGradiente,
   perdidaMedia: perdidaMedia, perdidaPunto: perdidaPunto,

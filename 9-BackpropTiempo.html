@@ -15,7 +15,7 @@
     --naranja: #e8825a;
     --positivo: #3c64d2;
     --negativo: #d23c3c;
-    --verde: #22a050;   /* el paso en turno: su píxel y su estado */
+    --verde: #22a050;   /* el momento en turno: su píxel y su estado */
     --delta: #1f8a8a;   /* δ, la señal de error, en el estado */
     --sube: #7a4fb5;    /* el peso aumenta */
     --baja: #b07d2b;    /* el peso disminuye */
@@ -1865,7 +1865,7 @@ function montar() {
     '<span class="it"><span class="marca" style="background:#7a4fb5"></span>' +
       '<span class="marca" style="background:#b07d2b"></span>punteado sobre la copia: lo que pide, violeta si ' +
       'sube y ocre si baja; sobre la línea de arriba, la suma. Copias y sumas contra el mayor de ESTE paso</span>' +
-    '<span class="it"><span class="llave" style="border:2px solid rgb(' + VERDE + ')"></span>el paso en turno</span>';
+    '<span class="it"><span class="llave" style="border:2px solid rgb(' + VERDE + ')"></span>el momento en turno</span>';
   cajaCol.appendChild(leyC);
   nodos.pie = document.createElement('div');
   nodos.pie.className = 'pie';

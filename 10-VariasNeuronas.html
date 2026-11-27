@@ -908,7 +908,7 @@ function montar() {
   var dv = document.createElement('span'); dv.className = 'divisor'; barra.appendChild(dv);
   var ranura = document.createElement('span'); ranura.className = 'ranura';
   nodos.consigna = document.createElement('span'); nodos.consigna.className = 'consigna';
-  nodos.consigna.textContent = 'Mueve dos parámetros y aparecerán los botones.';
+  nodos.consigna.textContent = 'Tras mover dos parámetros: solución, azar y reinicio.';
   ranura.appendChild(nodos.consigna);
   nodos.botones = [['Mostrar una solución', mostrarSolucion], ['Valores al azar', aleatorizarTodo], ['Reiniciar', restaurarTodo]].map(function (d) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = d[0]; b.style.display = 'none';
