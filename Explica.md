@@ -1,19 +1,22 @@
 
 # BasicRNA
 
-Herramientas interactivas en el navegador para el análisis geométrico y paramétrico de modelos de clasificación binaria basados en redes neuronales.
+Herramientas interactivas en el navegador para las primeras clases de redes neuronales: clasificación binaria con redes densas, convolucionales y recurrentes, y el camino de la señal de gradiente en el tiempo.
 
-Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `binary64`, sin dependencias ni compilación). En los tres primeros módulos los parámetros se ajustan de forma manual mediante controles deslizantes, para observar el impacto directo en la frontera de decisión ($\hat{y} = 0.5$) y en la tasa de error sin recurrir a rutinas de entrenamiento. El cuarto módulo sí entrena: implementa descenso por gradiente estocástico con una muestra por iteración y expone un único hiperparámetro, la tasa de aprendizaje.
+Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `binary64`, sin dependencias ni compilación). Diez de los trece no entrenan. En la 1, la 2, la 3, la 8 y la 10 los parámetros se mueven a mano con un deslizador, para ver el efecto directo en la frontera de decisión ($z = 0$, donde $z$ es el logit de la salida) y en la tasa de error. La 5 trae una red ya entrenada y el alumno cambia la entrada. La 7 avanza un momento a la vez con pesos fijos. La 11 elige una matriz de regreso y un empuje. La 12 construye la celda LSTM en cuatro pasos y la 13 mueve dos parámetros de esa celda. Entrenan la 4, la 6 y la 9: descenso por gradiente estocástico de a un ejemplo, con un solo hiperparámetro expuesto, la tasa de aprendizaje $\eta$.
+
+**Origen de las cifras.** Cada cifra sale de una constante del código, de una verificación que la página hace al montar o de un reporte nombrado, y dice quién la midió: «verificada por la página al montar», «medida por CC con el arnés» (CC es Claude Code), «medida por Claude en el chat», o que la cabecera de la página no registra quién la midió. Las que recalculó CC para este documento dicen cómo.
 
 ## Módulos
 
 ### 1. `1-Perceptron.html` — Perceptrón ($\mathbb{R}^2 \to [0, 1]$)
 
 * **Arquitectura:** 2 entradas, salida con función sigmoide ($\sigma$).
-* **Parámetros (3):** Pesos de entrada $\theta_0, \theta_1$ y sesgo $\theta_2$.
+* **Parámetros (3):** Pesos de entrada $\theta_0, \theta_1$ y sesgo $\theta_2$. Deslizador en $[-6, 6]$ con paso 0.01; la página abre con un sorteo uniforme en ese recorrido, semilla 20260913, y el sorteo $n$ de «Valores al azar» usa la semilla $20260913 + n$.
 * **Ecuación de la frontera:** $\theta_0 x_1 + \theta_1 x_2 + \theta_2 = 0$.
-* **Conjunto de datos:** 200 puntos linealmente separables (160 entrenamiento, 40 prueba) generados con distribuciones gaussianas centradas en $(-0.45, -0.38)$ y $(0.45, 0.40)$.
-* **Objetivo:** Manipular la pendiente y el desplazamiento ortogonal de la recta en $\mathbb{R}^2$ hasta alcanzar cero errores de clasificación. Incluye pesos precalculados mediante descenso por gradiente: $\theta = [3.0041, 2.5568, 0.0366]$.
+* **Conjunto de datos:** 200 puntos linealmente separables (160 entrenamiento, 40 prueba), escritos en el archivo, en dos nubes gaussianas de desviación 0.20 centradas en $(-0.45, -0.38)$ y $(0.45, 0.40)$.
+* **Objetivo:** Manipular la pendiente y el desplazamiento ortogonal de la recta en $\mathbb{R}^2$ hasta alcanzar cero errores de clasificación. Incluye pesos precalculados, $\theta = [3.0041, 2.5568, 0.0366]$: según la cabecera, salieron de descenso por gradiente con $\eta = 0.05$ y momento 0.9, parado al llegar a cero errores en las dos particiones con el mayor $|\theta|$ por encima de 3; no registra quién los calculó.
+* **Al montar:** se verifica el ancla (ver «Especificaciones técnicas»).
 
 ### 2. `2-EditParam.html` — Red 2→4→1 con capa homogénea
 
@@ -25,14 +28,16 @@ Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `bin
   * $\theta_{12 \dots 15}$: Pesos capa oculta a salida $v_j$
   * $\theta_{16}$: Sesgo de salida $b_y$
 
+  Deslizador en $[-6, 6]$ con paso 0.01.
 
-* **Activación de capa oculta:** Selector global entre $\text{ReLU}$ y $\tanh$. Con $\tanh$ se muestra además el intervalo de activación que barre cada neurona oculta sobre las muestras.
-* **Conjunto de datos:** Clases no linealmente separables (disco central contra anillo concéntrico exterior).
-* **Objetivo:** Analizar la pérdida de intuición paramétrica individual en representaciones no lineales y contrastar la geometría de las fronteras resultantes (poligonal con $\text{ReLU}$ vs. suave con $\tanh$). Incluye configuraciones precalculadas con cero errores para ambas funciones.
+* **Activación de capa oculta:** Selector global entre $\text{ReLU}$ y $\tanh$. Con $\tanh$ se muestra además el intervalo de activación que barre cada neurona oculta sobre las 200 muestras.
+* **Conjunto de datos:** 200 puntos (160 y 40), escritos en el archivo, no linealmente separables: la clase 0 en un disco central de radio hasta 0.41 y la clase 1 en el anillo que empieza en 0.60 (recalculado por CC con Python sobre los puntos del archivo: 0.4107 y 0.5973).
+* **Objetivo:** Analizar la pérdida de intuición paramétrica individual en representaciones no lineales y contrastar la geometría de las fronteras resultantes (poligonal con $\text{ReLU}$ vs. suave con $\tanh$). Incluye configuraciones precalculadas con cero errores para ambas funciones; según la cabecera, salieron de descenso por gradiente con $\eta = 0.05$, momento 0.9 e inicialización Xavier, y no registra quién las calculó. Su mayor $|\theta|$ vale 5.22 (recalculado por CC sobre las constantes: 5.08 la de $\text{ReLU}$ y 5.2175 la de $\tanh$).
+* **Al montar:** se verifica el ancla.
 
 ### 3. `3-EditActivFun.html` — Red 2→4→1 con activación por neurona
 
-* **Arquitectura:** Red 2→4→1 con salida sigmoide donde cada neurona oculta $h_j$ admite una función de activación independiente.
+* **Arquitectura:** Red 2→4→1 con salida sigmoide donde cada neurona oculta $h_j$ admite una función de activación independiente. Los 17 parámetros van en el orden de la página 2; aparte, un arreglo de cuatro nombres de activación, uno por neurona.
 * **Catálogo de activaciones disponibles:**
   * Identidad (lineal)
   * Escalón unitario (Heaviside)
@@ -42,15 +47,16 @@ Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `bin
   * Seno ($\sin(z)$)
 
 
-* **Conjuntos de datos:**
+* **Conjuntos de datos** (200 puntos cada uno, 160 y 40, escritos en el archivo). El mínimo de neuronas de cada casilla es resultado de una búsqueda numérica cuyo autor la cabecera no registra; la fila lineal sí se demuestra (cuatro neuronas lineales dan una sola recta).
   1. *Banda:* Cero errores con 1 gaussiana o 2 $\text{ReLU}$ (mínimos hallados por búsqueda numérica; pesos precalculados obtenidos por ajuste numérico).
-  2. *Círculos:* Problema concéntrico con cero errores con 2 gaussianas o 3 $\text{ReLU}$ (mínimos hallados por búsqueda numérica; pesos precalculados obtenidos por ajuste numérico).
-  3. *Franjas periódicas:* Generado por el signo de $\sin(10 x_1)$, con 7 ceros en $(-1, 1)$, es decir 8 regiones en $[-1, 1]^2$. Resuelto exactamente con 1 neurona periódica: la solución está escrita a mano, $w_{x_1} = 10$, $b = 0$, $v = 4$ y el resto en cero, y reproduce la regla que generó las etiquetas.
+  2. *Círculos:* los mismos puntos de la página 2. Cero errores con 2 gaussianas o 3 $\text{ReLU}$ (mínimos hallados por búsqueda numérica; pesos precalculados obtenidos por ajuste numérico).
+  3. *Franjas periódicas:* Generado por el signo de $\sin(10 x_1)$, con 7 ceros en $(-1, 1)$ ($x_1 = k\pi/10$ con $|k| \le 3$), es decir 8 regiones en $[-1, 1]^2$; los puntos ocupan las ocho (recalculado por CC con Python sobre los puntos del archivo). El pie de la página y su cabecera dicen «siete regiones». Resuelto exactamente con 1 neurona periódica: la solución está escrita a mano, $w_{x_1} = 10$, $b = 0$, $v = 4$ y el resto en cero, y reproduce la regla que generó las etiquetas.
      * *Cota para $\text{ReLU}$ y escalón:* con 4 neuronas $\text{ReLU}$, la salida previa a la sigmoide es lineal a trozos con a lo más 4 quiebres. Restringida a cualquier recta tiene a lo más 5 tramos y cruza el cero a lo más 4 veces, lo que da a lo más 5 regiones frente a las 8 de la regla. Con escalón la salida previa es constante a trozos con a lo más 4 saltos y el conteo es el mismo. Es una cota demostrada sobre la regla en el cuadrado, no un resultado de búsqueda.
      * *Gaussiana:* el conteo no aplica, porque cada neurona aporta dos cruces y 8 cruces bastarían en principio. Que 4 gaussianas no lleguen a cero errores es resultado de búsqueda numérica, no cota demostrada.
 
 
-* **Rango del deslizador:** $[-12, 12]$ (paso 0.01) para permitir frecuencias angulares suficientes en la función seno.
+* **Rango del deslizador:** $[-12, 12]$ (paso 0.01) para permitir frecuencias angulares suficientes en la función seno. El sorteo inicial es uniforme en $[-6, 6]$, y la página abre con las cuatro neuronas en $\text{ReLU}$.
+* **Al montar:** se verifica el ancla de las aristas y la de los nodos. Que las tres soluciones den cero errores no se verifica al montar: la cabecera dice que se comprobó al hornearlas.
 
 ### 4. `4-Backprop.html` — Descenso por gradiente estocástico, un paso a la vez
 
@@ -60,7 +66,7 @@ Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `bin
 
   $$\mathcal{L}(\theta) = -\frac{1}{N}\sum_{n=1}^{N}\Big[y_n \log \hat{y}_n + (1-y_n)\log(1-\hat{y}_n)\Big],$$
 
-  evaluada sobre las $N = 160$ muestras de entrenamiento tras cada actualización. El argumento del logaritmo se recorta a $[10^{-12}, 1-10^{-12}]$.
+  evaluada sobre las $N = 160$ muestras de entrenamiento tras cada actualización. Se calcula desde el logit $z$ de la salida con la forma $\max(z, 0) - y\,z + \log(1 + e^{-|z|})$, que es la misma función y no pasa por $\log 0$ aunque $\sigma(z)$ redondee a 0 o a 1; no hay recorte (D35).
 
 * **Paso hacia atrás.** Componer la entropía cruzada con la sigmoide de salida cancela las dos derivadas y deja la diferencia sin factores:
 
@@ -70,30 +76,32 @@ Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `bin
     \frac{\partial \mathcal{L}_n}{\partial v_j} = \delta_y a_j, \qquad
     \frac{\partial \mathcal{L}_n}{\partial b_y} = \delta_y,$$
 
-  con actualización $\Delta\theta = -\eta\, \partial \mathcal{L}_n / \partial \theta$ sobre una sola muestra, sin momento y sin lote. Derivadas de activación: $\varphi'(z) = [z > 0]$ para $\text{ReLU}$ —mismo convenio con que se evalúa, $\varphi(z) = z\,[z>0]$— y $\varphi'(z) = 1 - a^2$ para $\tanh$.
+  con actualización $\Delta\theta = -\eta\, \partial \mathcal{L}_n / \partial \theta$ sobre una sola muestra, sin momento y sin lote. La muestra se sortea con reposición entre las 160. Derivadas de activación: $\varphi'(z) = [z > 0]$ para $\text{ReLU}$ —mismo convenio con que se evalúa, $\varphi(z) = z\,[z>0]$— y $\varphi'(z) = 1 - a^2$ para $\tanh$.
 
-* **Inicialización:** Xavier uniforme, $w \sim U(-a, a)$ con $a = \sqrt{6/(n_{\text{ent}} + n_{\text{sal}})}$ por capa, es decir $a_1 = 1$ y $a_2 = \sqrt{6/5} \approx 1.0954$; sesgos en cero. Es constante del archivo, no perilla: se sortea con la semilla base, es la misma para las dos activaciones y el botón de reinicio devuelve exactamente ese vector. No se usa el muestreo uniforme sobre todo el recorrido del deslizador de los otros módulos: con pesos de magnitud 5 la sigmoide arranca saturada, el gradiente es casi nulo y la curva no baja en los primeros mil pasos.
+* **Inicialización:** Xavier uniforme, $w \sim U(-a, a)$ con $a = \sqrt{6/(n_{\text{ent}} + n_{\text{sal}})}$ por capa, es decir $a_1 = 1$ y $a_2 = \sqrt{6/5} \approx 1.0954$; sesgos en cero. Es constante del archivo, no perilla: se sortea con la semilla base, 20260911, es la misma para las dos activaciones y el botón de reinicio devuelve exactamente ese vector. El sorteo de los puntos usa una semilla derivada de la base. No se usa el muestreo uniforme sobre todo el recorrido del deslizador de los otros módulos: con pesos de magnitud 5 la sigmoide arranca saturada, el gradiente es casi nulo y la curva no baja en los primeros mil pasos.
 
 * **Único hiperparámetro expuesto:** tasa de aprendizaje $\eta \in [0.01, 0.30]$, paso 0.01, valor inicial 0.05. Se congela al comenzar cada paso animado, de modo que lo dibujado coincida con lo aplicado.
 
-* **Convergencia medida** (inicialización y semillas del archivo, $\eta = 0.05$): cero mal clasificados en ambas particiones en la iteración 1413 con $\text{ReLU}$ y 2401 con $\tanh$; en esas iteraciones $\max_i |\theta_i|$ vale 5.26 y 4.45 respectivamente. Continuando hasta $2\times10^4$ iteraciones el máximo ronda 7.8 con $\text{ReLU}$.
+* **Convergencia medida** (inicialización y semillas del archivo, $\eta = 0.05$): cero mal clasificados en ambas particiones en la iteración 1413 con $\text{ReLU}$ y 2401 con $\tanh$, medida por Claude en Chrome sin ventana y en Node (`PROGRESO.md`). En esas iteraciones $\max_i |\theta_i|$ vale 5.26 y 4.45 respectivamente, y continuando hasta $2\times10^4$ iteraciones el máximo ronda 7.8 con $\text{ReLU}$; estas tres cifras están en el comentario de `ESCALA_GROSOR` y no registran quién las midió.
 
-* **Controles de avance:** un paso animado en siete fases (500, 780, 680, 560, 480, 800 y 900 ms; 4.7 s en total) y tandas de 10 y 100 iteraciones con la animación desactivada, que ejecutan exactamente el mismo paso. Al terminar una tanda se apaga el resalte, para no presentar el último punto como representativo del conjunto. Con `prefers-reduced-motion: reduce` el paso se aplica sin animación y se muestra su lectura final.
+* **Controles de avance:** un paso animado en siete fases (500, 780, 680, 560, 480, 800 y 900 ms; 4.7 s en total) y tandas de 10 y 100 iteraciones con la animación desactivada, que ejecutan exactamente el mismo paso. Mientras se muestra un paso, el diagrama lee el vector de antes del ajuste, que es el que produjo ese $\hat{y}$ y esas $\delta$; los contadores, la pérdida, la curva y el mapa leen el de después (D32). Al terminar una tanda se apaga el resalte, para no presentar el último punto como representativo del conjunto. Con `prefers-reduced-motion: reduce` el paso se aplica sin animación y se muestra su lectura final.
 
 * **Codificación visual del paso.** Se separan deliberadamente dos cantidades distintas definidas sobre la misma arista: la señal de error $\delta$, que depende del peso, y el ajuste $-\eta\,\delta_j a_i$, que además depende de la activación entrante.
-  * $\delta$ se dibuja **en el nodo**, como anillo de grosor proporcional a $\sqrt{|\delta| / \max|\delta|}$ del paso.
+  * $\delta$ se dibuja **en el nodo**, como anillo de grosor proporcional a $\sqrt{|\delta| / \max|\delta|}$ del paso; no se dibuja si $|\delta|$ es menor que $10^{-4}$ veces ese máximo.
   * El ajuste se dibuja **en la arista**, como pulso punteado de grosor proporcional a $\sqrt{|\Delta\theta_i| / \max_k |\Delta\theta_k|}$ del paso, con envolvente $\sin(\pi u)$.
   * El signo del ajuste usa dos tonos propios (violeta para incremento, ocre para decremento), porque azul y rojo ya codifican el signo del peso.
-  * La propagación hacia adelante usa un marcador gris que recorre la arista con radio proporcional a la contribución $|\theta_i x_i|$ o $|\theta_i a_i|$ relativa a las de su grupo.
-  * **Advertencia de escala:** el grosor del pulso está normalizado contra el mayor ajuste *del mismo paso*, no contra la magnitud del peso. Es la única escala no absoluta de todo el directorio, y responde a que los diecisiete ajustes de un paso con $\eta$ realista son del orden de $10^{-2}$ o menores. Queda declarado en la leyenda de la página.
+  * La propagación hacia adelante usa un marcador gris que recorre la arista con radio que crece con la raíz de la contribución $|\theta_i x_i|$ o $|\theta_i a_i|$ relativa a la mayor de su grupo.
+  * **Advertencia de escala:** el grosor del pulso está normalizado contra el mayor ajuste *del mismo paso*, no contra la magnitud del peso. Es la única escala no absoluta de la página (la 6 y la 9 usan la misma escala relativa para sus ajustes), y responde a que los diecisiete ajustes de un paso con $\eta$ realista son del orden de $10^{-2}$ o menores. Queda declarado en la leyenda de la página.
 
-* **Neuronas inactivas en el paso hacia atrás:** cuando $\varphi'(z_j) = 0$ —lo que con $\text{ReLU}$ ocurre siempre que $z_j \le 0$, y con $\tanh$ sólo por saturación numérica— la neurona no recibe señal y sus cinco aristas incidentes no cambian. La página atenúa esas aristas y rotula el nodo con $\varphi'=0$. Es el enlace con el escalón del módulo 3, cuya derivada es nula en todo punto donde existe.
+* **Neuronas inactivas en el paso hacia atrás:** cuando $\varphi'(z_j) = 0$ —lo que con $\text{ReLU}$ ocurre siempre que $z_j \le 0$, y con $\tanh$ sólo por saturación numérica— la neurona no recibe señal y sus cinco aristas incidentes no cambian. La página atenúa esas aristas y rotula el nodo con $\varphi'=0$. «Neurona muerta» se reserva para la que queda inactiva con todos los datos y ya no se recupera (D38). Es el enlace con el escalón del módulo 3, cuya derivada es nula en todo punto donde existe.
 
 * **Curva de la pérdida:** $\mathcal{L}$ frente al número de iteraciones, trazada desde la iteración cero y diezmada a un valor por columna de píxel (valores reales, no promedios de tramo). Incluye una marca en $\ln 2 \approx 0.693$, el valor de un clasificador que asigna probabilidad $0.5$ a toda muestra. Existe porque el contador de mal clasificados es entero y, actualizando de a un punto, brinca y ocasionalmente empeora: sin una cantidad continua al lado no hay forma de ver que el descenso progresa.
 
+* **Al montar:** se verifican el ancla y el gradiente (ver «Especificaciones técnicas»).
+
 ### 5. `5-Convolucion.html` — CNN 6×6 ya entrenada
 
-* **Arquitectura:** imagen de $6 \times 6$, un filtro de $3 \times 3$ con sesgo y sin relleno, mapa de $4 \times 4$, activación $\text{ReLU}$, 16 nodos y salida sigmoide. Etiqueta $1$ = vertical.
+* **Arquitectura:** imagen de $6 \times 6$, un filtro de $3 \times 3$ con sesgo y sin relleno, mapa de $4 \times 4$, activación $\text{ReLU}$, 16 nodos y salida sigmoide. Etiqueta $1$ = vertical. En rigor la operación es correlación cruzada: el índice del filtro no se invierte.
 
 * **Parámetros (27):**
   * $\theta_{0 \dots 8}$: pesos del filtro $w_{rs}$, por renglones
@@ -101,23 +109,25 @@ Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `bin
   * $\theta_{10 \dots 25}$: pesos $u_p$ de cada nodo a la salida
   * $\theta_{26}$: sesgo de salida $c$
 
-  La celda $p$ del mapa está en la fila $i_p = \lfloor p/4 \rfloor$ (`p>>2`) y la columna $j_p = p \bmod 4$ (`p&3`).
+  La celda $p$ del mapa está en la fila $i_p = \lfloor p/4 \rfloor$ (`p>>2`) y la columna $j_p = p \bmod 4$ (`p&3`). Ningún parámetro se mueve a mano: el alumno pinta la imagen (cada clic pone un píxel en 0 o en 1) o la elige de la galería.
 
 * **Ecuaciones:**
 
   $$z_p = b + \sum_{r=0}^{2}\sum_{s=0}^{2} w_{rs}\, x_{i_p+r,\; j_p+s}, \qquad a_p = \max(z_p, 0), \qquad \hat{y} = \sigma\Big(c + \sum_{p=0}^{15} u_p\, a_p\Big).$$
 
-* **Conjunto de datos:** 200 imágenes, un segmento de longitud 3 vertical u horizontal, con una sola intensidad por imagen en [0.75, 1], sobre fondo con ruido uniforme en [0, 0.25]. El trazo no toca las columnas 0 y 5: los horizontales empiezan en la columna 1 o 2. Sin ese margen esos trazos serían invisibles: medido con los pesos de la página 5, un vertical de 3 píxeles pintado en la columna 0 o en la 5 da la misma salida que el lienzo vacío, porque ninguna ventana lo tiene bajo su columna central y la ReLU apaga las celdas que lo ven. Estratificados: 80 verticales y 80 horizontales en las 160 de entrenamiento, 20 y 20 en las 40 de prueba, en orden mezclado dentro de cada partición.
+* **Conjunto de datos:** 200 imágenes generadas por la página con splitmix32 y la semilla 20260928, un segmento de longitud 3 vertical u horizontal, con una sola intensidad por imagen en [0.75, 1], sobre fondo con ruido uniforme en [0, 0.25]. El trazo no toca las columnas 0 y 5: los horizontales empiezan en la columna 1 o 2. Sin ese margen esos trazos serían invisibles: medido con los pesos de la página 5 (la cabecera no registra quién lo midió), un vertical de 3 píxeles pintado en la columna 0 o en la 5 da la misma salida que el lienzo vacío, porque ninguna ventana lo tiene bajo su columna central y la ReLU apaga las celdas que lo ven. Estratificados: 80 verticales y 80 horizontales en las 160 de entrenamiento, 20 y 20 en las 40 de prueba, en orden mezclado dentro de cada partición.
 
-* **Pesos incluidos:** La página trae dentro los pesos elegidos así: de los arranques con datos estratificados que llegaron a cero, el vector con mayor confianza mínima entre los que tienen todos sus parámetros con |θ| ≤ 6. La confianza mínima es la menor probabilidad que la red da a la clase correcta entre las 200 imágenes. Es el arranque 50128, con ReLU y η = 0.1, en la época 58: llegó a cero en la 8 y siguió 50 más. Confianza mínima 0.989, mayor |θ| 5.86, que es el de c, y cero errores en las 160 y en las 40. El vector completo lo da `elegir-pesos.js`, junto al reporte que se cita abajo.
+* **Pesos incluidos:** La página trae dentro los pesos elegidos así: de los arranques con datos estratificados que llegaron a cero, el vector con mayor confianza mínima entre los que tienen todos sus parámetros con |θ| ≤ 6. La confianza mínima es la menor probabilidad que la red da a la clase correcta entre las 200 imágenes. Es el arranque 50128, con ReLU y η = 0.1, en la época 58: llegó a cero en la 8 y siguió 50 más. Confianza mínima 0.989 y cero errores en las 160 y en las 40; el vector salió del arnés `../BasicRNA-trabajo/entrena-cnn/elegir-pesos.js`, y ni la cabecera ni `TODO.md` registran quién lo corrió. El mayor |θ| vale 5.86 y es el de c (recalculado por CC sobre las constantes: 5.8629, índice 26). Que den cero errores en las dos particiones lo verifica la página al montar.
 
-* **Trasponer el filtro:** Un clic en el cuadrito del filtro lo traspone y otro lo regresa; la página dice «trasponer» y no «girar» (un giro de 90 grados es otra operación). Trasponer es lo que corresponde a trasponer la imagen. Sólo cambian los nueve números del filtro: b, los u_p y c se quedan iguales. La razón: el filtro es lo que la red busca, y cambiando el filtro la misma red busca otra cosa, sin reentrenar. La pregunta pasa a «¿Hay un trazo horizontal?», y los marcos de la galería y el contador se calculan contra ella. Medido con el arnés sobre el conjunto de la página: 29 errores en las 160 y 9 en las 40, que son exactamente las 38 horizontales de las filas 0 y 5, por la misma razón que un vertical en la columna 0 o 5: los datos no son simétricos, porque los verticales nunca tocan esas columnas y los horizontales sí tocan esas filas. Con trazos limpios en 1, las 16 horizontales de las filas 1 a 4 dicen «Sí», las 8 de las filas 0 y 5, las 24 verticales y el lienzo vacío dicen «No». La página verifica al montar que trasponer dos veces devuelve el filtro y que las mal clasificadas son exactamente esas 38.
+* **Trasponer el filtro:** Un clic en el cuadrito del filtro lo traspone y otro lo regresa; la página dice «trasponer» y no «girar» (un giro de 90 grados es otra operación; D34). Trasponer es lo que corresponde a trasponer la imagen. Sólo cambian los nueve números del filtro: b, los u_p y c se quedan iguales. La razón: el filtro es lo que la red busca, y cambiando el filtro la misma red busca otra cosa, sin reentrenar. La pregunta pasa a «¿Hay un trazo horizontal?», y los marcos de la galería y el contador se calculan contra ella. Con el filtro traspuesto hay 29 errores en las 160 y 9 en las 40, que son exactamente las 38 horizontales de las filas 0 y 5 (verificada por la página al montar), por la misma razón que un vertical en la columna 0 o 5: los datos no son simétricos, porque los verticales nunca tocan esas columnas y los horizontales sí tocan esas filas. Con trazos limpios en 1, las 16 horizontales de las filas 1 a 4 dicen «Sí», las 8 de las filas 0 y 5, las 24 verticales y el lienzo vacío dicen «No» (la cabecera no registra quién lo midió).
 
-* **Argumento de las tres columnas y las tres filas:** El perceptrón de la primera página no puede con estos datos: las tres columnas de un cuadrado 3×3 suman lo mismo que sus tres filas, así que ninguna función lineal de los píxeles separa las clases. La imposibilidad se atribuye a ese argumento aplicado a la regla que genera los datos (verificado numéricamente, 2.7e-15), no al contador: sobre la muestra, la programación lineal con los 36 píxeles empieza a fallar desde unas 76 imágenes, y eso mide la capacidad lineal, cuántas imágenes alcanza a separar una función lineal con esa cantidad de rasgos, no la estructura del problema.
+* **Argumento de las tres columnas y las tres filas:** El perceptrón de la primera página no puede con estos datos: las tres columnas de un cuadrado 3×3 suman lo mismo que sus tres filas, así que ninguna función lineal de los píxeles separa las clases. La imposibilidad se atribuye a ese argumento aplicado a la regla que genera los datos (verificado numéricamente, 2.7e-15), no al contador: sobre la muestra, la programación lineal con los 36 píxeles empieza a fallar desde unas 76 imágenes, y eso mide la capacidad lineal, cuántas imágenes alcanza a separar una función lineal con esa cantidad de rasgos, no la estructura del problema. Las dos cifras vienen de `TODO.md` §4, que no registra quién las midió.
+
+* **Al montar:** se verifican el ancla (las posiciones p de celdas, nodos, ventanas y líneas), que los pesos den cero errores en las 160 y en las 40, que trasponer dos veces devuelva el filtro y que con el filtro traspuesto las mal clasificadas sean exactamente esas 38.
 
 ### 6. `6-BackpropCNN.html` — Un filtro 3×3 que aprende
 
-* **Arquitectura y parámetros:** los del módulo 5 (la misma red, 27 parámetros en el mismo orden), con activación conmutable entre $\text{ReLU}$ y lineal.
+* **Arquitectura y parámetros:** los del módulo 5 (la misma red, 27 parámetros en el mismo orden), con activación conmutable entre $\text{ReLU}$ y lineal, y las mismas 200 imágenes, generadas con la misma semilla.
 
 * **Paso hacia atrás:**
 
@@ -127,13 +137,13 @@ Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `bin
     \frac{\partial \mathcal{L}}{\partial b} = \sum_{p} \delta_p, \qquad
     \frac{\partial \mathcal{L}}{\partial w_{rs}} = \sum_{p} \delta_p\, x_{i_p+r,\; j_p+s},$$
 
-  con actualización $\Delta\theta = -\eta\, \partial \mathcal{L} / \partial \theta$.
+  con actualización $\Delta\theta = -\eta\, \partial \mathcal{L} / \partial \theta$. La pérdida es la de la página 4, calculada desde el logit y sin recorte (D35).
 
-* **Entrenamiento:** SGD de a una imagen. Una época es una pasada por las 160 imágenes de entrenamiento, cada una una vez, en orden barajado de nuevo en cada época. Tasa $\eta \in [0.01, 0.20]$, inicial 0.05. Inicialización Xavier uniforme: $w$ en $\pm\sqrt{6/10}$, $u$ en $\pm\sqrt{6/17}$, $b = c = 0$. Sorteos con `splitmix32`. Activación $\text{ReLU}$ o lineal.
+* **Entrenamiento:** SGD de a una imagen. Una época es una pasada por las 160 imágenes de entrenamiento, cada una una vez, en orden barajado de nuevo en cada época. Tasa $\eta \in [0.01, 0.20]$, inicial 0.05. Inicialización Xavier uniforme: $w$ en $\pm\sqrt{6/10}$, $u$ en $\pm\sqrt{6/17}$, $b = c = 0$. Sorteos con `splitmix32`. Activación $\text{ReLU}$ o lineal; cada una conserva su entrenamiento. Mientras se muestra un paso, el diagrama lee el vector de antes del ajuste (D32).
 
 * **Escala del cambio:** una sola para los 27 parámetros, contra el mayor $|\Delta\theta|$ del paso, con raíz.
 
-* **Al montar:** se verifican el ancla, los datos y el gradiente contra diferencias centradas (tolerancia $10^{-5}$), con un control que debe rechazar $b$ con el signo invertido.
+* **Al montar:** se verifican el ancla; los datos (80 y 80 en entrenamiento, 20 y 20 en prueba, tres píxeles de trazo en cada imagen); y el gradiente contra diferencias centradas ($h = 10^{-6}$, tolerancia $10^{-5}$), en las dos activaciones, con el vector inicial y con vectores al azar en $\pm 1.5$, al menos 500 derivadas, con un control que debe rechazar $b$ con el signo invertido. Con $\text{ReLU}$ se salta el ensayo si alguna $z_p$ está a menos de $10^{-4}$ de cero.
 
 * **Cifras medidas** (las midió Claude Code con el arnés, `reporte.txt`): La fuente es `../BasicRNA-trabajo/entrena-cnn/reporte.txt`, fuera del repositorio. Con ReLU y datos estratificados, 200 arranques por tasa, semilla de datos 20260928 y tope de 100 épocas. Llegar es tener cero errores en las 160 y en las 40 al final de una época. Un arranque apagado termina con todas las z_p ≤ 0 en las 200 imágenes: todos los nodos en cero y la misma salida para todas.
 
@@ -148,30 +158,191 @@ Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `bin
 
   Con lineal no llega ninguno, en ninguna tasa. Los apagados crecen con la tasa, y ésa es la razón para exponerla; enlaza con las neuronas inactivas de la cuarta página. Entre el 25 % y el 51 % de los que llegan a cero vuelven a tener errores si se sigue entrenando 50 épocas más (con los estratificados, del 25 % al 46 %), y por eso la curva de la pérdida es necesaria. El éxito varía con el conjunto de datos: con ReLU y η = 0.05, en 21 conjuntos, va de 46 a 96 de 200 con sorteo libre, donde la semilla 20260928 da 96, la mejor de las 21 y no la típica (mediana 75); con los estratificados va de 60 a 92, y la 20260928 da 79, cerca de la mediana 76. La prueba casi nunca se separa del entrenamiento: con η = 0.05, 9 de 200 arranques estratificados tienen en alguna época cero errores en entrenamiento y alguno en prueba (8 de 200 con sorteo libre).
 
-* **Arranque por omisión:** semilla 50013, definitiva (D39); el orden de las épocas no se contrastó con el arnés (`TODO.md` §4).
+* **Arranque por omisión:** semilla 50013, definitiva (D39). Con el barajado de la página llega a cero errores con ReLU y η = 0.05 en la época 9, medida por Claude en el chat (`TODO.md` §4) y otra vez por Claude en Chrome sin ventana (`PROGRESO.md`); el reporte del arnés dice 10, porque el orden de las épocas de la página no se contrastó con el del arnés.
+
+### 7. `7-NeuronaEnElTiempo.html` — Una neurona en el tiempo
+
+* **Arquitectura:** una neurona lineal que lee una tira de píxeles, uno por momento, con un lazo de su salida anterior; y una neurona sigmoide que contesta al final. No entrena y no tiene deslizadores: el único gesto es avanzar un momento; además se pintan los píxeles y se eligen el modo y la longitud.
+
+* **Parámetros (4, fijos):** $w = 2$ (píxel), $u$ (lazo), $b = -1$ (sesgo) y $v = 4$ (salida); el sesgo de la salida vale 0 y no se dibuja. Sólo $u$ cambia con el modo: «Recuerda», $u = 1$, y «Olvida», $u = 0$.
+
+* **Ecuaciones:** $h_0 = 0$, $\;h_t = w\,x_t + u\,h_{t-1} + b$, $\;\hat{y} = \sigma(v\,h_T)$. Con recuerda, $h_t$ es unos menos ceros leídos hasta $t$ y la pregunta es «¿Hay más unos que ceros?»; con olvida, $h_t = 2x_t - 1$ y la pregunta es «¿el último píxel es 1?». Son las soluciones lineales de la mayoría y del último de la página 8.
+
+* **Datos:** la tira cargada, de 7 o de 9 píxeles; abre en 1110100 (los dos píxeles más de la de 9 son 1 y 0). Las dos longitudes son impares: con recuerda el estado final nunca vale 0. Todos los valores son enteros exactos.
+
+* **Al montar:** el ancla de la red dibujada una vez (cada peso con una línea, los dos extremos del lazo sobre la neurona); el ancla del registro, para 7 y 9 (una copia del píxel y del sesgo por columna, una del lazo por columna, contando la que sale del 0 inicial); la cuenta, en las 128 tiras de 7 y las 512 de 9, momento por momento, contra unos menos ceros o $2x_t - 1$, con la respuesta igual a la de la tarea; y el control: la neurona de olvida comparada contra la cuenta de recuerda tiene que fallar.
+
+* **Cifras medidas:** el contenido mide 836 × 1158 px, también con una ventana de 1181 px de ancho, medido por Claude en Chromium sin ventana.
+
+### 8. `8-Recurrente.html` — Una neurona recurrente, a mano
+
+* **Arquitectura:** una neurona de estado que lee la tira de izquierda a derecha y una salida sigmoide que lee el último estado. Interruptor de activación del estado: lineal o $\tanh$; cambiarlo no toca $\theta$.
+
+* **Parámetros (5):** $\theta = [w, u, b, v, c]$: entrada → estado, estado anterior → estado, sesgo del estado, estado → salida y sesgo de la salida. Deslizador en $[-6, 6]$ con paso 0.01. La página abre con un sorteo uniforme en $[-2, 2]$, semilla 20260913, y el sorteo $n$ de «Valores al azar» usa $20260913 + n$.
+
+* **Ecuaciones:** $h_0 = 0$, $\;h_t = \varphi(w\,x_t + u\,h_{t-1} + b)$, $\;\hat{y} = \sigma(v\,h_T + c)$. Con $w = 2$, $b = -1$ y $\varphi$ lineal, $h_T = \sum_t s_t\, u^{T-t}$ con $s_t = \pm 1$: la recurrencia es el método de Horner sobre el polinomio de coeficientes $s_1 \dots s_T$.
+
+* **Tareas:** «El último», «La mayoría» y «El primero» (¿el último píxel es 1?, ¿hay más unos que ceros?, ¿el primer píxel es 1?). Las soluciones están escritas, no entrenadas, en el orden $[w, u, b, v, c]$:
+
+  ```
+                 el último         la mayoría              el primero
+  lineal    [2, 0, −1, 4, 0]   [2, 1, −1, 4, 0]        [2, 2, −1, 4, 0]
+  tanh      [2, 0, −1, 4, 0]   [0.28, 1.06, −0.14, 6, 0]   [2, 3, −1, 4, 0]
+  ```
+
+* **Datos:** entrenamiento son las 128 tiras de 7 píxeles, todas, en orden binario; prueba son 40 tiras distintas de 9, sorteadas con splitmix32 y la semilla 20260929. La página abre con la tira 1010100.
+
+* **Al montar:** el ancla con copias, para 7 y 9 píxeles (cada índice con su número exacto de copias y cada copia uniendo lo que tiene que unir); el ancla de la red dibujada una vez; que las seis soluciones den cero errores en las dos particiones de su tarea; y que la recurrencia lineal coincida con el polinomio evaluado término a término (diferencia relativa de a lo más $10^{-12}$), con el vector inicial y las seis soluciones.
+
+* **Cifras medidas:**
+  * Con $\tanh$, $w = 2$, $u = 3$ y $b = -1$, los intervalos $[0.9524, 1)$ y $(-1, -0.9524]$ son invariantes bajo las dos entradas; el punto fijo estable de $\tanh(3h - 1)$ es 0.952427 y el inestable 0.530090, calculados por Claude con bisección en binary64.
+  * Sin registro de quién las midió, en la cabecera: en la lineal con $v > 0$ y $c = 0$, los $u$ sin errores en las 128 tiras son $|u| \le 0.5$, $[0.925, 1.085]$ y $|u| \ge 1.985$; en la mayoría la ventana es $[0.955, 1.050]$ con las 40 de prueba. Con $\tanh$ y la solución de la mayoría, cero errores en las 512 tiras de 9, 2 de 2048 en las de 11 y 22 de 8192 en las de 13. La menor confianza en la clase correcta es 0.98 en las lineales y en el primero con $\tanh$, 0.95 en el último con $\tanh$ y 0.62 en la mayoría con $\tanh$. Con el sorteo en $\pm 6$, el 96 % de las tiras sale con $\hat{y}$ pegada a 0 o a 1, y con $\pm 2$ el 48 % (200 sorteos, en la lineal).
+  * El contenido mide 919 px de alto, también con 1181 px de ancho, medido por Claude en Chromium sin ventana.
+
+### 9. `9-BackpropTiempo.html` — Retropropagación en el tiempo
+
+* **Arquitectura y parámetros:** la red de la página 8 sin cambios, $\theta = [w, u, b, v, c]$, lineal o $\tanh$, con sus tres tareas. Las seis combinaciones de tarea y activación arrancan del mismo vector y cada una conserva su entrenamiento.
+
+* **Paso hacia atrás:** $\delta = \hat{y} - y$ en la salida; $\delta_T = \delta\, v\, \varphi'(z_T)$; $\delta_t = \delta_{t+1}\, u\, \varphi'(z_t)$, con la $\varphi'$ del estado de la izquierda, que es el factor escrito sobre cada flecha. Cada copia pide su parte y cada parámetro cambia por la suma: la copia $t$ de $w$ pide $\delta_t x_t$, la de $b$ pide $\delta_t$ y la de $u$ que une el estado $t$ con el $t+1$ pide $\delta_{t+1} h_t$. La pérdida se calcula desde el logit $s$, $\max(s, 0) - y\,s + \log(1 + e^{-|s|})$, sin recorte (D35); la clase se decide con $s \ge 0$.
+
+* **Entrenamiento:** SGD de a una tira. Una época es una pasada por las 128 tiras, en orden barajado de nuevo cada época (Fisher–Yates); «Un paso» animado en ocho tiempos, «+1 época» y «+10 épocas». Tasa $\eta \in [0.01, 0.30]$, inicial 0.10. Arranque: cinco números uniformes en $\pm 0.5$ con splitmix32 y la semilla 1001, $\theta = [-0.4850, 0.2080, 0.3083, 0.3056, 0.4079]$; del mismo sorteador salen los barajados. La página abre en «el último» con $\tanh$. Mientras se muestra un paso, el diagrama y el panel leen el vector de antes del ajuste (D32), salvo la red dibujada una vez, que muestra los valores nuevos al aplicarse el paso (D33).
+
+* **Datos:** los de la página 8 (las 128 tiras de 7 y las 40 de 9, semilla 20260929). Las 40 de prueba no entrenan.
+
+* **Escalas:** el anillo de $\delta$ va en escala logarítmica y absoluta, de $10^{-9}$ a 10, y bajo cada estado se escribe la potencia de diez de $|\delta|$; el pulso de lo que pide cada copia va contra el mayor de ese paso, con raíz, en una sola escala con las cinco sumas.
+
+* **Divergencia:** un paso se aplica sólo si el vector nuevo es finito y da un logit finito en las 168 tiras; si no, no se aplica, la red queda en su último estado finito y el pie lo dice.
+
+* **Al montar:** el ancla con copias, para 7 y 9; el ancla de la red dibujada una vez; los datos (las 128 tiras son 0..127 en binario, las 40 de prueba son distintas); el gradiente contra diferencias centradas en los cinco parámetros, las dos activaciones y las tres tareas, con el vector inicial y con vectores al azar en $\pm 1.5$ (600 derivadas, $H = 10^{-5}$, tolerancia $10^{-5}$), con el control de $b$ invertido; y la cadena: en las 128 tiras y las dos activaciones, $\delta_t$ es exactamente $\delta_{t+1}$ por el factor escrito, y $\delta_1/\delta_T$ coincide con el producto de los factores salvo $10^{-12}$.
+
+* **Cifras medidas:**
+  * El peor error relativo del gradiente es $1.4 \times 10^{-7}$, medido por Claude; la diferencia en la cadena, $3.4 \times 10^{-16}$, la cabecera no registra quién la midió.
+  * Con lineal en la mayoría y $\eta = 0.1$, la red se detiene con 426 pasos aplicados y su pérdida media vale $5.3 \times 10^{48}$; con $\tanh$ en «el primero» el arranque termina las 400 épocas con $u = 0.130$ y falla 64 tiras. Medidas por Claude en Chrome sin ventana y Node (`PROGRESO.md`). Que se detiene en la época 4, tira 43, lo dice la cabecera sin registrar quién lo midió.
+  * Sin registro de quién las midió, en la cabecera («medido con el código de esta página», 20 arranques, semillas 1001 a 1020, $\eta = 0.1$, 400 épocas; llegar es cero errores en las 128 y en las 40):
+
+    ```
+                    el último         la mayoría              el primero
+    tanh            20/20, época 1    0/20                    1/20 (época 9)
+    lineal          20/20, época 1    0/20, las 20            0/20, 1
+                                      divergen (épocas 2–22)  diverge
+    ```
+
+    Con lineal en la mayoría, $\eta = 0.01$ da 20 de 20 (mediana en la época 25) y $\eta = 0.03$ da 20 de 20 que después divergen. Con el arranque de la página y $\tanh$, el factor de cada flecha vale 0.196 en la mediana de las 128 tiras × 6 flechas y $\delta_1/\delta_7$ vale $5.6 \times 10^{-5}$ en la mediana.
+  * El contenido mide 904 px de alto, medido por Claude en Chromium sin ventana.
+
+### 10. `10-VariasNeuronas.html` — Varias neuronas de estado
+
+* **Arquitectura:** $n$ neuronas de estado $\tanh$, cada una con lo que todas dieron en el momento anterior (forma de Elman: una columna «de antes» con una copia de cada neurona), y una salida sigmoide. $n = 2$ para la paridad y $n = 3$ para el residuo entre tres.
+
+* **Parámetros (11 con dos neuronas, 19 con tres):** en este orden, $W$ ($n$ pesos del píxel), $U$ ($n^2$, por renglones: el índice $n + i\,n + j$ es $u_{ij}$, la línea de $h_j$ de antes a $h_i$), $b$ ($n$ sesgos), $v$ ($n$ pesos a la salida) y $c$. Deslizador en $[-6, 6]$; sorteo inicial en $\pm 2$, con la semilla $20260913 + 1000\,k$ para la tarea $k$. Cada tarea guarda sus propios valores.
+
+* **Ecuaciones:** $h_0 = 0$, $\;h_t = \tanh(W x_t + U h_{t-1} + b)$, $\;\hat{y} = \sigma(v \cdot h_T + c)$.
+
+* **Tareas y soluciones:**
+  * Paridad, «¿Número impar de unos?», escrita: $W = [4, 4]$, $U = [[2, -2], [2, -2]]$, $b = [-2, -6]$, $v = [3, -3]$, $c = -3$.
+  * Residuo entre tres, «¿Múltiplo de 3 unos?», hallada por búsqueda y redondeada a múltiplos de 0.5: $W = [2, 4, -5.5]$, $U = [[1.5, -2, -1], [3.5, -3, 0.5], [-0.5, 3, 2.5]]$, $b = [-3, -6, 2.5]$, $v = [0, 6, 6]$, $c = 6$ (D15).
+
+* **Datos:** los de la página 8 (128 tiras de 7 y 40 de 9, semilla 20260929); además, para verificar, todas las tiras de 12 y de 16 píxeles. La página abre con la tira 1011010.
+
+* **Al montar:** el ancla de la red de arriba, para 2 y 3 neuronas; el ancla del desenrollado, para 2 y 3 neuronas y tiras de 7 y 9 (del píxel $n\,T$ copias, de regreso $n^2 (T-1)$, a la salida $n$, el sesgo de salida 1); las dos soluciones dan cero errores en las dos particiones y en todas las tiras de 12 y de 16; y los controles: la paridad con $u_{12} = 0$ y el residuo con el sesgo de $h_2$ en $-1.5$ tienen que fallar.
+
+* **Cifras medidas:**
+  * Con neuronas de umbral, búsqueda exhaustiva de Claude sobre las 164 funciones posibles con dos neuronas: la paridad sí, con 16 combinaciones; el residuo, con ninguna.
+  * Con $\tanh$, búsqueda de CC por gradiente: paridad con 2 neuronas, 26 de 500 arranques sin errores en las tiras de 7 y de 9; residuo con 2, 0 de 2500; residuo con 3, 42 de 3500.
+  * Medidas por Claude: la paridad da 0 errores en todas las tiras de 7, 9, 12 y 16, con peor confianza 0.9413; el residuo, 0 errores en las mismas, con peor confianza 0.9885. La máquina de umbral que realiza la red del residuo la midió CC exacta en las 131070 tiras de 1 a 16.
+  * El contenido mide 934 px de alto, medido por Claude en Chromium sin ventana.
 
 ### 11. `11-LazoComoMatriz.html` — El lazo como matriz
 
-La teoría de esta página —de un número a una matriz, el radio espectral $\rho$ y el mayor valor singular $\sigma_1$, la desigualdad fundamental y las cinco matrices preparadas, con sus cifras medidas— está en `doc/LazoComoMatriz.md`.
+La teoría de esta página —de un número a una matriz, el radio espectral $\rho$ y el mayor valor singular $\sigma_1$, la desigualdad fundamental y las cinco matrices preparadas— está en `doc/LazoComoMatriz.md`. Aquí va lo que hace la página.
+
+* **Arquitectura:** dos neuronas de memoria, una entrada de un bit por momento, $T = 40$ momentos. No entrena: $v$, $c$ e $y$ no intervienen y no se dibujan.
+
+* **Parámetros:** la matriz $U$ ($2 \times 2$), elegida entre cinco; la activación, lineal o $\tanh$; y el empuje $a \in [0, 2]$, paso 0.05, inicial 0.2, que fija $W = a\,(1, 0.5)$ y $b = a\,(0.3, -0.2)$. $u_{ij}$ es el peso de la línea que va de la neurona $j$ a la neurona $i$.
+
+* **Ecuaciones:** $z_t = W x_t + U h_{t-1} + b$, $\;h_t = \varphi(z_t)$, $\;h_0 = (0, 0)$; la señal $\delta_t = \partial L / \partial z_t$ regresa con $\delta_t = D_t\, U^{\mathsf T} \delta_{t+1}$, $D_t = \operatorname{diag}(\varphi'(z_{t,1}), \varphi'(z_{t,2}))$. Con 40 momentos hay 39 pasos hacia atrás. $\delta_T$ lo pone la matriz elegida, mide 1 y el alumno lo puede girar.
+
+* **Las cinco matrices** (constantes del código; $\rho$, $\sigma_1$ y si son normales, verificados por la página al montar):
+
+  ```
+  1 diagonal     [0.9 0; 0 0.5]        ρ 0.9   σ₁ 0.9     normal
+  2 simétrica    [0.8 0.4; 0.4 0.8]    ρ 1.2   σ₁ 1.2     normal
+  3 giro         0.9·(giro de 30°)     ρ 0.9   σ₁ 0.9     normal
+  4 joroba       [0.9 1; 0 0.9]        ρ 0.9   σ₁ 1.530   no normal
+  5 nilpotente   [2 −2; 2 −2]          ρ 0     σ₁ 4       no normal
+  ```
+
+* **Datos:** 40 bits sorteados una vez con splitmix32 y la semilla 20261007.
+
+* **Al montar:** el ancla del dibujo (cuatro líneas de regreso, una por par $(i, j)$, cada una de la copia $j$ a la neurona $i$, con grosor y color de $U_{ij}$, y el mismo número en la ecuación de regreso); el gradiente: para las cinco matrices, lineal y $\tanh$, $a = 0.2$ y $a = 1$, en ocho momentos, la señal contra diferencias centradas de $L = g \cdot h_8$, tolerancia $10^{-6}$; el control: con $U$ en lugar de $U^{\mathsf T}$ tiene que fallar en las tres matrices no simétricas; y las cifras que afirma: $\rho$, $\sigma_1$ y $\sigma_2$ de cada matriz, cuáles son normales, $U^{\mathsf T}U^{\mathsf T} = 0$ exacto en la 5, $U^{\mathsf T}(1, 0) = (0.779, -0.450)$ en la 3, y en la 4, en lineal, largo 3.893 en el paso 9 y primera vez bajo 1 en el paso 35.
+
+* **Cifras medidas:** peor error relativo del gradiente $4.2 \times 10^{-10}$, medido por Claude; los errores del control, 0.55, 2.08 y 2.30, la cabecera no registra quién los midió. En $\tanh$ con $a = 0.2$, medido por Claude con un arnés en Node: la simétrica, que en lineal crece hasta 866 en el paso 39, cae a 0.34 en el primer paso y a $7 \times 10^{-7}$ en el 20; la joroba sube sólo hasta 1.26; la nilpotente pasa de 3.53 a 0.91 en el segundo paso. El contenido más alto mide 924 px a 1196 × 940, medido por Claude en Chromium sin ventana.
+
+### 12. `12-CeldaLSTM.html` — La neurona desdoblada: la celda LSTM
+
+* **Arquitectura:** la neurona de la 8 desdoblada en cuatro, de a una neurona, en cuatro pasos. Las cuatro neuronas leen lo mismo: la salida anterior $h$, el píxel, la marca y el 1 del sesgo. Tres son compuertas sigmoides (olvido $f$, entrada $i$, salida $o$) y la cuarta, el candidato $g$, es la neurona de la 8. Lo nuevo es la línea de la celda, que guarda $c$ y en cada momento lo multiplica por $f$. No entrena.
+
+* **Los cuatro pasos y sus parámetros** (5, 8, 14 y 18; los números de la neurona de la 8 no cambian: $w = 2$, $b = -1$, $v = 4$, $b_y = 0$):
+  1. La neurona de la 8 con $\tanh$, $w = 2$, $u = 3$, $b = -1$: «el primero».
+  2. La compuerta de olvido, $f = \sigma(b_f)$, y la línea de la celda; el candidato pierde su lazo: $g_t = \tanh(2x_t - 1)$, $c_t = f\,c_{t-1} + g_t$, $h_t = \tanh(c_t)$. Deslizador de $b_f$ en $[-6, 6]$, abre en 6. «El primero» nunca llega a cero, porque $c_T = \sum_t f^{T-t} g_t$ y $f \le 1$.
+  3. La compuerta de entrada, $i_t = \sigma(6 m_t - 6)$, abierta por la marca $m_t$; $c_t = f\,c_{t-1} + i_t g_t$; $b_f = 6$ fijo. Tarea «el marcado»: ¿el píxel marcado es 1?
+  4. La compuerta de salida, $o = \sigma(b_o)$, $h_t = o \tanh(c_t)$. El deslizador elige entre $b_f$ y $b_o$, los dos en $[-6, 6]$ y abren en 6 (D43).
+
+  En todos, $\hat{y} = \sigma(4 h_T)$ y la clase se decide con el logit $\ge 0$.
+
+* **Datos:** pasos 1 y 2, los de la 8 (128 tiras de 7 y 40 de 9, semilla 20260929). Pasos 3 y 4, las 896 tiras de 7 (las 128 con la marca en cada posición) y 40 tiras distintas de 40 con una marca, sorteadas con splitmix32 y la semilla 20261013: 40 píxeles (0 si el sorteo da menos de 0.5) y después la marca, $\lfloor 40 \cdot \text{sorteo} \rfloor$. La tira cargada abre en 1010010 con la marca en el momento 1.
+
+* **Al montar:** el ancla (una línea por parámetro en cada paso, uniendo su fuente con su neurona, sin repetir el par); los datos (las 40 tiras de 9 y las 40 de 40 distintas, cada tira de 40 con una sola marca); paso 1, cero errores en las 128 de 7 y las 40 de 9; paso 2, ningún $b_f$ de la rejilla del deslizador da cero en «el primero»; pasos 3 y 4 con $b_f = 6$, cero errores en las 896 y en las 40 de 40; paso 4, con $b_f = 6$ y cualquier $b_o$ de la rejilla, cero errores en las dos particiones; y el control: con $b_f = -2$ la celda tiene que fallar.
+
+* **Cifras medidas** (medidas por Claude en el chat, paso 4 con $b_o = 6$; errores en las 896 tiras de 7 / en las 40 de 40):
+
+  ```
+  b_f    6      3      2      1       0       −2
+         0/0    0/0    0/1    0/10    0/12    256/12
+  ```
+
+  En el paso 2 ningún $b_f$ de la rejilla baja de 44 errores en las 128 tiras de «el primero»; con $b_f = 6$ y $b_o$ en toda la rejilla, 0 errores en las 896 y en las 40 de 40. Las dos, medidas por Claude en el chat; la segunda la verifica además la página al montar.
+
+### 13. `13-CaminoGradiente.html` — El camino del gradiente en la memoria
+
+* **Arquitectura:** una sola tira leída por dos redes que ya existen en la serie, y en cada momento la señal de error que llega a la memoria de cada una. No entrena.
+  * La recurrente de la 8 con su solución de «el primero»: $z_t = 2x_t + 3h_{t-1} - 1$, $h_t = \tanh(z_t)$, $\hat{y} = \sigma(4 h_T)$.
+  * La celda del paso 4 de la 12 con su solución de «el marcado»: $f = \sigma(b_f)$, $i_t = \sigma(6 m_t - 6)$, $g_t = \tanh(2x_t - 1 + u_g h_{t-1})$, $o = \sigma(6)$; $c_t = f\,c_{t-1} + i_t g_t$, $h_t = o \tanh(c_t)$, $\hat{y} = \sigma(4 h_T)$.
+
+* **Parámetros:** sólo se mueven dos, el sesgo de olvido $b_f$ (deslizador en $[-6, 6]$, abre en 6) y el lazo del candidato $u_g$ (deslizador en $[-6, 6]$, abre en 0). Con $u_g = 3$ el candidato recupera el lazo de la neurona de la 8.
+
+* **Ecuaciones:** en la recurrente, $\delta_t = \partial L / \partial z_t$, la de la página 9, con el factor $u\,\varphi'(z_t)$ del estado de la izquierda. En la celda, $G_t = \partial L / \partial c_t$ en el nodo de memoria, que incluye el camino de $c_t$ a $h_t$; el camino directo es $D_t = G_T\, f_{t+1} \cdots f_T$. Con $u_g = 0$ el único camino es la línea de la celda y $G_t = D_t$ bit a bit. El jacobiano temporal del estado $s_t = (c_t, h_t)$ es $\begin{bmatrix} f & A_t \\ B_t f & B_t A_t \end{bmatrix}$, con $A_t = i_t (1 - g_t^2)\, u_g$ y $B_t = o\,(1 - \tanh^2 c_t)$. La pérdida es la de la serie, desde el logit y sin recorte.
+
+* **Datos:** la tira cargada, 7 píxeles y una marca, editables; abre en 1010010 con la marca en 1. La tira de 40 son esos 7, seguidos de 33 píxeles fijos sorteados con splitmix32 y la semilla 20261126.
+
+* **Al montar:** el ancla; los 33 píxeles coinciden con la cadena escrita en el código; la recurrente da cero errores en las 128 tiras de 7 y la celda en las 896, con $u_g = 0$ y con $u_g = 3$, y el control con $b_f = -2$ tiene que fallar; $G_t$ contra diferencias centradas en el nodo $c_t$ ($b_f \in \{6, 3, 1, 0\}$, $u_g \in \{0, 3, -2.5, 6\}$, las 896 tiras, tolerancia $10^{-6}$ donde $|G_t| \ge 10^{-9}$), con el control del signo de $A_t$ invertido; la cadena exacta de la recurrente y su gradiente contra diferencias centradas con 40 vectores al azar en $\pm 1.5$ ($H = 10^{-5}$, tolerancia $10^{-5}$, al menos 500 derivadas), con el control de la $\varphi'$ del estado de la derecha; con $u_g = 0$, $G_t = D_t$ exacto en las 896 tiras y $b_f \in \{6, 3, 1, 0, -2\}$; y las cuatro entradas del jacobiano contra diferencias centradas en la tira cargada, $b_f \in \{6, 0\}$ y $u_g \in \{0, 3\}$, tolerancia $10^{-6}$.
+
+* **Cifras medidas:** la cabecera no trae ninguna; las cifras que se leen en pantalla las calcula la página en el momento.
 
 ## Especificaciones técnicas
 
 * **Ancla estructural entre diagrama y vector de parámetros:**
-  * El diagrama no se dibuja recorriendo la red sobre la marcha, sino a partir de un arreglo de descriptores, uno por parámetro, con su índice en $\theta$ y sus dos extremos en pantalla. El arreglo se verifica antes de crear ningún lienzo: si los índices no son una permutación completa de $0 \dots N-1$, la página no monta y muestra el error.
-  * La selección con el ratón sigue la regla de que ante la duda no se selecciona nada. Hay candidata sólo si se cumplen tres condiciones: la arista más cercana cae dentro de la tolerancia (6 px), la segunda está al menos al doble de distancia, y además está a una separación mínima absoluta de la primera (2.5 px). Cerca de un nodo convergen hasta cinco aristas, y señalar la equivocada haría que el alumno creyera mover un parámetro mientras mueve otro.
+  * El diagrama no se dibuja recorriendo la red sobre la marcha, sino a partir de un arreglo de descriptores, uno por línea, con su índice en $\theta$ y sus dos extremos en pantalla. El arreglo se verifica antes de crear ningún lienzo; si falla, la página no monta y muestra el error. En las páginas 1 a 4 la condición es que los índices sean una permutación completa de $0 \dots N-1$.
+  * La selección con el ratón sigue la regla de que ante la duda no se selecciona nada. Hay candidata sólo si se cumplen tres condiciones: la arista más cercana cae dentro de la tolerancia (6 px), la segunda está al menos al doble de distancia, y además está a una separación mínima absoluta de la primera (2.5 px). Cerca de un nodo convergen hasta cinco aristas, y señalar la equivocada haría que el alumno creyera mover un parámetro mientras mueve otro. En la 8 y la 10, donde un parámetro tiene varias copias, la segunda distancia es la de la línea más cercana de otro índice.
   * El orden del vector es $\theta_{i \cdot N_{\text{oculta}} + j}$ (entrada $i$, neurona oculta $j$). Con el orden traspuesto, $j \cdot N_{\text{ent}} + i$, sólo coincidirían dos de las ocho aristas de entrada.
   * En `3-EditActivFun.html` el ancla tiene una segunda mitad: el nodo que se señala es la activación que cambia. Los cuatro nodos ocultos son círculos iguales, así que una permutación entre ellos no daría error visible. Por eso los nodos también tienen descriptores verificados, con índice de neurona y centro en pantalla, y el glifo lee el mismo arreglo de activaciones que usa la evaluación, sin copias.
   * En `4-Backprop.html` no hay selección con el ratón, y el enunciado se invierte: la arista que se ilumina es el peso que cambia. El pulso del ajuste lee $\Delta\theta$ en el mismo índice que da el grosor, sin cálculo intermedio. Cada descriptor declara además de qué neurona oculta depende, y la verificación comprueba esa declaración contra el índice, de modo que atenuar las cinco aristas de una neurona con $\varphi'=0$ no dependa de un conteo hecho a mano.
+  * En la 5 y la 6 el ancla es por posición: celdas, nodos, ventanas y líneas son cuatro arreglos cuyos índices son una permutación de $0 \dots 15$, y lo que se ilumina junto es la misma posición $p$.
+  * De la 7 a la 13 un parámetro tiene una copia por momento: el ancla exige que cada índice tenga su número exacto de copias y que cada copia una lo que tiene que unir (ancla con copias).
 
-* **Verificación del gradiente (`4-Backprop.html`):** antes de montar, los 17 gradientes analíticos se comparan con diferencias centradas de $\mathcal{L}_n$ ($h = 10^{-6}$, tolerancia relativa $10^{-6}$) sobre una muestra fija, en las dos activaciones. Con $\text{ReLU}$ se omite la comparación si alguna preactivación cae a menos de $10^{-4}$ del quiebre, donde la derivada no existe y la diferencia centrada promedia las pendientes laterales. Si la comprobación falla, la página no crea ningún lienzo y muestra el error: una animación de retropropagación que no retropropague la derivada de la función objetivo sería peor que su ausencia.
+* **Verificación del gradiente:** las páginas que retropropagan comparan, antes de montar, su gradiente analítico con diferencias centradas de la pérdida, y si falla no crean ningún lienzo.
+  * `4-Backprop.html`: los 17 gradientes de $\mathcal{L}_n$ ($h = 10^{-6}$, tolerancia relativa $10^{-6}$) sobre una muestra fija, en las dos activaciones. Con $\text{ReLU}$ se omite la comparación si alguna preactivación cae a menos de $10^{-4}$ del quiebre, donde la derivada no existe y la diferencia centrada promedia las pendientes laterales.
+  * La 6, la 9, la 11 y la 13: como se dice en su sección, cada una con un control que tiene que rechazar.
+
+  Una animación de retropropagación que no retropropague la derivada de la función objetivo sería peor que su ausencia.
 
 * **Mapeo visual del vector de parámetros:**
-  * El grosor de cada conexión se calcula en función de $\vert{}\theta_i\vert{}$ normalizado contra un tope fijo —el valor absoluto máximo del deslizador, $[-6,6]$ o $[-12,12]$— aplicando una transformación de raíz cuadrada para conservar resolución en magnitudes pequeñas cercanas a cero. En `2-EditParam.html` y `3-EditActivFun.html` la opacidad sigue la misma escala; en `1-Perceptron.html` el color es sólido y sólo varía el grosor.
-  * `4-Backprop.html` carece de deslizador de parámetros pero conserva el mismo tope, 6, para que un grosor dado signifique lo mismo en los cuatro módulos. Los valores que lo excedan se dibujan al grosor máximo; con $\eta = 0.05$ esto no ocurre antes de alcanzar cero errores.
-  * Conexiones positivas en azul; negativas en rojo.
+  * El grosor de cada conexión se calcula en función de $\vert{}\theta_i\vert{}$ normalizado contra un tope fijo —el valor absoluto máximo del deslizador, 6, o 12 en la página 3— aplicando una transformación de raíz cuadrada para conservar resolución en magnitudes pequeñas cercanas a cero. En `2-EditParam.html` y `3-EditActivFun.html` la opacidad sigue la misma escala; en `1-Perceptron.html` el color es sólido y sólo varía el grosor.
+  * Las páginas sin deslizador de parámetros (4, 5, 6, 7, 9, 11, 12 y 13) usan el mismo tope, 6, para que un grosor dado signifique lo mismo que en las páginas 1, 2, 8 y 10. Los valores que lo excedan se dibujan al grosor máximo.
+  * Conexiones positivas en azul; negativas en rojo. Esos dos colores no se usan para nada más.
 
-* **Frontera de decisión:** La retícula regular de $50 \times 50$ en $[-1, 1]^2$ guarda en cada nodo el logit $z$ de la salida, la preactivación antes de la sigmoide; el mapa se colorea con $\sigma(z)$. La frontera es la curva $z = 0$, trazada con cuadrados marchantes en las páginas 1 a 4: un nodo es de clase 1 si $z \ge 0$, cada celda aporta sus segmentos según los 16 casos de sus esquinas, el cruce sobre una arista se interpola linealmente, $t = z_a / (z_a - z_b)$, y en la silla (casos 5 y 10) decide el promedio de las cuatro esquinas. Cada segmento se dibuja por separado, de modo que una frontera abierta o de varias piezas no se cierra en un polígono. En binary64, $\sigma(z)$ vale exactamente $0.5$ para $-3.3 \times 10^{-16} < z < 0$; por eso el contador y los colores también deciden con $z \ge 0$ y no con $\hat{y} \ge 0.5$, en las once páginas (D36).
+* **Frontera de decisión:** La retícula regular de $50 \times 50$ en $[-1, 1]^2$ guarda en cada nodo el logit $z$ de la salida, la preactivación antes de la sigmoide; el mapa se colorea con $\sigma(z)$. La frontera es la curva $z = 0$, trazada con cuadrados marchantes en las páginas 1 a 4: un nodo es de clase 1 si $z \ge 0$, cada celda aporta sus segmentos según los 16 casos de sus esquinas, el cruce sobre una arista se interpola linealmente, $t = z_a / (z_a - z_b)$, y en la silla (casos 5 y 10) decide el promedio de las cuatro esquinas. Cada segmento se dibuja por separado, de modo que una frontera abierta o de varias piezas no se cierra en un polígono; un segmento de largo cero no se dibuja (D44). En binary64, $\sigma(z)$ vale exactamente $0.5$ para $-3.3 \times 10^{-16} < z < 0$; por eso el contador y los colores también deciden con $z \ge 0$ y no con $\hat{y} \ge 0.5$. D36 lo fijó para las páginas 1 a 11, y la 12 y la 13 deciden igual.
 
-* **Muestreo pseudoaleatorio:** Generador determinista `splitmix32` con aritmética entera de 32 bits (`Math.imul`) sobre semillas fijas para reproducibilidad entre ejecuciones. En `4-Backprop.html` se usan dos flujos independientes: la semilla base para la inicialización de pesos y una semilla derivada para el sorteo de la muestra de cada iteración, de modo que la secuencia de puntos de una sesión de clase sea repetible.
+* **Muestreo pseudoaleatorio:** Generador determinista `splitmix32` con aritmética entera de 32 bits (`Math.imul`) sobre semillas fijas para reproducibilidad entre ejecuciones; ninguna página usa `Math.random`. Cada sección dice sus semillas. En `4-Backprop.html` se usan dos flujos independientes: la semilla base para la inicialización de pesos y una semilla derivada para el sorteo de la muestra de cada iteración, de modo que la secuencia de puntos de una sesión de clase sea repetible.
 
-* **Disposición:** `4-Backprop.html` está dimensionada para caber íntegra en una ventana de 940 px de alto, sin desplazamiento durante la clase. Esa restricción determina que ningún dato aparezca dos veces: las coordenadas de la muestra se leen junto a los nodos de entrada y $\hat{y}$ junto al de salida, de modo que los paneles de texto sólo contienen lo que el diagrama no dice.
+* **Disposición:** las páginas 1 a 11 caben en una ventana de 1196 × 940 sin desplazamiento; con una barra de desplazamiento que ocupa ancho, algunas no. Para la 12 y la 13 no hay medición registrada. Que nada se diga dos veces viene de esa restricción: en `4-Backprop.html` las coordenadas de la muestra se leen junto a los nodos de entrada y $\hat{y}$ junto al de salida, de modo que los paneles de texto sólo contienen lo que el diagrama no dice.

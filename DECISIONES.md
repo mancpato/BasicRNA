@@ -146,3 +146,4 @@ sí mismo —colores, etiquetas, tamaños— no entra aquí.
 - **D42**, el recorte de la sigmoide en ±100 se conserva (2026-11-26). Se activa en la 9 al diverger la red lineal y sólo afecta al ŷ mostrado; la clase y la pérdida salen de z. Precisa la justificación de D37.
 - **D43**, en la 12, paso 4, el deslizador elige entre el sesgo de olvido y el de la compuerta de salida, sin marca de lectura (2026-11-26). Es para `ESPEC-CeldaLSTM.md`, que todavía no se toca.
 - **D44**, un segmento de largo cero no se dibuja; el cruce en un nodo con z = 0 usa las coordenadas exactas del nodo (2026-11-26). En `frontera()` de las páginas 1 a 4, t = 0 o t = 1 da el nodo mismo, y un segmento cuyos dos extremos son iguales no se agrega. Antes, un nodo con z = 0 producía segmentos de un punto, que se pintaban como un punto por el remate redondo.
+- **D45**, `README.md` y `Explica.md` describen las trece páginas que están en el disco, estén o no enlazadas desde `index.html` (2026-11-27).
