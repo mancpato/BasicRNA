@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La neurona desdoblada: la celda LSTM</title>
+<style>
+  :root {
+    --tinta: #23282e;
+    --tinta-suave: #5c666f;
+    --linea: #d6dbe0;
+    --fondo: #f4f6f8;
+    --papel: #ffffff;
+    --verde: #22a050;   /* el momento en turno */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 20px 22px;
+    background: var(--fondo); color: var(--tinta);
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.2px; }
+
+  .barra {
+    display: flex; align-items: center; flex-wrap: nowrap; gap: 8px;
+    margin: 0 0 12px; padding: 8px 12px; min-height: 60px;
+    background: var(--papel); border: 1px solid var(--linea); border-radius: 8px;
+  }
+  .barra .titulo { font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .barra .paso { font-weight: 700; font-size: 14px; min-width: 168px; white-space: nowrap; }
+  .barra .paso .num { color: var(--tinta-suave); font-weight: 400; display: block; font-size: 12.5px; }
+  .barra .divisor { width: 1px; align-self: stretch; background: var(--linea); margin: -4px 2px; }
+  .barra label {
+    white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 8px; border: 1px solid var(--linea); border-radius: 6px;
+    cursor: pointer; background: #fbfcfd; font-size: 13.5px;
+  }
+  .barra label:hover { border-color: #aab4bd; }
+  .barra label.puesto { border-color: var(--tinta); background: #eef2f6; font-weight: 600; }
+  .barra button {
+    white-space: nowrap; font: inherit; font-size: 13.5px; padding: 6px 10px; cursor: pointer;
+    background: #fbfcfd; color: var(--tinta);
+    border: 1px solid #bcc5cd; border-radius: 6px;
+  }
+  .barra button:hover:enabled { background: #eef2f6; border-color: #8f9aa3; }
+  .barra button:disabled { color: #a8b1b9; cursor: default; }
+  .barra button.principal { border-color: #6f7b85; font-weight: 600; }
+  .grupo { display: inline-flex; align-items: center; gap: 8px; }
+  .oculto { visibility: hidden; }
+
+  .mando { display: inline-flex; flex-direction: column; gap: 1px; font-size: 13px; }
+  .mando .cab { white-space: nowrap; display: flex; gap: 8px; align-items: baseline; }
+  .mando .cab .val { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: auto; }
+  .mando .cab .tenue { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+  .pista { position: relative; height: 22px; }
+  .pista input[type=range] { position: absolute; left: 0; top: 3px; margin: 0; }
+  .hito { position: absolute; top: 0; height: 22px; width: 2px; background: #4a545d; border-radius: 1px; pointer-events: none; }
+  .pista-pie { display: flex; justify-content: space-between; font-size: 11.5px; color: #8b959d; }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 7px; background: #e1e6eb; border: 1px solid #ccd3da; border-radius: 4px; }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px;
+    border-radius: 50%; background: #2f3a44; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #8c97a0; cursor: grab; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #7aa7d8; }
+  input[type=range]::-moz-range-track {
+    height: 7px; background: #e1e6eb; border: 1px solid #ccd3da; border-radius: 4px; }
+  input[type=range]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%; background: #2f3a44;
+    border: 2px solid #fff; box-shadow: 0 0 0 1px #8c97a0; cursor: grab; }
+
+  .caja {
+    background: var(--papel); border: 1px solid var(--linea); border-radius: 8px;
+    padding: 12px 16px 10px; display: inline-block;
+  }
+  canvas { display: block; border-radius: 4px; max-width: 100%; }
+  .leyenda { margin-top: 6px; font-size: 12px; line-height: 1.35; color: var(--tinta-suave);
+             display: flex; flex-wrap: wrap; gap: 3px 16px; }
+  .leyenda .it { display: flex; align-items: center; gap: 7px; }
+  .marca { width: 15px; height: 3px; border-radius: 2px; display: inline-block; flex: none; }
+  .llave { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+  .nota { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--tinta);
+          border-left: 3px solid var(--linea); padding: 1px 0 1px 10px; }
+
+  #fallo {
+    margin: 20px 0; padding: 16px 18px; border-radius: 8px;
+    background: #fdeceb; border: 1px solid #e8a9a3; color: #8f2b22;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+
+<h1>La neurona desdoblada: la celda LSTM</h1>
+
+<div id="raiz"></div>
+
+<script>
+'use strict';
+/*
+La neurona desdoblada: la celda LSTM
+
+Es la DUODÉCIMA página de BasicRNA y la primera de las dos sobre la memoria con
+compuertas; la decimotercera calcula la señal de error de esta misma celda. No
+entrena. La especificación es ESPEC-CeldaLSTM.md (cuatro pasos desde la neurona
+de la octava), con un agregado decidido el 26 de noviembre de 2026 (D43): en el
+paso 4 el deslizador elige entre el sesgo de olvido y el de la compuerta de
+salida.
+
+LA IDEA
+La celda LSTM es el perceptrón desdoblado en cuatro. Las cuatro neuronas leen
+lo mismo: la salida anterior h, el píxel, la marca y el 1 del sesgo. Tres llevan
+sigmoide y son compuertas: su salida, entre 0 y 1, no es una respuesta sino un
+factor que multiplica otra señal. La cuarta, el candidato, es la neurona de la
+8 tal cual. Lo único nuevo es la línea de la celda, que guarda un número y en
+cada momento lo multiplica por la compuerta de olvido, sin tanh en medio. El
+desdoble ocurre de a una neurona, en cuatro pasos:
+  1. la neurona de la 8 (tanh, w = 2, u = 3, b = −1), «el primero»;
+  2. la compuerta de olvido y la línea de la celda; el candidato pierde su
+     lazo (u pasa de 3 a 0). c = f·c + g, h = tanh(c). Deslizador del sesgo de
+     olvido. «El primero» nunca llega a cero: c_T = Σ f^(T−t)·g_t y f no pasa
+     de 1, así que el primer píxel es el que menos pesa;
+  3. la compuerta de entrada, i = σ(6·m − 6), abierta por la marca; la marca se
+     vuelve sólida; «el marcado»; b_f fijo en 6;
+  4. la compuerta de salida, o = σ(b_o); el deslizador elige entre b_f y b_o.
+Los números de la neurona de la 8 no cambian: w = 2, b = −1, v = 4, b_y = 0.
+
+EL AGREGADO DEL PASO 4
+Cerrar la compuerta de salida no cambia lo guardado (los pesos del lazo valen
+cero) y no cambia ninguna respuesta: o nunca vale cero, así que no cambia el
+signo del logit. Lo que cambia es la confianza: las líneas del panel se juntan
+hacia 0.5. Medido por Claude en el chat, con b_f = 6: con b_o en toda la rejilla
+del deslizador, 0 errores en las 896 tiras de 7 y en las 40 de 40. Se verifica
+al montar, y una nota lo dice en pantalla.
+
+LOS DATOS
+Pasos 1 y 2: los de la 8 (las 128 tiras de 7 y 40 tiras distintas de 9,
+splitmix32, semilla 20260929). Pasos 3 y 4: las 896 tiras de 7 (las 128, con la
+marca en cada posición) y 40 tiras de 40 con una marca, sorteadas con
+splitmix32 y la semilla 20261013: para cada una, 40 píxeles (0 si el sorteo da
+menos de 0.5) y después la marca, ⌊40·sorteo⌋; se descarta una tira repetida.
+La especificación no fijaba este procedimiento; lo fijó Claude al construir.
+La tira cargada abre en 1010010 con la marca en el momento 1.
+
+Medido por Claude en el chat sobre estos datos, paso 4 con b_o = 6 (errores en
+las 896 tiras de 7 / en las 40 de 40): b_f = 6, 0 / 0; b_f = 3, 0 / 0; b_f = 2,
+0 / 1; b_f = 1, 0 / 10; b_f = 0, 0 / 12; b_f = −2, 256 / 12. Las tiras largas
+fallan antes. En el paso 2, ningún b_f de la rejilla baja de 44 errores en las
+128 tiras de «el primero».
+
+EL DIBUJO
+Arriba, la celda dibujada una vez: las fuentes arriba (h antes, el píxel, la
+marca, el 1 del sesgo), las neuronas en fila en el orden olvido, entrada,
+candidato, salida, una línea por parámetro con la regla de la serie (azul o
+rojo, grosor contra el tope 6 con raíz, tenue si vale cero) y su valor escrito
+si no es cero; abajo, en gris porque no son parámetros, la línea de la celda
+con el × de la compuerta de olvido, la suma de lo que se escribe (el × de la
+entrada por el candidato), tanh y el × de la salida que dan h. Las copias al
+momento siguiente van punteadas. Bajo el nombre de cada neurona, su valor en el
+momento en turno. Abajo el desenrollado (en el paso 1 el de la 8; desde el 2,
+barritas de compuertas, la flecha de lo que se escribe, la línea de la celda
+con ×f bajo cada tramo y el nodo h) y el panel de la 8.
+
+LO QUE SE VERIFICA ANTES DE MONTAR
+1. El ancla: en cada paso, una línea por parámetro (5, 8, 14 y 18), cada una
+   uniendo su fuente con su neurona, sin repetir el par.
+2. Los datos: las 40 tiras de 9 y las 40 de 40 son distintas, y cada tira de 40
+   tiene una sola marca.
+3. Paso 1: cero errores en las 128 tiras de 7 y las 40 de 9.
+4. Paso 2: ningún b_f de la rejilla del deslizador da cero en «el primero».
+5. Pasos 3 y 4 con b_f = 6: cero errores en las 896 y en las 40 de 40.
+6. Paso 4: con b_f = 6 y cualquier b_o de la rejilla, cero errores en las dos
+   particiones. Control: con b_f = −2 la celda tiene que fallar.
+
+Construida por Claude en el chat. Aritmética nativa de JavaScript, binary64. Un
+solo archivo, sin dependencias, sin build; se abre con doble clic y dibuja con
+canvas 2D.
+
+¡Feliz desdoble! :-)
+
+Prof. Miguel Ángel Norzagaray Cosío
+*/
+
+(function () {
+
+/* ── Constantes ────────────────────────────────────────────────────────────*/
+var W_G = 2, B_G = -1, U_8 = 3, V = 4, B_Y = 0;
+var W_MI = 6, B_I = -6, BF_FIJO = 6, BF_INICIAL = 6, BO_INICIAL = 6;
+var RANGO_MIN = -6, RANGO_MAX = 6, PASO = 0.01;
+var TOPE = 6;
+var TIRA_INICIAL = [1, 0, 1, 0, 0, 1, 0];
+var T7 = 7, T9 = 9, T40 = 40, NCOL = 9;
+
+/* ── Sorteo: el splitmix32 de la serie ─────────────────────────────────────*/
+function Sorteador(semilla) { this.s = (semilla >>> 0) || 1; }
+Sorteador.prototype.next = function () {
+  this.s = (this.s + 0x9e3779b9) >>> 0;
+  var z = this.s;
+  z = Math.imul(z ^ (z >>> 16), 0x21f0aaad) >>> 0;
+  z = Math.imul(z ^ (z >>> 15), 0x735a2d97) >>> 0;
+  z = (z ^ (z >>> 15)) >>> 0;
+  return z / 4294967296;
+};
+
+/* ── Los datos ─────────────────────────────────────────────────────────────*/
+function aTira(n, T) { var x = []; for (var i = T - 1; i >= 0; i--) x.push((n >> i) & 1); return x; }
+var TIRAS7 = []; for (var n0 = 0; n0 < 128; n0++) TIRAS7.push(aTira(n0, T7));
+var TIRAS9 = (function () {                       /* las de la 8 */
+  var r = new Sorteador(20260929), vistos = {}, t = [];
+  while (t.length < 40) {
+    var k = Math.floor(r.next() * (1 << T9));
+    if (vistos[k]) continue;
+    vistos[k] = true; t.push(aTira(k, T9));
+  }
+  return t;
+})();
+function conMarca(k, T) { var m = []; for (var t = 0; t < T; t++) m.push(t === k ? 1 : 0); return m; }
+var MARCADAS7 = [];
+TIRAS7.forEach(function (x) { for (var k = 0; k < T7; k++) MARCADAS7.push({ x: x, k: k, m: conMarca(k, T7) }); });
+var MARCADAS40 = (function () {
+  var r = new Sorteador(20261013), vistos = {}, t = [];
+  while (t.length < 40) {
+    var x = [];
+    for (var j = 0; j < T40; j++) x.push(r.next() < 0.5 ? 0 : 1);
+    var k = Math.floor(r.next() * T40), clave = x.join('') + ':' + k;
+    if (vistos[clave]) continue;
+    vistos[clave] = true; t.push({ x: x, k: k, m: conMarca(k, T40) });
+  }
+  return t;
+})();
+
+/* ── La red de cada paso ───────────────────────────────────────────────────
+   Una sola rutina produce todo lo que se dibuja. En el paso 1 es la neurona de
+   la 8; desde el 2, la celda con las compuertas que ya existen (las que no
+   existen valen 1). */
+function sig(z) { return 1 / (1 + Math.exp(-z)); }
+function leer(paso, bf, bo, x, m) {
+  var T = x.length, c = 0, h = 0, M = [];
+  for (var t = 0; t < T; t++) {
+    if (paso === 1) {
+      h = Math.tanh(W_G * x[t] + U_8 * h + B_G);
+      M.push({ h: h, y: sig(V * h + B_Y) });
+      continue;
+    }
+    var f = sig(paso === 3 ? BF_FIJO : bf);
+    var i = paso >= 3 ? sig(W_MI * m[t] + B_I) : 1;
+    var g = Math.tanh(W_G * x[t] + B_G);
+    var o = paso === 4 ? sig(bo) : 1;
+    var cp = c;
+    c = f * c + i * g;
+    h = o * Math.tanh(c);
+    M.push({ f: f, i: i, g: g, o: o, cp: cp, c: c, h: h, y: sig(V * h + B_Y) });
+  }
+  return { M: M, s: V * h + B_Y };
+}
+function tarea(paso) { return paso <= 2 ? 'primero' : 'marcado'; }
+function correcta(paso, x, k) { return paso <= 2 ? x[0] : x[k]; }
+function errores(paso, bf, bo, conjunto) {
+  var e = 0;
+  conjunto.forEach(function (q) {
+    var x = q.x || q, k = q.k === undefined ? 0 : q.k, m = q.m || null;
+    if ((leer(paso, bf, bo, x, m).s >= 0 ? 1 : 0) !== correcta(paso, x, k)) e++;
+  });
+  return e;
+}
+function particiones(paso) {
+  return paso <= 2 ? [{ nombre: 'tiras de 7', datos: TIRAS7 }, { nombre: 'tiras de 9', datos: TIRAS9 }]
+                   : [{ nombre: 'tiras de 7', datos: MARCADAS7 }, { nombre: 'tiras de 40', datos: MARCADAS40 }];
+}
+
+/* ── Los parámetros de cada paso: una línea por parámetro ──────────────────
+   fuente: h (h antes), x (píxel), m (marca), b (el 1 del sesgo).
+   neurona: f (olvido), i (entrada), g (candidato), o (salida). */
+var NEURONAS = ['f', 'i', 'g', 'o'];
+var NOMBRE_NEU = { f: 'olvido', i: 'entrada', g: 'candidato', o: 'salida' };
+var LETRA_NEU = { f: 'f', i: 'i', g: 'g', o: 'o' };
+function parametros(paso, bf, bo) {
+  var P = [];
+  function neu(n, h, x, m, b) {
+    P.push({ n: n, s: 'h', v: h }); P.push({ n: n, s: 'x', v: x });
+    if (m !== null) P.push({ n: n, s: 'm', v: m });
+    P.push({ n: n, s: 'b', v: b });
+  }
+  if (paso === 1) neu('g', U_8, W_G, null, B_G);
+  else {
+    var conM = paso >= 3 ? 0 : null;
+    neu('f', 0, 0, conM, paso === 3 ? BF_FIJO : bf);
+    if (paso >= 3) neu('i', 0, 0, W_MI, B_I);
+    neu('g', 0, W_G, conM, B_G);
+    if (paso === 4) neu('o', 0, 0, 0, bo);
+  }
+  P.push({ n: 'salida', s: 'h', v: V });
+  P.push({ n: 'salida', s: 'b', v: B_Y });
+  return P;
+}
+var ESPERADOS = { 1: 5, 2: 8, 3: 14, 4: 18 };
+
+/* ── Geometría ─────────────────────────────────────────────────────────────*/
+var DIAG_W = 1118, DIAG_H = 670;
+/* arriba: la celda dibujada una vez */
+var SRC_Y = 62, FUENTE_X = { h: 150, x: 262, m: 374, b: 486 };
+var NEU_Y = 156, NR = 20, NEU_X = { f: 150, i: 270, g: 390, o: 530 };
+var CEL_Y = 238, CANTES_X = 62, MULF_X = 150, SUMA_X = 330, MULI_Y = 204, CNODO_X = 440, TANH_X = 486, MULO_X = 530, HNODO_X = 600;
+var OUT_X = 700, OUT_Y = 238, OUT_R = 18, BY_Y = 288;
+var COPIA_H_Y = 22, COPIA_C_Y = 270;
+/* abajo: el desenrollado */
+var SEP1_Y = 304;
+var X0 = 112, PASO_T = 66;
+function xCol(t) { return X0 + t * PASO_T; }
+var MAR_Y = 330, MAR_L = 14, PIXD_Y = 349, PIXD = 24;
+var BAR_Y = { f: 384, i: 398, o: 412 }, BAR_W = 44, BAR_H = 9;
+var CELD_Y = 446, F_TXT_Y = 464, HD_Y = 486, HD_R = 8, MOM_Y = 514;
+var N1_Y = 424, N1_R = 14, B1_Y = 472;                  /* el desenrollado de la 8 */
+var OUTD_X = 724;
+var SEP2_Y = 524, PAN_Y1 = 546, PAN_Y0 = 646;
+var PAN_X0 = xCol(0) - 18, PAN_X1 = xCol(NCOL - 1) + 18;
+
+function posFuente(s) { return { x: FUENTE_X[s], y: SRC_Y + 13 }; }
+function posNeurona(n) { return n === 'salida' ? { x: OUT_X, y: OUT_Y } : { x: NEU_X[n], y: NEU_Y - NR }; }
+
+/* ── EL ANCLA ──────────────────────────────────────────────────────────────
+   Las líneas de la celda dibujada una vez salen de un arreglo de descriptores,
+   uno por parámetro, y se verifican antes de crear ningún lienzo. Las de la
+   salida (v y b_y) salen del nodo h y del triángulo de b_y. */
+function construirAncla(paso) {
+  return parametros(paso, BF_INICIAL, BO_INICIAL).map(function (p) {
+    var a, b;
+    if (p.n === 'salida') {
+      a = p.s === 'h' ? { x: HNODO_X + 10, y: CEL_Y } : { x: OUT_X, y: BY_Y - 10 };
+      b = p.s === 'h' ? { x: OUT_X - OUT_R, y: OUT_Y } : { x: OUT_X, y: OUT_Y + OUT_R };
+    } else { a = posFuente(p.s); b = posNeurona(p.n); }
+    return { n: p.n, s: p.s, ax: a.x, ay: a.y, bx: b.x, by: b.y };
+  });
+}
+function verificarAncla() {
+  [1, 2, 3, 4].forEach(function (paso) {
+    var A = construirAncla(paso), P = parametros(paso, BF_INICIAL, BO_INICIAL), vistos = {};
+    if (A.length !== ESPERADOS[paso] || P.length !== ESPERADOS[paso])
+      throw new Error('ancla del paso ' + paso + ': hay ' + A.length + ' líneas y tiene que haber ' + ESPERADOS[paso]);
+    A.forEach(function (l, j) {
+      var clave = l.n + ':' + l.s;
+      if (vistos[clave]) throw new Error('ancla del paso ' + paso + ': dos líneas de ' + l.s + ' a ' + l.n);
+      vistos[clave] = true;
+      if (P[j].n !== l.n || P[j].s !== l.s) throw new Error('ancla del paso ' + paso + ': la línea ' + j + ' no es el parámetro ' + j);
+      if (l.n !== 'salida') {
+        var a = posFuente(l.s), b = posNeurona(l.n);
+        if (l.ax !== a.x || l.ay !== a.y || l.bx !== b.x || l.by !== b.y)
+          throw new Error('ancla del paso ' + paso + ': la línea de ' + l.s + ' a ' + l.n + ' no une su fuente con su neurona');
+      }
+    });
+  });
+}
+
+/* ── Las verificaciones ────────────────────────────────────────────────────*/
+var VERIF = {};
+function verificar() {
+  verificarAncla();
+  /* 2. Los datos */
+  var v9 = {}; TIRAS9.forEach(function (x) { var c = x.join(''); if (v9[c]) throw new Error('los datos: tira de 9 repetida'); v9[c] = 1; });
+  MARCADAS40.forEach(function (q) {
+    if (q.m.reduce(function (a, b) { return a + b; }, 0) !== 1) throw new Error('los datos: una tira de 40 no tiene una sola marca');
+  });
+  /* 3. Paso 1 */
+  var e1 = [errores(1, 0, 0, TIRAS7), errores(1, 0, 0, TIRAS9)];
+  if (e1[0] || e1[1]) throw new Error('paso 1: la neurona de la 8 falla ' + e1[0] + ' tiras de 7 y ' + e1[1] + ' de 9');
+  /* 4. Paso 2: ningún b_f de la rejilla da cero en «el primero» */
+  var min2 = Infinity;
+  for (var q = Math.round(RANGO_MIN / PASO); q <= Math.round(RANGO_MAX / PASO); q++) {
+    var e = errores(2, q * PASO, 0, TIRAS7);
+    if (e < min2) min2 = e;
+    if (e === 0) throw new Error('paso 2: con b_f = ' + (q * PASO).toFixed(2) + ' la celda da cero en «el primero»; la pantalla diría algo falso');
+  }
+  /* 5. Pasos 3 y 4 con b_f = 6 */
+  [3, 4].forEach(function (paso) {
+    var a = errores(paso, BF_FIJO, BO_INICIAL, MARCADAS7), b = errores(paso, BF_FIJO, BO_INICIAL, MARCADAS40);
+    if (a || b) throw new Error('paso ' + paso + ': la solución falla ' + a + ' de las 896 y ' + b + ' de las 40 de 40');
+  });
+  /* 6. Paso 4: cualquier b_o deja los contadores en cero; el control falla */
+  for (var w = Math.round(RANGO_MIN / PASO); w <= Math.round(RANGO_MAX / PASO); w++) {
+    var a4 = errores(4, BF_FIJO, w * PASO, MARCADAS7), b4 = errores(4, BF_FIJO, w * PASO, MARCADAS40);
+    if (a4 || b4) throw new Error('paso 4: con b_o = ' + (w * PASO).toFixed(2) + ' los contadores se mueven; la nota diría algo falso');
+  }
+  var ctl = errores(4, -2, BO_INICIAL, MARCADAS7);
+  if (ctl === 0) throw new Error('el control no falló: con b_f = −2 la celda tendría que equivocarse');
+  VERIF.paso1 = e1; VERIF.minimoPaso2 = min2; VERIF.control = ctl;
+}
+
+/* ── El estado ─────────────────────────────────────────────────────────────*/
+var est = { paso: 1, bf: BF_INICIAL, bo: BO_INICIAL, mueve: 'bf', x: TIRA_INICIAL.slice(), k: 0, turno: 0, panel: 7 };
+var RENGLON = {
+  1: 'Paso 1. La neurona de la 8', 2: 'Paso 2. La compuerta de olvido',
+  3: 'Paso 3. La compuerta de entrada', 4: 'Paso 4. La compuerta de salida'
+};
+var TOPOLOGIA = {
+  1: '1→1→1: la neurona de la 8',
+  2: '1→1→1, con la neurona de estado desdoblada en dos',
+  3: '2→1→1, con la neurona de estado desdoblada en tres',
+  4: '2→1→1, con la neurona de estado desdoblada en cuatro'
+};
+var PREGUNTA = { primero: ['¿El primer', 'píxel es 1?'], marcado: ['¿El píxel', 'marcado es 1?'] };
+function existe(n) {
+  if (n === 'g') return true;
+  if (n === 'f') return est.paso >= 2;
+  if (n === 'i') return est.paso >= 3;
+  return est.paso === 4;
+}
+
+/* ── Dibujo ────────────────────────────────────────────────────────────────*/
+var COLOR_CLASE = ['#4b8bbe', '#e8825a'], BORDE_CLASE = ['#2f6590', '#b35a36'], RGB_CLASE = ['75,139,190', '232,130,90'];
+var VERDE = '34,160,80', GRIS = 'rgba(110,120,130,0.85)';
+function lienzo(ancho, alto) {
+  var c = document.createElement('canvas'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = Math.round(ancho * dpr); c.height = Math.round(alto * dpr);
+  c.style.width = ancho + 'px'; c.style.height = alto + 'px';
+  var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+  return { el: c, ctx: ctx, w: ancho, h: alto };
+}
+function fuerza(v) { return Math.sqrt(Math.min(Math.abs(v) / TOPE, 1)); }
+function grosorDe(v) { return 1 + fuerza(v) * 9; }
+function colorPeso(v, op) { return (v >= 0 ? 'rgba(60,100,210,' : 'rgba(210,60,60,') + op.toFixed(3) + ')'; }
+function texto(ctx, s, x, y, o) {
+  o = o || {};
+  ctx.fillStyle = o.color || '#5c666f'; ctx.font = o.font || '12px system-ui, sans-serif';
+  ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'alphabetic';
+  ctx.fillText(s, x, y);
+}
+function fmt(v, d) { var t = Math.abs(v).toFixed(d); return (v < 0 && Number(t) !== 0 ? '−' : '') + t; }
+function triangulo(ctx, x, y, T) {
+  T = T || 10;
+  ctx.fillStyle = 'rgb(255,220,50)'; ctx.strokeStyle = 'rgb(180,150,0)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x, y - T); ctx.lineTo(x - T, y + T); ctx.lineTo(x + T, y + T); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+function flecha(ctx, x, y, dx, dy, tam, color) {
+  var n = Math.hypot(dx, dy); dx /= n; dy /= n;
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.lineTo(x - tam * dx + tam * 0.55 * dy, y - tam * dy - tam * 0.55 * dx);
+  ctx.lineTo(x - tam * dx - tam * 0.55 * dy, y - tam * dy + tam * 0.55 * dx);
+  ctx.closePath(); ctx.fill();
+}
+function glifo(ctx, cx, cy, cual, A) {
+  A = A || 10; var B = A / 2;
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1;
+  var y0 = cual === 'tanh' ? cy : cy + B;
+  ctx.beginPath(); ctx.moveTo(cx - A, y0); ctx.lineTo(cx + A, y0); ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath();
+  for (var k = 0; k < 15; k++) {
+    var t = (cual === 'tanh' ? -2.6 : -5.2) * (1 - 2 * k / 14);
+    var px = cx + (t / (cual === 'tanh' ? 2.6 : 5.2)) * A;
+    var py = cual === 'tanh' ? cy - Math.tanh(t) * B : (cy + B) - sig(t) * 2 * B;
+    if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function operador(ctx, x, y, simbolo) {
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(110,120,130,0.95)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  texto(ctx, simbolo, x, y + 1, { color: '#3a434b', font: '700 13px system-ui, sans-serif', align: 'center', base: 'middle' });
+}
+function gris(ctx, pts, ancho, punteada) {
+  ctx.save(); ctx.strokeStyle = punteada ? 'rgba(110,120,130,0.7)' : GRIS; ctx.lineWidth = ancho || 2;
+  if (punteada) ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (var k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+  ctx.stroke(); ctx.restore();
+}
+function salida(ctx, x, y, r, s) {
+  var dice = s >= 0 ? 1 : 0;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = COLOR_CLASE[dice]; ctx.fill(); ctx.strokeStyle = BORDE_CLASE[dice]; ctx.lineWidth = 2; ctx.stroke();
+  glifo(ctx, x, y, 'sig', r * 0.55);
+}
+
+function calcular() {
+  var t = tira();
+  return leer(est.paso, est.bf, est.bo, t.x, t.m);
+}
+function tira() { return { x: est.x.slice(), m: conMarca(est.k, T7) }; }
+
+/* ── Arriba: la celda, dibujada una vez ────────────────────────────────────*/
+function dibujarCelda(ctx, L) {
+  var paso = est.paso, P = parametros(paso, est.bf, est.bo), A = construirAncla(paso), tt = est.turno, Mt = L.M[tt];
+  /* las fuentes */
+  var marcaViva = paso >= 3;
+  texto(ctx, 'h antes', FUENTE_X.h - 32, SRC_Y + 5, { align: 'right' });
+  texto(ctx, 'píxel', FUENTE_X.x, SRC_Y - 18, { align: 'center' });
+  texto(ctx, 'marca', FUENTE_X.m, SRC_Y - 18, { align: 'center', color: marcaViva ? '#5c666f' : '#a8b1b9' });
+  texto(ctx, '1', FUENTE_X.b + 16, SRC_Y + 4, { color: '#6d5b00' });
+  /* las líneas de color, una por parámetro */
+  ctx.lineCap = 'round';
+  A.forEach(function (l, j) {
+    var v = P[j].v;
+    if (v === 0) { ctx.strokeStyle = 'rgba(150,160,170,0.45)'; ctx.lineWidth = 1; }
+    else { ctx.strokeStyle = colorPeso(v, 0.3 + fuerza(v) * 0.65); ctx.lineWidth = grosorDe(v); }
+    ctx.beginPath(); ctx.moveTo(l.ax, l.ay); ctx.lineTo(l.bx, l.by); ctx.stroke();
+  });
+  A.forEach(function (l, j) {
+    var v = P[j].v;
+    if (v === 0) return;
+    var tq = l.n === 'salida' ? 0.5 : 0.72, ex = l.ax + (l.bx - l.ax) * tq, ey = l.ay + (l.by - l.ay) * tq;
+    var s = fmt(v, Number.isInteger(v) ? 0 : 2);
+    ctx.font = '600 11.5px system-ui, sans-serif';
+    var w = ctx.measureText(s).width + 6;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(ex - w / 2, ey - 8, w, 15);
+    texto(ctx, s, ex, ey, { color: v >= 0 ? '#2f4f9a' : '#a83232', font: '600 11.5px system-ui, sans-serif', align: 'center', base: 'middle' });
+  });
+  /* las cajas de las fuentes */
+  ctx.fillStyle = '#eef1f4'; ctx.strokeStyle = '#9aa4ac'; ctx.lineWidth = 1;
+  ctx.fillRect(FUENTE_X.h - 26, SRC_Y - 11, 52, 24); ctx.strokeRect(FUENTE_X.h - 26 + 0.5, SRC_Y - 11 + 0.5, 51, 23);
+  texto(ctx, fmt(Mt.h !== undefined ? (tt === 0 ? 0 : L.M[tt - 1].h) : 0, 2), FUENTE_X.h, SRC_Y + 1, { color: '#23282e', font: '600 12px system-ui, sans-serif', align: 'center', base: 'middle' });
+  ctx.fillStyle = est.x[tt] ? '#000000' : '#ffffff'; ctx.fillRect(FUENTE_X.x - 12, SRC_Y - 11, 24, 24);
+  ctx.strokeStyle = 'rgb(' + VERDE + ')'; ctx.lineWidth = 2; ctx.strokeRect(FUENTE_X.x - 12 + 1, SRC_Y - 11 + 1, 22, 22);
+  ctx.save();
+  if (!marcaViva) { ctx.setLineDash([3, 3]); ctx.strokeStyle = '#b9c2ca'; ctx.lineWidth = 1.2; }
+  else { ctx.strokeStyle = 'rgb(' + VERDE + ')'; ctx.lineWidth = 2; }
+  ctx.fillStyle = marcaViva ? (tt === est.k ? '#23282e' : '#ffffff') : (tt === est.k ? '#e3e7eb' : '#ffffff');
+  ctx.fillRect(FUENTE_X.m - 9, SRC_Y - 8, 18, 18); ctx.strokeRect(FUENTE_X.m - 9 + 0.5, SRC_Y - 8 + 0.5, 17, 17);
+  ctx.restore();
+  triangulo(ctx, FUENTE_X.b, SRC_Y + 1);
+
+  /* lo gris: la línea de la celda y sus operaciones */
+  var cAntes = tt === 0 ? 0 : (L.M[tt - 1].c || 0);
+  if (paso === 1) {
+    gris(ctx, [[NEU_X.g, NEU_Y + NR], [NEU_X.g, CEL_Y], [HNODO_X - 10, CEL_Y]]);
+  } else {
+    /* c antes → ×f → + → c → tanh → (×o) → h */
+    ctx.fillStyle = '#eef1f4'; ctx.strokeStyle = '#9aa4ac'; ctx.lineWidth = 1;
+    ctx.fillRect(CANTES_X - 26, CEL_Y - 12, 52, 24); ctx.strokeRect(CANTES_X - 26 + 0.5, CEL_Y - 12 + 0.5, 51, 23);
+    texto(ctx, 'c antes', CANTES_X, CEL_Y - 18, { align: 'center' });
+    texto(ctx, fmt(cAntes, 2), CANTES_X, CEL_Y + 1, { color: '#23282e', font: '600 12px system-ui, sans-serif', align: 'center', base: 'middle' });
+    gris(ctx, [[CANTES_X + 26, CEL_Y], [HNODO_X - 10, CEL_Y]], 3);
+    gris(ctx, [[NEU_X.f, NEU_Y + NR], [MULF_X, CEL_Y - 9]]);
+    operador(ctx, MULF_X, CEL_Y, '×');
+    if (paso >= 3) {
+      gris(ctx, [[NEU_X.i, NEU_Y + NR], [SUMA_X - 6, MULI_Y - 6]]);
+      gris(ctx, [[NEU_X.g, NEU_Y + NR], [SUMA_X + 6, MULI_Y - 6]]);
+      operador(ctx, SUMA_X, MULI_Y, '×');
+      gris(ctx, [[SUMA_X, MULI_Y + 9], [SUMA_X, CEL_Y - 9]]);
+    } else gris(ctx, [[NEU_X.g, NEU_Y + NR], [SUMA_X + 6, CEL_Y - 8]]);
+    operador(ctx, SUMA_X, CEL_Y, '+');
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#6d777f'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(CNODO_X, CEL_Y, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    texto(ctx, 'c', CNODO_X, CEL_Y + 1, { color: '#3a434b', font: '12px system-ui, sans-serif', align: 'center', base: 'middle' });
+    texto(ctx, 'c = ' + fmt(Mt.c, 2), CNODO_X, CEL_Y + 28, { color: '#23282e', font: '600 12px system-ui, sans-serif', align: 'center' });
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(110,120,130,0.95)'; ctx.lineWidth = 1.4;
+    ctx.fillRect(TANH_X - 18, CEL_Y - 9, 36, 18); ctx.strokeRect(TANH_X - 18 + 0.5, CEL_Y - 9 + 0.5, 35, 17);
+    texto(ctx, 'tanh', TANH_X, CEL_Y + 1, { color: '#3a434b', font: '11px system-ui, sans-serif', align: 'center', base: 'middle' });
+    if (paso === 4) { gris(ctx, [[NEU_X.o, NEU_Y + NR], [MULO_X, CEL_Y - 9]]); operador(ctx, MULO_X, CEL_Y, '×'); }
+    /* la copia de c al momento siguiente */
+    gris(ctx, [[CNODO_X, CEL_Y + 12], [CNODO_X, COPIA_C_Y], [CANTES_X, COPIA_C_Y], [CANTES_X, CEL_Y + 12]], 1.3, true);
+    flecha(ctx, CANTES_X, CEL_Y + 13, 0, -1, 7, 'rgba(110,120,130,0.8)');
+  }
+  /* el nodo h y su copia a h antes */
+  ctx.fillStyle = 'rgb(80,130,200)'; ctx.strokeStyle = 'rgb(48,78,120)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(HNODO_X, CEL_Y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  texto(ctx, 'h = ' + fmt(Mt.h, 2), HNODO_X, CEL_Y + 28, { color: '#23282e', font: '600 12px system-ui, sans-serif', align: 'center' });
+  gris(ctx, [[HNODO_X, CEL_Y - 10], [HNODO_X, COPIA_H_Y], [FUENTE_X.h, COPIA_H_Y], [FUENTE_X.h, SRC_Y - 12]], 1.3, true);
+  flecha(ctx, FUENTE_X.h, SRC_Y - 12, 0, 1, 7, 'rgba(110,120,130,0.8)');
+
+  /* las neuronas */
+  NEURONAS.forEach(function (n) {
+    if (!existe(n)) return;
+    var x = NEU_X[n];
+    ctx.fillStyle = n === 'g' ? 'rgb(80,130,200)' : 'rgb(120,150,190)'; ctx.strokeStyle = 'rgb(48,78,120)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, NEU_Y, NR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    glifo(ctx, x, NEU_Y, n === 'g' ? 'tanh' : 'sig', 11);
+    var val = paso === 1 ? Mt.h : Mt[n];
+    var nombre = paso === 1 ? 'la neurona de la 8' : NOMBRE_NEU[n];
+    texto(ctx, nombre, x + NR + 6, NEU_Y - 3, { color: '#3a434b', font: '12px system-ui, sans-serif' });
+    texto(ctx, (paso === 1 ? 'h' : LETRA_NEU[n]) + ' = ' + fmt(val, n === 'i' && val < 0.01 ? 4 : 2), x + NR + 6, NEU_Y + 12,
+          { color: '#1b6e3a', font: '600 12px system-ui, sans-serif' });
+  });
+  /* la salida */
+  triangulo(ctx, OUT_X, BY_Y, 9);
+  salida(ctx, OUT_X, OUT_Y, OUT_R, L.s);
+  var preg = PREGUNTA[tarea(paso)], completa = tt === T7 - 1;
+  texto(ctx, preg[0], OUT_X + 28, OUT_Y - 26, { color: '#3a434b' });
+  texto(ctx, preg[1], OUT_X + 28, OUT_Y - 11, { color: '#3a434b' });
+  var dice = L.s >= 0 ? 1 : 0;
+  texto(ctx, dice ? 'Sí' : 'No', OUT_X + 28, OUT_Y + 16, { color: BORDE_CLASE[dice], font: '700 20px system-ui, sans-serif' });
+  texto(ctx, 'ŷ = ' + sig(L.s).toFixed(2), OUT_X + 28, OUT_Y + 34);
+  if (!completa) texto(ctx, '(al leer el momento 7)', OUT_X + 28, OUT_Y + 50, { font: '11px system-ui, sans-serif' });
+  texto(ctx, 'La celda, dibujada una vez · ', 14, 294, { color: '#3a434b', font: '600 12.5px system-ui, sans-serif' });
+  texto(ctx, TOPOLOGIA[paso], 14 + 178, 294, { color: '#3a434b', font: 'italic 12.5px system-ui, sans-serif' });
+}
+
+/* ── Los contadores ────────────────────────────────────────────────────────*/
+function dibujarContadores(ctx) {
+  var paso = est.paso, X = 880;
+  texto(ctx, 'mal clasificadas', X, 40, { color: '#3a434b', font: '600 13px system-ui, sans-serif' });
+  particiones(paso).forEach(function (p, j) {
+    var e = errores(paso, est.bf, est.bo, p.datos), y = 78 + j * 40;
+    texto(ctx, String(e), X, y, { color: e === 0 ? '#2e8b57' : '#d23c3c', font: '700 26px system-ui, sans-serif' });
+    texto(ctx, p.nombre + ': de ' + p.datos.length, X + 52, y - 4, { font: '12.5px system-ui, sans-serif' });
+  });
+  if (paso === 4) {
+    ['Mueve b_o y los contadores no', 'se mueven. La compuerta de salida', 'nunca vale cero: escala lo que', 'la celda muestra sin cambiar su', 'signo. Lo guardado sigue ahí; en', 'el panel las líneas se juntan', 'hacia 0.5.'].forEach(function (r, j) {
+      texto(ctx, r, X, 162 + j * 16, { color: '#3a434b', font: '12.5px system-ui, sans-serif' });
+    });
+    ctx.strokeStyle = '#d6dbe0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X - 8, 150); ctx.lineTo(X - 8, 268); ctx.stroke();
+  }
+}
+
+/* ── Abajo: el desenrollado ────────────────────────────────────────────────*/
+function dibujarDesenrollado(ctx, L) {
+  var paso = est.paso, tt = est.turno, t;
+  ctx.strokeStyle = '#e1e6eb'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(8, SEP1_Y + 0.5); ctx.lineTo(DIAG_W - 8, SEP1_Y + 0.5); ctx.stroke();
+  texto(ctx, paso === 1 ? 'Lo que hizo en cada momento: la neurona de la 8, desenrollada'
+                        : 'Lo que hizo la celda en cada momento: abajo no hay pesos, todo es gris', 14, SEP1_Y + 5, { base: 'top', color: '#3a434b', font: '600 12.5px system-ui, sans-serif' });
+  var marcaViva = paso >= 3;
+  texto(ctx, 'marca', 14, MAR_Y + 11, { color: marcaViva ? '#5c666f' : '#a8b1b9', font: '11.5px system-ui, sans-serif' });
+  texto(ctx, 'píxel', 14, PIXD_Y + 16, { font: '11.5px system-ui, sans-serif' });
+  for (t = 0; t < NCOL; t++) {
+    var x = xCol(t), vivo = t < T7;
+    ctx.save();
+    if (!vivo || !marcaViva) { ctx.setLineDash([3, 3]); ctx.strokeStyle = vivo ? '#b9c2ca' : '#d6dbe0'; ctx.lineWidth = 1; }
+    else { ctx.strokeStyle = '#9aa4ac'; ctx.lineWidth = 1; }
+    ctx.fillStyle = vivo && t === est.k ? (marcaViva ? '#23282e' : '#d6dbe0') : '#ffffff';
+    ctx.fillRect(x - MAR_L / 2, MAR_Y, MAR_L, MAR_L); ctx.strokeRect(x - MAR_L / 2 + 0.5, MAR_Y + 0.5, MAR_L - 1, MAR_L - 1);
+    ctx.restore();
+    if (!vivo) {
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#d6dbe0'; ctx.lineWidth = 1;
+      ctx.strokeRect(x - PIXD / 2 + 0.5, PIXD_Y + 0.5, PIXD - 1, PIXD - 1); ctx.restore();
+      continue;
+    }
+    ctx.fillStyle = est.x[t] ? '#000000' : '#ffffff'; ctx.fillRect(x - PIXD / 2, PIXD_Y, PIXD, PIXD);
+    ctx.strokeStyle = t === tt ? 'rgb(' + VERDE + ')' : '#9aa4ac'; ctx.lineWidth = t === tt ? 3 : 1;
+    ctx.strokeRect(x - PIXD / 2 + (t === tt ? 1.5 : 0.5), PIXD_Y + (t === tt ? 1.5 : 0.5), PIXD - (t === tt ? 3 : 1), PIXD - (t === tt ? 3 : 1));
+    texto(ctx, 'momento ' + (t + 1), x, MOM_Y, { align: 'center', color: t === tt ? '#1b6e3a' : '#5c666f',
+          font: (t === tt ? '600 ' : '') + '11px system-ui, sans-serif' });
+  }
+  if (paso === 1) {
+    /* el desenrollado de la 8, con las copias de sus pesos */
+    ctx.lineCap = 'round';
+    for (t = 0; t < T7; t++) {
+      var xc = xCol(t);
+      ctx.strokeStyle = colorPeso(W_G, 0.3 + fuerza(W_G) * 0.65); ctx.lineWidth = grosorDe(W_G);
+      ctx.beginPath(); ctx.moveTo(xc, PIXD_Y + PIXD + 2); ctx.lineTo(xc, N1_Y - N1_R); ctx.stroke();
+      ctx.strokeStyle = colorPeso(B_G, 0.3 + fuerza(B_G) * 0.65); ctx.lineWidth = grosorDe(B_G);
+      ctx.beginPath(); ctx.moveTo(xc, B1_Y - 8); ctx.lineTo(xc, N1_Y + N1_R); ctx.stroke();
+      var ax = t === 0 ? 50 : xCol(t - 1) + N1_R;
+      ctx.strokeStyle = colorPeso(U_8, 0.3 + fuerza(U_8) * 0.65); ctx.lineWidth = grosorDe(U_8);
+      ctx.beginPath(); ctx.moveTo(ax + (t === 0 ? 12 : 0), N1_Y); ctx.lineTo(xc - N1_R - 6, N1_Y); ctx.stroke();
+      flecha(ctx, xc - N1_R, N1_Y, 1, 0, 8, colorPeso(U_8, 0.9));
+    }
+    ctx.strokeStyle = colorPeso(V, 0.3 + fuerza(V) * 0.65); ctx.lineWidth = grosorDe(V);
+    ctx.beginPath(); ctx.moveTo(xCol(T7 - 1) + N1_R, N1_Y); ctx.lineTo(OUTD_X - 14, N1_Y); ctx.stroke();
+    ctx.strokeStyle = '#9aa4ac'; ctx.lineWidth = 1.2; ctx.strokeRect(38 + 0.5, N1_Y - 10 + 0.5, 24, 20);
+    texto(ctx, '0', 50, N1_Y + 1, { color: '#23282e', font: '700 12px system-ui, sans-serif', align: 'center', base: 'middle' });
+    texto(ctx, 'h₀', 50, N1_Y - 16, { align: 'center', font: '11px system-ui, sans-serif' });
+    for (t = 0; t < T7; t++) {
+      var x1 = xCol(t);
+      ctx.fillStyle = 'rgb(80,130,200)'; ctx.strokeStyle = 'rgb(48,78,120)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x1, N1_Y, N1_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      glifo(ctx, x1, N1_Y, 'tanh', 8);
+      if (t === tt) { ctx.strokeStyle = 'rgb(' + VERDE + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x1, N1_Y, N1_R + 5, 0, Math.PI * 2); ctx.stroke(); }
+      triangulo(ctx, x1, B1_Y, 7);
+    }
+    for (t = T7; t < NCOL; t++) {
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#d6dbe0'; ctx.beginPath(); ctx.arc(xCol(t), N1_Y, N1_R, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    salida(ctx, OUTD_X, N1_Y, 14, L.s);
+    return;
+  }
+  /* desde el paso 2: barritas, lo que se escribe, la línea de la celda y h */
+  var gates = ['f', 'i', 'o'].filter(existe);
+  gates.forEach(function (g) { texto(ctx, g, 30, BAR_Y[g] + 8, { color: '#3a434b', font: '600 11.5px system-ui, sans-serif' }); });
+  ctx.strokeStyle = '#9aa4ac'; ctx.lineWidth = 1.2;
+  ctx.strokeRect(38 + 0.5, CELD_Y - 10 + 0.5, 24, 20); ctx.strokeRect(38 + 0.5, HD_Y - 10 + 0.5, 24, 20);
+  texto(ctx, '0', 50, CELD_Y + 1, { color: '#23282e', font: '700 12px system-ui, sans-serif', align: 'center', base: 'middle' });
+  texto(ctx, '0', 50, HD_Y + 1, { color: '#23282e', font: '700 12px system-ui, sans-serif', align: 'center', base: 'middle' });
+  texto(ctx, 'c₀', 30, CELD_Y + 4, { align: 'right', font: '11px system-ui, sans-serif' });
+  texto(ctx, 'h₀', 30, HD_Y + 4, { align: 'right', font: '11px system-ui, sans-serif' });
+  /* la línea de la celda, tramo por tramo, con el grosor de lo que lleva */
+  for (t = 0; t < T7; t++) {
+    var xa = t === 0 ? 62 : xCol(t - 1), xb = xCol(t), lleva = t === 0 ? 0 : Math.abs(L.M[t - 1].c);
+    gris(ctx, [[xa, CELD_Y], [xb, CELD_Y]], 1.5 + 5 * Math.min(1, lleva));
+    texto(ctx, '×' + L.M[t].f.toFixed(2), (xa + xb) / 2, F_TXT_Y, { color: '#5c666f', font: '11px system-ui, sans-serif', align: 'center' });
+  }
+  for (t = 0; t < T7; t++) {
+    var xx = xCol(t), Mq = L.M[t];
+    gates.forEach(function (g) {
+      var y = BAR_Y[g];
+      ctx.fillStyle = '#f1f4f7'; ctx.strokeStyle = '#b9c2ca'; ctx.lineWidth = 1;
+      ctx.fillRect(xx - BAR_W / 2, y, BAR_W, BAR_H); ctx.strokeRect(xx - BAR_W / 2 + 0.5, y + 0.5, BAR_W - 1, BAR_H - 1);
+      ctx.fillStyle = 'rgba(110,120,130,0.85)'; ctx.fillRect(xx - BAR_W / 2 + 1, y + 1, (BAR_W - 2) * Mq[g], BAR_H - 2);
+    });
+    /* lo que se escribe, i·g */
+    var ig = Math.abs(Mq.i * Mq.g), fr = Math.sqrt(Math.min(1, ig / 0.8));
+    var y0 = (gates.length ? BAR_Y[gates[gates.length - 1]] + BAR_H + 3 : 400);
+    gris(ctx, [[xx, y0], [xx, CELD_Y - 10]], 1 + 6 * fr);
+    flecha(ctx, xx, CELD_Y - 3, 0, 1, 6 + 3 * fr, 'rgba(110,120,130,0.9)');
+    /* c → h, y el regreso tenue de h a las compuertas del momento siguiente */
+    gris(ctx, [[xx, CELD_Y + 4], [xx, HD_Y - HD_R]], 1.2);
+    ctx.fillStyle = 'rgb(80,130,200)'; ctx.strokeStyle = 'rgb(48,78,120)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(xx, HD_Y, HD_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (t === tt) {
+      ctx.strokeStyle = 'rgb(' + VERDE + ')'; ctx.lineWidth = 2;
+      ctx.strokeRect(xx - BAR_W / 2 - 4 + 0.5, BAR_Y.f - 4 + 0.5, BAR_W + 8, HD_Y + HD_R + 4 - BAR_Y.f + 4);
+    }
+  }
+  for (t = T7; t < NCOL; t++) {
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#d6dbe0'; ctx.beginPath(); ctx.arc(xCol(t), HD_Y, HD_R, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  ctx.strokeStyle = colorPeso(V, 0.3 + fuerza(V) * 0.65); ctx.lineWidth = grosorDe(V);
+  ctx.beginPath(); ctx.moveTo(xCol(T7 - 1) + HD_R, HD_Y); ctx.lineTo(OUTD_X - 14, HD_Y); ctx.stroke();
+  salida(ctx, OUTD_X, HD_Y, 14, L.s);
+}
+
+/* ── El panel de la 8 ──────────────────────────────────────────────────────*/
+function dibujarPanel(ctx, L) {
+  var paso = est.paso, largo = paso >= 3 && est.panel === 40;
+  ctx.strokeStyle = '#e1e6eb'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(8, SEP2_Y + 0.5); ctx.lineTo(DIAG_W - 8, SEP2_Y + 0.5); ctx.stroke();
+  texto(ctx, 'lo que diría la red si la tira terminara en ese momento' +
+        (largo ? ' · tiras de 40, con su propia escala: no se alinea con las columnas de arriba' : ''),
+        PAN_X0, PAN_Y1 - 8, { color: '#3a434b', font: '12px system-ui, sans-serif' });
+  function Y(v) { return PAN_Y0 - v * (PAN_Y0 - PAN_Y1); }
+  ctx.strokeStyle = '#c9d0d6'; ctx.lineWidth = 1;
+  ctx.strokeRect(PAN_X0 + 0.5, PAN_Y1 + 0.5, PAN_X1 - PAN_X0 - 1, PAN_Y0 - PAN_Y1 - 1);
+  var TT = largo ? T40 : NCOL;
+  function X(t) { return largo ? PAN_X0 + 12 + t * (PAN_X1 - PAN_X0 - 24) / (T40 - 1) : xCol(t); }
+  ctx.strokeStyle = '#f0f2f4'; ctx.beginPath();
+  for (var c0 = 0; c0 < TT; c0++) { if (largo && (c0 + 1) % 5 !== 0) continue; ctx.moveTo(X(c0) + 0.5, PAN_Y1 + 1); ctx.lineTo(X(c0) + 0.5, PAN_Y0 - 1); }
+  ctx.stroke();
+  function trazo(M, rgb, alfa, ancho) {
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + alfa + ')'; ctx.lineWidth = ancho; ctx.beginPath();
+    for (var s = 0; s < M.length; s++) { var px = X(s), py = Y(M[s].y); if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+    ctx.stroke();
+  }
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  var finales = [];
+  if (paso <= 2) {
+    TIRAS7.forEach(function (x) { var r = leer(paso, est.bf, est.bo, x, null); trazo(r.M, RGB_CLASE[x[0]], 0.2, 1.2); finales.push({ t: 6, y: r.M[6].y, c: x[0], cruz: false }); });
+    TIRAS9.forEach(function (x) { var r = leer(paso, est.bf, est.bo, x, null); trazo(r.M, RGB_CLASE[x[0]], 0.3, 1.2); finales.push({ t: 8, y: r.M[8].y, c: x[0], cruz: true }); });
+  } else if (!largo) {
+    MARCADAS7.forEach(function (q) { var r = leer(paso, est.bf, est.bo, q.x, q.m); trazo(r.M, RGB_CLASE[q.x[q.k]], 0.07, 1.1); finales.push({ t: 6, y: r.M[6].y, c: q.x[q.k], cruz: false }); });
+  } else {
+    MARCADAS40.forEach(function (q) { var r = leer(paso, est.bf, est.bo, q.x, q.m); trazo(r.M, RGB_CLASE[q.x[q.k]], 0.45, 1.3); finales.push({ t: 39, y: r.M[39].y, c: q.x[q.k], cruz: true }); });
+  }
+  ctx.strokeStyle = 'rgba(28,34,40,0.85)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(PAN_X0, Y(0.5)); ctx.lineTo(PAN_X1, Y(0.5)); ctx.stroke();
+  finales.forEach(function (f) {
+    var px = X(f.t), py = Y(f.y);
+    if (f.cruz) {
+      ctx.strokeStyle = COLOR_CLASE[f.c]; ctx.lineWidth = 2; ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.moveTo(px - 4, py); ctx.lineTo(px + 4, py); ctx.moveTo(px, py - 4); ctx.lineTo(px, py + 4); ctx.stroke();
+    } else {
+      ctx.fillStyle = COLOR_CLASE[f.c]; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(px, py, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  });
+  if (!largo) {
+    ctx.lineCap = 'round'; trazo(L.M, '35,40,46', 0.95, 2.6);
+    for (var t = 0; t < L.M.length; t++) { ctx.fillStyle = '#23282e'; ctx.beginPath(); ctx.arc(X(t), Y(L.M[t].y), 3, 0, Math.PI * 2); ctx.fill(); }
+  }
+  texto(ctx, '1', PAN_X1 + 6, Y(1), { base: 'middle', font: '11px system-ui, sans-serif' });
+  texto(ctx, '0.5', PAN_X1 + 6, Y(0.5), { base: 'middle', font: '11px system-ui, sans-serif' });
+  texto(ctx, '0', PAN_X1 + 6, Y(0), { base: 'middle', font: '11px system-ui, sans-serif' });
+  if (largo) for (var q = 0; q < T40; q++) if (q === 0 || (q + 1) % 5 === 0)
+    texto(ctx, String(q + 1), X(q), PAN_Y0 + 12, { align: 'center', font: '10.5px system-ui, sans-serif' });
+}
+
+function dibujar() {
+  var ctx = vista.ctx, L = calcular();
+  ctx.clearRect(0, 0, vista.w, vista.h); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, vista.w, vista.h);
+  dibujarCelda(ctx, L);
+  dibujarContadores(ctx);
+  dibujarDesenrollado(ctx, L);
+  dibujarPanel(ctx, L);
+}
+
+/* ── Montaje ───────────────────────────────────────────────────────────────*/
+var vista = null, nodos = {};
+function aPista(v, ancho) { return 8 + (v - RANGO_MIN) / (RANGO_MAX - RANGO_MIN) * (ancho - 16); }
+function refrescarBarra() {
+  var p = est.paso;
+  nodos.paso.innerHTML = RENGLON[p].replace(/^Paso \d\. /, '') + '<span class="num">Paso ' + p + ' de 4 · ' + (p <= 2 ? '«el primero»' : '«el marcado»') + '</span>';
+  nodos.bAnt.disabled = p === 1; nodos.bSig.disabled = p === 4;
+  nodos.grupoDesliz.className = 'grupo' + (p === 2 || p === 4 ? '' : ' oculto');
+  nodos.elige.className = 'grupo' + (p === 4 ? '' : ' oculto');
+  nodos.grupoPanel.className = 'grupo' + (p >= 3 ? '' : ' oculto');
+  var cual = p === 4 ? est.mueve : 'bf', val = cual === 'bf' ? est.bf : est.bo;
+  nodos.rot.textContent = cual === 'bf' ? 'olvido (b_f)' : 'salida (b_o)';
+  nodos.val.textContent = fmt(val, 2);
+  nodos.fval.textContent = (cual === 'bf' ? 'f = ' : 'o = ') + sig(val).toFixed(3);
+  nodos.slider.value = val;
+  nodos.eligeLabs.forEach(function (lab, j) { var on = (j === 0 ? 'bf' : 'bo') === est.mueve; lab.className = on ? 'puesto' : ''; lab.firstChild.checked = on; });
+  nodos.panelLabs.forEach(function (lab, j) { var on = (j === 0 ? 7 : 40) === est.panel; lab.className = on ? 'puesto' : ''; lab.firstChild.checked = on; });
+}
+function redibujar() { dibujar(); refrescarBarra(); }
+function irAPaso(p) {
+  est.paso = p; est.turno = 0; est.bf = BF_INICIAL; est.bo = BO_INICIAL; est.mueve = 'bf';
+  if (p <= 2) est.panel = 7;
+  redibujar();
+}
+function montar() {
+  var raiz = document.getElementById('raiz');
+  var barra = document.createElement('div'); barra.className = 'barra';
+  function boton(t, clase, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (clase) b.className = clase; b.addEventListener('click', fn); return b; }
+  function divisor() { var d = document.createElement('span'); d.className = 'divisor'; return d; }
+  nodos.bAnt = boton('Paso anterior', '', function () { if (est.paso > 1) irAPaso(est.paso - 1); });
+  nodos.bSig = boton('Paso siguiente', 'principal', function () { if (est.paso < 4) irAPaso(est.paso + 1); });
+  nodos.paso = document.createElement('span'); nodos.paso.className = 'paso';
+  barra.appendChild(nodos.bAnt); barra.appendChild(nodos.paso); barra.appendChild(nodos.bSig); barra.appendChild(divisor());
+  /* el deslizador, y en el paso 4 qué sesgo mueve */
+  nodos.grupoDesliz = document.createElement('span');
+  nodos.elige = document.createElement('span');
+  nodos.eligeLabs = [['bf', 'olvido'], ['bo', 'salida']].map(function (d) {
+    var lab = document.createElement('label'), r = document.createElement('input');
+    r.type = 'radio'; r.name = 'mueve';
+    r.addEventListener('change', function () { est.mueve = d[0]; redibujar(); });
+    lab.appendChild(r); lab.appendChild(document.createTextNode(d[1])); nodos.elige.appendChild(lab); return lab;
+  });
+  var Wd = 130, mando = document.createElement('span'); mando.className = 'mando';
+  mando.innerHTML =
+    '<span class="cab"><span id="d-rot"></span><span class="tenue" id="d-f"></span><span class="val" id="d-val"></span></span>' +
+    '<span class="pista" style="width:' + Wd + 'px"><span class="hito" style="left:' + (aPista(0, Wd) - 1) + 'px"></span>' +
+    '<input type="range" id="d-slider" min="' + RANGO_MIN + '" max="' + RANGO_MAX + '" step="' + PASO + '" value="6" style="width:' + Wd + 'px"></span>' +
+    '<span class="pista-pie" style="width:' + Wd + 'px"><span>−6</span><span>+6</span></span>';
+  nodos.grupoDesliz.appendChild(nodos.elige); nodos.grupoDesliz.appendChild(mando);
+  barra.appendChild(nodos.grupoDesliz); barra.appendChild(divisor());
+  barra.appendChild(boton('Un momento', 'principal', function () { est.turno = (est.turno + 1) % T7; redibujar(); }));
+  barra.appendChild(divisor());
+  nodos.grupoPanel = document.createElement('span');
+  var tp = document.createElement('span'); tp.className = 'titulo'; tp.textContent = 'Panel, tiras de'; nodos.grupoPanel.appendChild(tp);
+  nodos.panelLabs = [[7, '7'], [40, '40']].map(function (d) {
+    var lab = document.createElement('label'), r = document.createElement('input');
+    r.type = 'radio'; r.name = 'panel';
+    r.addEventListener('change', function () { est.panel = d[0]; redibujar(); });
+    lab.appendChild(r); lab.appendChild(document.createTextNode(d[1])); nodos.grupoPanel.appendChild(lab); return lab;
+  });
+  barra.appendChild(nodos.grupoPanel);
+  raiz.appendChild(barra);
+
+  var caja = document.createElement('div'); caja.className = 'caja'; caja.style.width = (DIAG_W + 34) + 'px';
+  vista = lienzo(DIAG_W, DIAG_H); caja.appendChild(vista.el);
+  var ley = document.createElement('div'); ley.className = 'leyenda';
+  ley.innerHTML =
+    '<span class="it">clic en un píxel de abajo: lo cambia · desde el paso 3, clic en una casilla de la marca: la mueve</span>' +
+    '<span class="it"><span class="marca" style="background:#3c64d2"></span>peso positivo</span>' +
+    '<span class="it"><span class="marca" style="background:#d23c3c"></span>peso negativo</span>' +
+    '<span class="it">grosor = |peso| contra un tope fijo de 6 · tenue: peso cero</span>' +
+    '<span class="it">gris: lo que no es parámetro · punteado: la copia al momento siguiente</span>' +
+    '<span class="it"><span class="llave" style="border:2px solid #22a050"></span>el momento en turno</span>';
+  caja.appendChild(ley);
+  raiz.appendChild(caja);
+
+  nodos.rot = document.getElementById('d-rot'); nodos.val = document.getElementById('d-val');
+  nodos.fval = document.getElementById('d-f'); nodos.slider = document.getElementById('d-slider');
+  nodos.slider.addEventListener('input', function () {
+    var v = parseFloat(nodos.slider.value);
+    if (est.paso === 4 && est.mueve === 'bo') est.bo = v; else est.bf = v;
+    redibujar();
+  });
+  vista.el.addEventListener('click', function (ev) {
+    var r = vista.el.getBoundingClientRect();
+    var mx = (ev.clientX - r.left) * (vista.w / r.width), my = (ev.clientY - r.top) * (vista.h / r.height);
+    for (var t = 0; t < T7; t++) {
+      var x = xCol(t);
+      if (Math.abs(mx - x) <= PIXD / 2 && my >= PIXD_Y && my < PIXD_Y + PIXD) { est.x[t] = 1 - est.x[t]; redibujar(); return; }
+      if (est.paso >= 3 && Math.abs(mx - x) <= MAR_L / 2 + 4 && my >= MAR_Y - 3 && my < MAR_Y + MAR_L + 3) { est.k = t; redibujar(); return; }
+    }
+  });
+  redibujar();
+}
+
+function fallar(err) {
+  var caja = document.createElement('div'); caja.id = 'fallo';
+  caja.textContent = 'La página no arrancó y no se dibujó ningún lienzo.\n\n' + err.message;
+  document.getElementById('raiz').appendChild(caja);
+}
+
+try {
+  verificar();
+  montar();
+} catch (err) {
+  fallar(err);
+  throw err;
+}
+
+window.EXPL = {
+  VERIF: VERIF, leer: leer, errores: errores, parametros: parametros, construirAncla: construirAncla,
+  TIRAS9: TIRAS9, MARCADAS40: MARCADAS40,
+  estado: function () { return JSON.parse(JSON.stringify(est)); },
+  fijar: function (o) { for (var k in o) est[k] = o[k]; redibujar(); },
+  irAPaso: irAPaso
+};
+
+})();
+</script>
+</body>
+</html>
