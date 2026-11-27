@@ -1068,10 +1068,19 @@ function aDatos(i, j) {
    El cruce sobre un lado se interpola linealmente en z, t = z_a / (z_a − z_b);
    los dos extremos de un lado que cruza son de clases distintas, así que el
    denominador nunca es cero.
+   Con t = 0 o t = 1 el cruce es el nodo mismo, y se toman sus coordenadas
+   exactas en vez de calcular a + t·(b − a), que puede quedar a un ulp. Así, en
+   un nodo con z = 0 coinciden bit a bit los extremos de las celdas vecinas, y
+   un segmento cuyos dos extremos son el mismo nodo, de largo cero, no se
+   agrega: con el remate redondo se dibujaría como un punto.
    Cada segmento queda dentro de su celda y se dibuja solo, sin unirlo con
    otros. Es lo que exigen seis activaciones distintas: con seno la frontera
    son varias franjas paralelas y con gaussiana dos rectas, y unir los puntos
-   de cruce en un solo lazo las enredaría. */
+   de cruce en un solo lazo las enredaría.
+   Con el escalón el logit es discontinuo: salta de un valor a otro sin pasar
+   por cero. La línea marca entonces dónde cambia el signo, el salto, y no un
+   nivel cero; la interpolación pone el cruce en algún punto del lado, que no
+   significa nada más. */
 var LADOS = [[0, 1], [1, 2], [3, 2], [0, 3]];
 var CASOS = [
   [],       [[3, 2]], [[2, 1]], [[3, 1]],
@@ -1097,8 +1106,11 @@ function frontera(g) {
       for (var e = 0; e < 2; e++) {
         var m = LADOS[pares[k][e]][0], n = LADOS[pares[k][e]][1];
         var t = z[m] / (z[m] - z[n]);
-        ext.push({ x1: P[m].x1 + t * (P[n].x1 - P[m].x1), x2: P[m].x2 + t * (P[n].x2 - P[m].x2) });
+        if (t === 0) ext.push({ x1: P[m].x1, x2: P[m].x2 });
+        else if (t === 1) ext.push({ x1: P[n].x1, x2: P[n].x2 });
+        else ext.push({ x1: P[m].x1 + t * (P[n].x1 - P[m].x1), x2: P[m].x2 + t * (P[n].x2 - P[m].x2) });
       }
+      if (ext[0].x1 === ext[1].x1 && ext[0].x2 === ext[1].x2) continue;
       S.push({ a: ext[0], b: ext[1] });
     }
   }

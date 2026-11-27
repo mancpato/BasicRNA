@@ -701,6 +701,11 @@ function aDatos(i, j) {
    El cruce sobre un lado se interpola linealmente en z, t = z_a / (z_a − z_b);
    los dos extremos de un lado que cruza son de clases distintas, así que el
    denominador nunca es cero.
+   Con t = 0 o t = 1 el cruce es el nodo mismo, y se toman sus coordenadas
+   exactas en vez de calcular a + t·(b − a), que puede quedar a un ulp. Así, en
+   un nodo con z = 0 coinciden bit a bit los extremos de las celdas vecinas, y
+   un segmento cuyos dos extremos son el mismo nodo, de largo cero, no se
+   agrega: con el remate redondo se dibujaría como un punto.
    Cada segmento queda dentro de su celda y se dibuja solo, sin unirlo con
    otros. Antes se ordenaban los puntos de cruce por ángulo y se cerraba el
    polígono, y en los primeros cientos de pasos, con la frontera abierta o en
@@ -730,8 +735,11 @@ function frontera(g) {
       for (var e = 0; e < 2; e++) {
         var m = LADOS[pares[k][e]][0], n = LADOS[pares[k][e]][1];
         var t = z[m] / (z[m] - z[n]);
-        ext.push({ x1: P[m].x1 + t * (P[n].x1 - P[m].x1), x2: P[m].x2 + t * (P[n].x2 - P[m].x2) });
+        if (t === 0) ext.push({ x1: P[m].x1, x2: P[m].x2 });
+        else if (t === 1) ext.push({ x1: P[n].x1, x2: P[n].x2 });
+        else ext.push({ x1: P[m].x1 + t * (P[n].x1 - P[m].x1), x2: P[m].x2 + t * (P[n].x2 - P[m].x2) });
       }
+      if (ext[0].x1 === ext[1].x1 && ext[0].x2 === ext[1].x2) continue;
       S.push({ a: ext[0], b: ext[1] });
     }
   }
@@ -1096,16 +1104,16 @@ function dibujarRed(vista, r, aristas) {
   /* Una neurona oculta está INACTIVA en este paso si φ'(z) vale cero: con ReLU
      eso pasa siempre que z ≤ 0. No le regresa nada y sus cinco aristas no
      cambian. Es la ganancia que sale gratis de animar el paso hacia atrás. */
-  var muerta = [];
+  var inactiva = [];
   for (j = 0; j < NOCULTA; j++)
-    muerta.push(hayPaso && ACTS[clave].d(paso.z[j], paso.a[j]) === 0);
+    inactiva.push(hayPaso && ACTS[clave].d(paso.z[j], paso.a[j]) === 0);
 
   ctx.lineCap = 'round';
   for (n = 0; n < aristas.length; n++) {
     a = aristas[n];
     var w = theta[a.idx], t = fuerza(w);
     var opac = 0.28 + t * 0.7;
-    if (anillosOcultos > 0 && a.ocu >= 0 && muerta[a.ocu]) opac *= 0.35;
+    if (anillosOcultos > 0 && a.ocu >= 0 && inactiva[a.ocu]) opac *= 0.35;
     ctx.lineWidth = grosorDe(w);
     ctx.strokeStyle = (w >= 0 ? 'rgba(60,100,210,' : 'rgba(210,60,60,') + opac.toFixed(3) + ')';
     ctx.beginPath(); ctx.moveTo(a.ax, a.ay); ctx.lineTo(a.bx, a.by); ctx.stroke();
@@ -1249,7 +1257,7 @@ function dibujarRed(vista, r, aristas) {
       var txt = 'a=' + paso.a[h2].toFixed(2);
       ctx.fillStyle = 'rgb(' + C_SENAL + ')';
       ctx.fillText(txt, GEO.xs[1] + DX, GEO.ys[1][h2] - GEO.RADIO + 10);
-      if (anillosOcultos > 0.6 && muerta[h2]) {
+      if (anillosOcultos > 0.6 && inactiva[h2]) {
         ctx.fillStyle = 'rgba(' + C_DELTA + ',0.95)';
         ctx.fillText('φ′=0', GEO.xs[1] + DX + ctx.measureText(txt).width + 8,
                      GEO.ys[1][h2] - GEO.RADIO + 10);

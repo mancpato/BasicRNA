@@ -189,9 +189,15 @@ EL INTERRUPTOR, LINEAL O TANH
 El par enseña algo medido, no supuesto. La lineal CUENTA —la mayoría con u = 1
 es exacta a cualquier longitud— pero para guardar un bit tiene que EXPLOTAR: el
 primero pide |u| ≥ 2, y el estado crece como 2^T. La tanh GUARDA UN BIT SIN
-CRECER: con w = 2, u = 3 y b = −1 la neurona tiene dos puntos fijos estables,
-uno cerca de +1 y otro cerca de −1, y lo que llega después ya no la saca del
-suyo. Cero errores en TODAS las tiras de 7, 9, 11 y 13 píxeles, con |h_T| ≥ 0.952
+CRECER: con w = 2, u = 3 y b = −1, con píxel 0 la neurona aplica
+h → tanh(3h − 1) y con píxel 1 h → tanh(3h + 1). Los intervalos [0.9524, 1) y
+(−1, −0.9524] son invariantes bajo las dos: el que entra en uno ya no sale,
+llegue lo que llegue. Cada función tiene además un punto fijo inestable, en
++0.5301 la del 0 y en −0.5301 la del 1, que separa hacia qué lado se va el
+estado; el primer estado, tanh(±1) = ±0.7616, cae del lado correcto. No son
+dos puntos fijos de un solo mapa sino regiones que ninguna de las dos entradas
+deshace. Cifras calculadas por Claude con bisección en binary64: el punto fijo
+estable de tanh(3h − 1) es 0.952427, el inestable 0.530090. Cero errores en TODAS las tiras de 7, 9, 11 y 13 píxeles, con |h_T| ≥ 0.952
 siempre. Pero la tanh sólo cuenta mientras se queda en su tramo casi recto: con
 w = 2 y b = −1 ningún u llega a cero errores en la mayoría ni con 7 píxeles, con
 w = 1 tampoco, y la solución de abajo usa pasos de 0.28. Y aun así se le acaba

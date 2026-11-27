@@ -55,6 +55,6 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- Hito cerrado: correcciones de las páginas 1 a 11 (D28 a D40, `PROGRESO.md`); los arneses viven en `../BasicRNA-trabajo/` (coherencia/, logit/); sobre ed2a7f4.
+- Hito cerrado: correcciones de las páginas 1 a 11 (D28 a D44, `PROGRESO.md`); arneses en `../BasicRNA-trabajo/` (coherencia/, logit/, frontera/); sobre 6f151ef.
 - Sigue construir `12-CeldaLSTM.html`, «La neurona desdoblada»: la neurona de la 8 desdoblada en cuatro, de a una compuerta, en cuatro pasos y sin entrenar.
 - Abierto: el disco todavía numera la atención como la 12 (D24, `ESPEC-12-Atencion.md`, la cabecera de la 9, `TODO.md` 6 y 7b); pasa a la 13 en el cierre de la celda LSTM.
