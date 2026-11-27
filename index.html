@@ -21,16 +21,18 @@
     background: var(--fondo); color: var(--tinta);
     font: 15px/1.55 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   }
-  main { max-width: 1120px; margin: 0 auto; }
+  main { margin: 0 auto; }
   h1 { font-size: 26px; font-weight: 600; margin: 0 0 10px; letter-spacing: -0.3px; }
   .entrada { max-width: 68ch; color: var(--tinta-suave); margin: 0 0 8px; }
   .entrada strong { color: var(--tinta); font-weight: 600; }
 
+  /* Tantas columnas como quepan, de 400 px como mínimo: al alejar con el zoom
+     caben más tarjetas por renglón (2 a 1196 px de vista, 3 a 1495, 4 a 1785)
+     y en una vista angosta queda una sola. Con 460 px, a 1785 sólo caben 3. */
   .rejilla {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;
-    margin: 26px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
+    gap: 20px; margin: 26px 0 0;
   }
-  @media (max-width: 760px) { .rejilla { grid-template-columns: 1fr; } }
 
   /* La tarjeta entera es el enlace: no hay que atinarle a un «abrir» chiquito
      proyectado al fondo del salón. */
