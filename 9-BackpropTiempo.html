@@ -265,10 +265,14 @@ pasos; ya con |u| > 1, en los dos pasos siguientes pasa a −13.7 y a 1.3·10⁶
 el siguiente ya no cabe: la red se detiene en la época 4, tira 43, con 426
 pasos aplicados. En el arnés, entre que algún |θ| pasa de 6 y
 el último estado finito median de 1 a 7 pasos (mediana 3). En ese estado la
-pérdida media vale 13.82: la mitad de las tiras a −ln(10⁻¹²) = 27.63, que es el
-recorte de ŷ de la sexta. Por eso el eje de la curva es FIJO, de 0 a 1: un eje
-que se estirara hasta 13.8 aplastaría la raya de ln 2. Lo que se sale se corta
-arriba y se dice con una marca.
+pérdida media vale 5.3·10⁴⁸ (medido por Claude en Chrome sin ventana): la
+pérdida se calcula desde el logit, sin recorte, y en las 64 tiras que falla el
+logit equivocado es de ese orden. Antes la pérdida recortaba ŷ a
+[10⁻¹², 1 − 10⁻¹²] y la pantalla decía 13.82, que no es la función cuya
+derivada se usa. La cifra y la nota de la curva la escriben con su potencia de
+diez. Por eso el eje de la curva es FIJO, de 0 a 1: un eje que se estirara
+hasta ahí aplastaría la raya de ln 2. Lo que se sale se corta arriba y se dice
+con una marca.
 El chequeo tiene un atajo con cota: si todo |θ| ≤ 10⁶, en nueve pasos |h| ≤
 2·10⁵⁴ y el paso cabe sin recorrer las tiras. Sin el atajo, «+10 épocas»
 tardaba 266 ms; con él, unos 90.
@@ -302,8 +306,9 @@ más larga a propósito: mide si la red funciona con otra longitud.
 
 LA PÉRDIDA
 La de la sexta: −log de la probabilidad que la red da a la respuesta correcta,
-con ŷ recortado en [10⁻¹², 1 − 10⁻¹²]. Su derivada respecto del logit es
-ŷ − y, que es la δ de la salida.
+calculada desde el logit s como max(s, 0) − y·s + log(1 + e^−|s|), sin
+recorte. Su derivada respecto del logit es ŷ − y, que es la δ de la salida.
+La clase se decide con s ≥ 0; ŷ sólo se muestra.
 
 EL ANCLA, CON COPIAS
 La de la octava: las líneas que se dibujan juntas son el mismo número, y cada
@@ -320,8 +325,10 @@ LO QUE SE VERIFICA ANTES DE MONTAR
 3. El gradiente analítico contra diferencias centradas, en los cinco
    parámetros, las dos activaciones y las tres tareas, con el vector inicial y
    con vectores al azar en ±1.5: 600 derivadas, H = 1e−5, tolerancia 1e−5;
-   medido, el peor error relativo es 3.0e−6. Con H = 1e−6 el redondeo ya pesa y
-   una derivada de 600 queda en 1.3e−5, por eso H no es el de la sexta. Y el
+   medido por Claude con la pérdida desde el logit, el peor error relativo es
+   1.4e−7 (con la pérdida recortada de antes era 3.0e−6). Con H = 1e−6 y la
+   pérdida recortada una derivada de 600 quedaba en 1.3e−5, por eso H no es el
+   de la sexta. Y el
    control: con el signo de la derivada respecto de b invertido, la
    comprobación TIENE que rechazar.
 4. La cadena: en las 128 tiras y en las dos activaciones, δ_t es EXACTAMENTE
@@ -466,24 +473,26 @@ function leer(th, act, x) {
   return { h: h, y: y, s: th[I_V] * prev + th[I_C], yhat: y[T - 1] };
 }
 /* La pérdida de UNA tira: la de la 6, −log de la probabilidad que la red da a
-   la respuesta correcta, con el mismo recorte de ŷ. Una tira cuesta a lo más
-   −ln(1e−12) = 27.63. */
-function perdidaPunto(yhat, y) {
-  var e = Math.min(1 - 1e-12, Math.max(1e-12, yhat));
-  return -(y * Math.log(e) + (1 - y) * Math.log(1 - e));
+   la respuesta correcta, calculada desde el logit s: max(s, 0) − y·s +
+   log(1 + e^−|s|). No pasa por log(0) aunque σ(s) redondee a 0 o a 1, no
+   lleva recorte y no tiene tope: con la red desbordada vale lo que vale el
+   logit equivocado. Su derivada respecto de s es σ(s) − y, la δ de la salida. */
+function perdidaPunto(s, y) {
+  return Math.max(s, 0) - y * s + Math.log1p(Math.exp(-Math.abs(s)));
 }
 function perdidaMedia(th, act, k) {
   var s = 0;
   for (var i = 0; i < NTRAIN; i++) {
     var x = DATOS.train[i];
-    s += perdidaPunto(leer(th, act, x).yhat, TAREAS[k].correcta(x));
+    s += perdidaPunto(leer(th, act, x).s, TAREAS[k].correcta(x));
   }
   return s / NTRAIN;
 }
+/* Una tira es de clase 1 si el logit de la salida, s, es >= 0; ŷ = σ(s) sólo se muestra. */
 function malClasificadas(th, act, k, tiras) {
   var n = 0;
   for (var i = 0; i < tiras.length; i++)
-    if ((leer(th, act, tiras[i]).yhat >= 0.5 ? 1 : 0) !== TAREAS[k].correcta(tiras[i])) n++;
+    if ((leer(th, act, tiras[i]).s >= 0 ? 1 : 0) !== TAREAS[k].correcta(tiras[i])) n++;
   return n;
 }
 
@@ -528,7 +537,7 @@ function analizar(th, act, k, x) {
   /* El cociente δ_1/δ_T: el producto de los seis factores. No depende de ŷ. */
   var prod = 1;
   for (t = 0; t < T - 1; t++) prod *= fac[t];
-  return { x: x, T: T, y: y, z: z, h: h, dfi: dfi, s: s, yhat: yhat, perdida: perdidaPunto(yhat, y),
+  return { x: x, T: T, y: y, z: z, h: h, dfi: dfi, s: s, yhat: yhat, perdida: perdidaPunto(s, y),
            dy: dy, facV: facV, fac: fac, dh: dh, cw: cw, cb: cb, cu: cu, g: g, cociente: prod };
 }
 /* El ajuste, −η·gradiente, congelado con la η que había al empezar el paso.
@@ -589,8 +598,8 @@ function cabe(th, act) {
    Corre ANTES de montar nada. Los cinco gradientes analíticos contra
    diferencias centradas de la pérdida de la misma tira, en las dos
    activaciones y las tres tareas, con el vector inicial y con vectores al azar
-   en ±1.5. Con H = 1e−5: con H = 1e−6 el redondeo ya pesa y una derivada de 600
-   queda en 1.3e−5 (medido). Y el control: con el signo de la derivada respecto
+   en ±1.5. Con H = 1e−5: con H = 1e−6 y la pérdida recortada de antes, una
+   derivada de 600 quedaba en 1.3e−5 (medido). Y el control: con el signo de la derivada respecto
    de b invertido, la comprobación TIENE que rechazar. */
 function compararGradiente(alterar) {
   var H = 1e-5, TOL = 1e-5, r = new Sorteador(SEMILLA_VERIF);
@@ -606,7 +615,7 @@ function compararGradiente(alterar) {
         for (q = 0; q < NPARAM; q++) {
           var mas = th.slice(), menos = th.slice();
           mas[q] += H; menos[q] -= H;
-          var num = (perdidaPunto(leer(mas, act, x).yhat, s.y) - perdidaPunto(leer(menos, act, x).yhat, s.y)) / (2 * H);
+          var num = (perdidaPunto(leer(mas, act, x).s, s.y) - perdidaPunto(leer(menos, act, x).s, s.y)) / (2 * H);
           var err = Math.abs(num - g[q]) / Math.max(1e-8, Math.abs(num) + Math.abs(g[q]));
           comparados++;
           if (err > peor) peor = err;
@@ -820,8 +829,8 @@ function refrescar(r) {
   var lect = { train: DATOS.train.map(function (x) { return leer(th, r.act, x); }),
                test: DATOS.test.map(function (x) { return leer(th, r.act, x); }) };
   var eTr = 0, eTe = 0;
-  for (i = 0; i < NTRAIN; i++) if ((lect.train[i].yhat >= 0.5 ? 1 : 0) !== TAREAS[r.k].correcta(DATOS.train[i])) eTr++;
-  for (i = 0; i < NTEST; i++) if ((lect.test[i].yhat >= 0.5 ? 1 : 0) !== TAREAS[r.k].correcta(DATOS.test[i])) eTe++;
+  for (i = 0; i < NTRAIN; i++) if ((lect.train[i].s >= 0 ? 1 : 0) !== TAREAS[r.k].correcta(DATOS.train[i])) eTr++;
+  for (i = 0; i < NTEST; i++) if ((lect.test[i].s >= 0 ? 1 : 0) !== TAREAS[r.k].correcta(DATOS.test[i])) eTe++;
   var cocientes = [], factores = [], derivadas = [];
   for (i = 0; i < NTRAIN; i++) {
     var h = lect.train[i].h, p = 1;
@@ -1224,7 +1233,7 @@ function dibujarDiagrama(vista) {
   if (m.factorV) ctx.fillText(textoFactor(paso.facV), (xPaso(T - 1) + SAL_X) / 2 + 12, FACTOR_Y);
 
   /* La salida: gris hasta que decide; después el color de lo que dice. */
-  var dice = m.verDecision ? (paso.yhat >= 0.5 ? 1 : 0) : 0;
+  var dice = m.verDecision ? (paso.s >= 0 ? 1 : 0) : 0;
   if (m.verDeltaY) anillo(ctx, SAL_X, SAL_Y, SAL_R, paso.dy, 1);
   ctx.beginPath(); ctx.arc(SAL_X, SAL_Y, SAL_R, 0, Math.PI * 2);
   ctx.fillStyle = m.verDecision ? COLOR_CLASE[dice] : '#e3e7eb'; ctx.fill();
@@ -1347,7 +1356,7 @@ function dibujarRed(vista) {
   triangulo(ctx, RX, RB_Y);
 
   /* La salida, como su copia de abajo: gris hasta que decide. */
-  var dice = m.verDecision ? (paso.yhat >= 0.5 ? 1 : 0) : 0;
+  var dice = m.verDecision ? (paso.s >= 0 ? 1 : 0) : 0;
   ctx.beginPath(); ctx.arc(ROX, RNY, ROR, 0, Math.PI * 2);
   ctx.fillStyle = m.verDecision ? COLOR_CLASE[dice] : '#e3e7eb'; ctx.fill();
   ctx.strokeStyle = m.verDecision ? BORDE_CLASE[dice] : '#9aa4ac'; ctx.lineWidth = 2; ctx.stroke();
@@ -1444,8 +1453,8 @@ function dibujarPanel(ctx, r, m) {
 
 /* ── La curva de la pérdida ────────────────────────────────────────────────
    La de la 6, con una diferencia: el eje vertical es FIJO, de 0 a 1. Si la
-   red se desborda la pérdida salta a unos 13.8, y un eje que se estirara hasta
-   ahí aplastaría la raya de ln 2, que es el ancla de lectura. Lo que pasa de 1
+   red se desborda la pérdida salta a unos 5.3·10⁴⁸, y un eje que se estirara
+   hasta ahí aplastaría la raya de ln 2, que es el ancla de lectura. Lo que pasa de 1
    se corta arriba y se dice con una marca. */
 var INSTR_W = DIAG_W - RED_W - 16, CURVA_W = INSTR_W, CURVA_H = 94;
 var LN2 = Math.log(2), CURVA_TOPE = 1;
@@ -1494,7 +1503,7 @@ function dibujarCurva(vista, r) {
     /* Encima del marco y antes de su esquina derecha: ahí termina la curva
        cuando se sale, y el aviso no puede tapar su último punto. */
     ctx.fillStyle = 'rgb(210,60,60)'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-    ctx.fillText('↑ llegó a ' + mayor.toFixed(2) + ', fuera de la escala', IZQ + W - 10, 0);
+    ctx.fillText('↑ llegó a ' + num(mayor, 2) + ', fuera de la escala', IZQ + W - 10, 0);
   }
 
   ctx.strokeStyle = 'rgb(' + C_SENAL + ')'; ctx.lineWidth = 1.7;
@@ -1531,10 +1540,10 @@ function textoPanelTira() {
   h += '<div class="fila"><span class="bits">' + s.x.join('') + '</span>' + SEP +
        '<span class="tenue">respuesta correcta</span> ' + (s.y ? 'Sí' : 'No') + '</div>';
   h += (fase >= 3)
-    ? '<div class="fila">ŷ = ' + s.yhat.toFixed(4) + ' → dice ' + ((s.yhat >= 0.5) ? 'Sí' : 'No') +
-      (((s.yhat >= 0.5) ? 1 : 0) === s.y ? ' <span class="tenue">(acierta)</span>' : ' <span class="tenue">(falla)</span>') +
-      '</div><div class="fila"><span class="tenue">pérdida</span> ' + s.perdida.toFixed(4) + SEP +
-      '<span class="tenue">media sobre las ' + NTRAIN + '</span> ' + s.LAntes.toFixed(4) + '</div>'
+    ? '<div class="fila">ŷ = ' + s.yhat.toFixed(4) + ' → dice ' + ((s.s >= 0) ? 'Sí' : 'No') +
+      (((s.s >= 0) ? 1 : 0) === s.y ? ' <span class="tenue">(acierta)</span>' : ' <span class="tenue">(falla)</span>') +
+      '</div><div class="fila"><span class="tenue">pérdida</span> ' + num(s.perdida, 4) + SEP +
+      '<span class="tenue">media sobre las ' + NTRAIN + '</span> ' + num(s.LAntes, 4) + '</div>'
     : '<div class="fila mudo">ŷ todavía no llega a la salida</div>' +
       '<div class="fila mudo">la pérdida se calcula al llegar a la salida</div>';
   return h;
@@ -1608,7 +1617,7 @@ function redibujar() {
   dibujarCurva(vistaCurva, r);
   nodos.cTrain.textContent = c.eTrain;
   nodos.cTest.textContent = c.eTest;
-  nodos.cPerdida.textContent = c.L.toFixed(4);
+  nodos.cPerdida.textContent = num(c.L, 4);
   nodos.cIter.textContent = r.iter;
   nodos.deIter.textContent = 'época ' + (r.epoca + 1) + ' · van ' + r.pos + ' de ' + NTRAIN;
   nodos.cTrain.className = 'cifra ' + (c.eTrain === 0 ? 'cero' : 'noCero');

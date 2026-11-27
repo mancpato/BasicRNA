@@ -55,6 +55,6 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- La 4, la 6 y la 9 dibujan el paso mostrado con el estado de antes del ajuste (D32, D33) y la 5 dice trasponer (D34), sobre 944abb5.
+- La pérdida sale del logit sin recorte (D35) y toda clase se decide con z ≥ 0 (D36); los arneses viven en `../BasicRNA-trabajo/` (coherencia/, logit/); sobre 2a2c321.
 - Sigue construir `12-CeldaLSTM.html`, «La neurona desdoblada»: la neurona de la 8 desdoblada en cuatro, de a una compuerta, en cuatro pasos y sin entrenar.
 - Abierto: el disco todavía numera la atención como la 12 (D24, `ESPEC-12-Atencion.md`, la cabecera de la 9, `TODO.md` 6 y 7b); pasa a la 13 en el cierre de la celda LSTM.

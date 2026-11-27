@@ -404,10 +404,11 @@ function adelante(X, o, w) {
 /* La respuesta correcta de la imagen i a la pregunta del filtro g: 1 es «Sí».
    Con el filtro traspuesto la pregunta es por un trazo horizontal. */
 function correcta(i, g) { return g ? 1 - DATOS.y[i] : DATOS.y[i]; }
+/* Una imagen es de clase 1 si el logit de la salida es >= 0; ŷ = σ(t) sólo se muestra. */
 function malClasificados(g) {
   var tr = 0, te = 0, lista = [];
   for (var i = 0; i < N; i++)
-    if ((adelante(DATOS.X, i * 36, FILTROS[g]).yhat >= 0.5 ? 1 : 0) !== correcta(i, g)) {
+    if ((adelante(DATOS.X, i * 36, FILTROS[g]).t >= 0 ? 1 : 0) !== correcta(i, g)) {
       lista.push(i);
       if (i < NTRAIN) tr++; else te++;
     }
@@ -743,7 +744,7 @@ function dibujarDiagrama(vista) {
   }
 
   /* La salida. Durante el recorrido no hay decisión todavía. */
-  var hay = !anim, dice = f.yhat >= 0.5 ? 1 : 0;
+  var hay = !anim, dice = f.t >= 0 ? 1 : 0;
   ctx.beginPath(); ctx.arc(SAL_X, SAL_Y, SAL_R, 0, Math.PI * 2);
   ctx.fillStyle = hay ? COLOR_CLASE[dice] : '#e3e7eb'; ctx.fill();
   ctx.strokeStyle = hay ? BORDE_CLASE[dice] : '#9aa4ac'; ctx.lineWidth = 2; ctx.stroke();

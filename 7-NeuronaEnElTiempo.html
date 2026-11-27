@@ -331,7 +331,7 @@ function verificarCuenta() {
       tiras(T).forEach(function (x) {
         var h = recorrer(x, M.u), fin = h[T - 1];
         if (M.clave === 'recuerda' && fin === 0) throw new Error('la cuenta: con recuerda, la tira ' + x.join('') + ' termina en 0, empatada');
-        var dice = sigmoide(V * fin) >= 0.5 ? 1 : 0;
+        var dice = V * fin >= 0 ? 1 : 0;   /* la clase por el logit; ŷ sólo se muestra */
         if (dice !== M.correcta(x)) throw new Error('la respuesta: con ' + M.clave + ', la tira ' + x.join('') + ' recibe ' + dice);
         comparadas++;
       });
@@ -587,7 +587,7 @@ function dibujar(ahora) {
   texto(ctx, 'de antes', 20, FNY + 10, { color: '#3a434b' });
   texto(ctx, '×' + V, (FX + FOX) / 2, FNY - 10, { color: '#2f4f9a', font: '600 12.5px system-ui, sans-serif', align: 'center' });
   var completo = leidos === TT && !anim;
-  var diceFin = completo ? (sigmoide(V * h[TT - 1]) >= 0.5 ? 1 : 0) : null;
+  var diceFin = completo ? (V * h[TT - 1] >= 0 ? 1 : 0) : null;
   salida(ctx, FOX, FNY, diceFin);
   texto(ctx, 'la que lee', FX + NR + 8, FNY + 36, { color: '#3a434b' });
   texto(ctx, 'la que', FOX, FNY + 38, { color: '#3a434b', align: 'center' });

@@ -136,7 +136,7 @@ relleno → mapa 4×4 → activación → 16 nodos → salida σ(Σ u_p·a_p + c
 parámetros, los nueve del filtro, b, los dieciséis u_p y c. Un solo filtro
 porque con uno se resuelve y ya enseña las dos ideas: el mismo filtro en
 todas partes, y cada celda del mapa mira una zona de la imagen. La etiqueta
-es vertical = 1 y, como en la tercera y la cuarta página, ŷ ≥ 0.5 es clase 1.
+es vertical = 1 y, como en todas las páginas, el logit ≥ 0 es clase 1 (D36).
 
 **Datos.** 200 imágenes, un segmento de longitud 3 vertical u horizontal,
 con una sola intensidad por imagen en [0.75, 1], sobre fondo con ruido
@@ -392,6 +392,3 @@ alcanza para eso.
 
 - `index.html` dice «cuatro páginas» en el título, la descripción y la entrada,
   aunque ya lleva once tarjetas.
-- Unificar en el signo del logit la regla de clasificación de las páginas 1 a 4:
-  que `malClasificados` cuente con z ≥ 0, como ya lo hace la frontera (D29).
-  Hoy difieren sólo donde la sigmoide redondea a 0.5, con −3.3e-16 < z < 0.

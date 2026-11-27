@@ -362,10 +362,11 @@ var TIRA_INICIAL = 90;                  // 1011010: cuatro unos — par, y no m�
 
 /* ── Evaluación ────────────────────────────────────────────────────────────
    h_0 = 0; h_t = tanh(W·x_t + U·h_{t−1} + b); lo que diría la salida en t es
-   σ(v·h_t + c). Devuelve los estados y la salida de cada momento. */
+   σ(v·h_t + c). Devuelve los estados, el logit s y la salida de cada momento.
+   La clase se decide con s >= 0; ŷ = σ(s) sólo se muestra. */
 function sigmoide(t) { var c = Math.min(100, Math.max(-100, t)); return 1 / (1 + Math.exp(-c)); }
 function leer(th, n, x) {
-  var T = x.length, H = [], y = [], h = new Array(n).fill(0), i, j;
+  var T = x.length, H = [], y = [], zs = [], h = new Array(n).fill(0), i, j;
   for (var t = 0; t < T; t++) {
     var hn = [];
     for (i = 0; i < n; i++) {
@@ -376,15 +377,15 @@ function leer(th, n, x) {
     h = hn; H.push(h);
     var s = th[iC(n)];
     for (i = 0; i < n; i++) s += th[iV(n, i)] * h[i];
-    y.push(sigmoide(s));
+    zs.push(s); y.push(sigmoide(s));
   }
-  return { H: H, y: y, yhat: y[T - 1] };
+  return { H: H, y: y, zs: zs, s: zs[T - 1], yhat: y[T - 1] };
 }
 function tirasDe(T) { var r = []; for (var m = 0; m < (1 << T); m++) r.push(aTira(m, T)); return r; }
 function errores(th, k, tiras) {
   var n = TAREAS[k].n, e = 0;
   for (var i = 0; i < tiras.length; i++)
-    if ((leer(th, n, tiras[i]).yhat >= 0.5 ? 1 : 0) !== TAREAS[k].correcta(tiras[i])) e++;
+    if ((leer(th, n, tiras[i]).s >= 0 ? 1 : 0) !== TAREAS[k].correcta(tiras[i])) e++;
   return e;
 }
 
@@ -623,7 +624,7 @@ function dibujarRed(v, lectura) {
   ctx.textAlign = 'right'; ctx.fillText('de antes', XI + 2, g.yc[0] - RQ - 10); ctx.textAlign = 'center';
   triangulo(ctx, XI, BY);
   for (i = 0; i < N; i++) nodoEstado(ctx, XH, g.ys[i], RN, 'h' + (i + 1));
-  nodoSalida(ctx, XO, yo(N), lectura.yhat >= 0.5 ? 1 : 0);
+  nodoSalida(ctx, XO, yo(N), lectura.s >= 0 ? 1 : 0);
   triangulo(ctx, XO, BY);
 }
 
@@ -647,7 +648,7 @@ function dibujarDesenrollado(v, lectura) {
   ctx.fillStyle = '#3a434b'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   ctx.fillText('x', X0 - 22, PIX_Y + PIX / 2);
   for (i = 0; i < N; i++) ctx.fillText('h' + (i + 1), X0 - 20, g.ys[i]);
-  var dice = lectura.yhat >= 0.5 ? 1 : 0;
+  var dice = lectura.s >= 0 ? 1 : 0;
   triangulo(ctx, g.OX, g.OY + 46);
   nodoSalida(ctx, g.OX, g.OY, dice);
   var preg = TAREAS[iTarea].pregunta, tx = g.OX + 26;
@@ -692,7 +693,7 @@ function dibujarEstado(v, lectura, lecturas) {
      la red contestaría si la tira terminara ahí. */
   lecturas.train.forEach(function (L) {
     for (var t = 0; t < L.H.length; t++) {
-      var p = P(L.H[t]); ctx.fillStyle = 'rgba(' + RGB_CLASE[L.y[t] >= 0.5 ? 1 : 0] + ',0.35)';
+      var p = P(L.H[t]); ctx.fillStyle = 'rgba(' + RGB_CLASE[L.zs[t] >= 0 ? 1 : 0] + ',0.35)';
       ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2); ctx.fill();
     }
   });
@@ -838,8 +839,8 @@ function leerTodo() {
 }
 function redibujar() {
   var lecturas = leerTodo(), k = iTarea, mal = { train: [], test: [] }, eTr = 0, eTe = 0, i;
-  for (i = 0; i < NTRAIN; i++) { mal.train.push((lecturas.train[i].yhat >= 0.5 ? 1 : 0) !== TAREAS[k].correcta(DATOS.train[i])); if (mal.train[i]) eTr++; }
-  for (i = 0; i < NTEST; i++) { mal.test.push((lecturas.test[i].yhat >= 0.5 ? 1 : 0) !== TAREAS[k].correcta(DATOS.test[i])); if (mal.test[i]) eTe++; }
+  for (i = 0; i < NTRAIN; i++) { mal.train.push((lecturas.train[i].s >= 0 ? 1 : 0) !== TAREAS[k].correcta(DATOS.train[i])); if (mal.train[i]) eTr++; }
+  for (i = 0; i < NTEST; i++) { mal.test.push((lecturas.test[i].s >= 0 ? 1 : 0) !== TAREAS[k].correcta(DATOS.test[i])); if (mal.test[i]) eTe++; }
   var lectura = leer(theta(), n(), tira);
   dibujarRed(vistaRed, lectura);
   var v = vistaLugar, ctx = v.ctx;

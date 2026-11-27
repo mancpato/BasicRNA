@@ -485,12 +485,13 @@ function maxAbs(theta)
       M = Math.abs(theta[k]);
   return M;
 }
+/* Un punto es de clase 1 si el logit de la salida es >= 0; ŷ = σ(z) sólo se muestra. */
 function malClasificados(theta, puntos) 
 {
   var n = 0;
   for (var k = 0; k < puntos.length; k++) {
     var p = puntos[k];
-    if ((evaluar(theta, p[0], p[1]) >= 0.5 ? 1 : 0) !== p[2]) 
+    if ((logit(theta, p[0], p[1]) >= 0 ? 1 : 0) !== p[2]) 
       n++;
   }
   return n;
@@ -519,9 +520,9 @@ function aDatos(i, j)
 }
 
 /* Cuadrados marchantes sobre el logit, nivel z = 0.
-   Un nodo es de clase 1 si z >= 0. Es la regla de malClasificados
-   (ŷ >= 0.5) salvo por redondeo: en binary64 la sigmoide vale 0.5 exacto para
-   −3.3e-16 < z < 0, y ahí ŷ >= 0.5 dice clase 1 aunque z sea negativo.
+   Un nodo es de clase 1 si z >= 0, la misma regla de malClasificados y de
+   los colores del mapa. No se decide con ŷ >= 0.5: en binary64 la sigmoide
+   vale 0.5 exacto para −3.3e-16 < z < 0, y ahí ŷ >= 0.5 diría clase 1.
    Las esquinas de una celda se nombran ai, ad, bd, bi (arriba izquierda,
    arriba derecha, abajo derecha, abajo izquierda) y sus lados 0 arriba,
    1 derecha, 2 abajo y 3 izquierda. El caso es 8·ai + 4·ad + 2·bd + bi,
@@ -700,7 +701,7 @@ function dibujarMapa(vista, theta) {
     var yhat = sigmoide(g[i * RES + j]);
     var confianza = Math.abs(yhat - 0.5) * 2;
     var alfa = confianza * 180 / 255;
-    ctx.fillStyle = (yhat < 0.5 ? 'rgba(75,139,190,' : 'rgba(232,130,90,') + alfa.toFixed(4) + ')';
+    ctx.fillStyle = (g[i * RES + j] < 0 ? 'rgba(75,139,190,' : 'rgba(232,130,90,') + alfa.toFixed(4) + ')';
     var cx0 = Math.round(MARCO + j * cel), cx1 = Math.round(MARCO + (j + 1) * cel);
     var cy0 = Math.round(MARCO + i * cel), cy1 = Math.round(MARCO + (i + 1) * cel);
     ctx.fillRect(cx0, cy0, cx1 - cx0, cy1 - cy0);

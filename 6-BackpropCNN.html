@@ -400,21 +400,25 @@ function propagar(theta, clave, o, z, a) {
 var ZS = new Float64Array(NMAPA), AS = new Float64Array(NMAPA);   /* de trabajo */
 
 /* La pérdida de UNA imagen: entropía cruzada binaria, −log de la probabilidad
-   que la red da a la clase verdadera. El recorte evita log(0). */
-function perdidaPunto(yhat, y) {
-  var e = Math.min(1 - 1e-12, Math.max(1e-12, yhat));
-  return -(y * Math.log(e) + (1 - y) * Math.log(1 - e));
+   que la red da a la clase verdadera. Se calcula desde el logit t, no desde ŷ:
+   −[y·log σ(t) + (1−y)·log(1−σ(t))] es igual a max(t, 0) − y·t +
+   log(1 + e^−|t|), que no pasa por log(0) aunque σ(t) redondee a 0 o a 1, y
+   no necesita recorte. Su derivada respecto de t es σ(t) − y, la δ de la
+   salida. */
+function perdidaPunto(t, y) {
+  return Math.max(t, 0) - y * t + Math.log1p(Math.exp(-Math.abs(t)));
 }
 function perdidaMedia(theta, clave) {
   var s = 0;
   for (var i = 0; i < NTRAIN; i++)
-    s += perdidaPunto(sigmoide(propagar(theta, clave, i * 36, ZS, AS)), DATOS.y[i]);
+    s += perdidaPunto(propagar(theta, clave, i * 36, ZS, AS), DATOS.y[i]);
   return s / NTRAIN;
 }
+/* Una imagen es de clase 1 si el logit de la salida es >= 0; ŷ = σ(t) sólo se muestra. */
 function malClasificados(theta, clave, a0, a1) {
   var n = 0;
   for (var i = a0; i < a1; i++)
-    if ((sigmoide(propagar(theta, clave, i * 36, ZS, AS)) >= 0.5 ? 1 : 0) !== DATOS.y[i]) n++;
+    if ((propagar(theta, clave, i * 36, ZS, AS) >= 0 ? 1 : 0) !== DATOS.y[i]) n++;
   return n;
 }
 /* Con ReLU, la red está APAGADA si todas las z_p son ≤ 0 en las 200 imágenes:
@@ -481,7 +485,7 @@ function analizar(theta, clave, i) {
     g[I_U + p] = dy * a[p];
   }
   g[I_C] = dy;
-  return { i: i, o: o, y: y, z: z, a: a, t: t, yhat: yhat, perdida: perdidaPunto(yhat, y),
+  return { i: i, o: o, y: y, z: z, a: a, t: t, yhat: yhat, perdida: perdidaPunto(t, y),
            dy: dy, dp: dp, g: g, activos: activos };
 }
 /* El ajuste de cada parámetro, −η·gradiente, congelado con la η que había
@@ -555,8 +559,8 @@ function compararGradiente(alterar) {
       for (k = 0; k < NPARAM; k++) {
         var mas = th.slice(), menos = th.slice();
         mas[k] += H; menos[k] -= H;
-        var lm = perdidaPunto(sigmoide(propagar(mas, clave, im * 36, ZS, AS)), s.y);
-        var ln = perdidaPunto(sigmoide(propagar(menos, clave, im * 36, ZS, AS)), s.y);
+        var lm = perdidaPunto(propagar(mas, clave, im * 36, ZS, AS), s.y);
+        var ln = perdidaPunto(propagar(menos, clave, im * 36, ZS, AS), s.y);
         var num = (lm - ln) / (2 * H);
         var err = Math.abs(num - g[k]) / Math.max(1e-8, Math.abs(num) + Math.abs(g[k]));
         comparados++;
@@ -1104,7 +1108,7 @@ function dibujarDiagrama(vista) {
   /* La salida. Sin decisión todavía, va en gris. El anillo de δy es el de la
      cuarta: el mismo recurso, en el nodo. */
   if (verDeltaY) anillo(SAL_X, SAL_Y, paso.dy, 1, true);
-  var dice = verDecision ? (paso.yhat >= 0.5 ? 1 : 0) : 0;
+  var dice = verDecision ? (paso.t >= 0 ? 1 : 0) : 0;
   ctx.beginPath(); ctx.arc(SAL_X, SAL_Y, SAL_R, 0, Math.PI * 2);
   ctx.fillStyle = verDecision ? COLOR_CLASE[dice] : '#e3e7eb'; ctx.fill();
   ctx.strokeStyle = verDecision ? BORDE_CLASE[dice] : '#9aa4ac'; ctx.lineWidth = 2; ctx.stroke();
@@ -1216,8 +1220,8 @@ function textoPanelImagen() {
   s += '<div class="rotfase">' + FASES[Math.max(0, fase)].rot + '</div>';
   s += '<div class="fila"><span class="tenue">clase verdadera</span> y = ' + y + (y ? ' (vertical)' : ' (horizontal)') + '</div>';
   s += (fase >= 3)
-    ? '<div class="fila">ŷ = ' + paso.yhat.toFixed(4) + ' → dice ' + (paso.yhat >= 0.5 ? 1 : 0) +
-      ((paso.yhat >= 0.5 ? 1 : 0) === y ? ' <span class="tenue">(acierta)</span>' : ' <span class="tenue">(falla)</span>') +
+    ? '<div class="fila">ŷ = ' + paso.yhat.toFixed(4) + ' → dice ' + (paso.t >= 0 ? 1 : 0) +
+      ((paso.t >= 0 ? 1 : 0) === y ? ' <span class="tenue">(acierta)</span>' : ' <span class="tenue">(falla)</span>') +
       '</div>' +
       '<div class="fila"><span class="tenue">pérdida</span> ' + paso.perdida.toFixed(4) + SEP +
       '<span class="tenue">media sobre las ' + NTRAIN + '</span> ' + paso.LAntes.toFixed(4) + '</div>'

@@ -424,12 +424,13 @@ function leer(th, act, x) {
     h[t] = prev;
     y[t] = sigmoide(th[I_V] * prev + th[I_C]);
   }
-  return { h: h, y: y, yhat: y[T - 1] };
+  return { h: h, y: y, s: th[I_V] * prev + th[I_C], yhat: y[T - 1] };
 }
+/* Una tira es de clase 1 si el logit de la salida, s, es >= 0; ŷ = σ(s) sólo se muestra. */
 function malClasificadas(th, act, k, tiras) {
   var lista = [];
   for (var i = 0; i < tiras.length; i++)
-    if ((leer(th, act, tiras[i]).yhat >= 0.5 ? 1 : 0) !== TAREAS[k].correcta(tiras[i])) lista.push(i);
+    if ((leer(th, act, tiras[i]).s >= 0 ? 1 : 0) !== TAREAS[k].correcta(tiras[i])) lista.push(i);
   return lista;
 }
 
@@ -731,7 +732,7 @@ function dibujarRed(vista, lectura) {
   glifoActivacion(ctx, RX, RNY, act());
   triangulo(ctx, RX, RB_Y);
 
-  var dice = lectura.yhat >= 0.5 ? 1 : 0;
+  var dice = lectura.s >= 0 ? 1 : 0;
   ctx.beginPath(); ctx.arc(ROX, RNY, ROR, 0, Math.PI * 2);
   ctx.fillStyle = COLOR_CLASE[dice]; ctx.fill();
   ctx.strokeStyle = BORDE_CLASE[dice]; ctx.lineWidth = 2; ctx.stroke();
@@ -815,7 +816,7 @@ function dibujarDiagrama(vista, lectura, lecturas) {
   for (t = 0; t < T; t++) triangulo(ctx, xPaso(t), B_Y);
 
   /* La salida: el color de lo que decide, y la pregunta a su lado. */
-  var dice = lectura.yhat >= 0.5 ? 1 : 0;
+  var dice = lectura.s >= 0 ? 1 : 0;
   ctx.beginPath(); ctx.arc(SAL_X, SAL_Y, SAL_R, 0, Math.PI * 2);
   ctx.fillStyle = COLOR_CLASE[dice]; ctx.fill();
   ctx.strokeStyle = BORDE_CLASE[dice]; ctx.lineWidth = 2; ctx.stroke();
@@ -1038,11 +1039,11 @@ function leerTodo() {
 function redibujar() {
   var lecturas = leerTodo(), k = iTarea, mal = { train: [], test: [] }, eTr = 0, eTe = 0, i;
   for (i = 0; i < NTRAIN; i++) {
-    mal.train.push((lecturas.train[i].yhat >= 0.5 ? 1 : 0) !== TAREAS[k].correcta(DATOS.train[i]));
+    mal.train.push((lecturas.train[i].s >= 0 ? 1 : 0) !== TAREAS[k].correcta(DATOS.train[i]));
     if (mal.train[i]) eTr++;
   }
   for (i = 0; i < NTEST; i++) {
-    mal.test.push((lecturas.test[i].yhat >= 0.5 ? 1 : 0) !== TAREAS[k].correcta(DATOS.test[i]));
+    mal.test.push((lecturas.test[i].s >= 0 ? 1 : 0) !== TAREAS[k].correcta(DATOS.test[i]));
     if (mal.test[i]) eTe++;
   }
   var lectura = leer(theta, act(), tira);
