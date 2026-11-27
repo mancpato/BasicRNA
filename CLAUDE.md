@@ -51,10 +51,10 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 
 ## Conductas verificadas
 - A 1181 px de vista caben las trece; a 1150 la mayoría envuelve el tablero y salta a 1228–1647 px.
-- Chrome sin ventana: `--window-size=W,H` deja una vista de H − 87 px; para 940 de vista se pide 1027.
+- Chrome sin ventana: con --dump-dom la vista es H − 87 (940 pide 1027), con --screenshot es H; el tiempo virtual no anima: --force-prefers-reduced-motion.
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- Hito cerrado: el bloque recurrente termina en la 13, con la celda LSTM (12) y el camino del gradiente (13) en el portal (D45 a D49, `PROGRESO.md`); arnés en `../BasicRNA-trabajo/portal/`; sobre 55918c0.
+- Bloque recurrente cerrado en la 13 (D45 a D49, `PROGRESO.md`); después, la 4 atenúa sólo aristas con ajuste cero y la 11 cuenta «regreso n de 39» (D50); arneses en `../BasicRNA-trabajo/portal/`; sobre 2f18212.
 - Sigue la atención, la 14: construir `14-Atencion.html` desde `ESPEC-14-Atencion.md`, cuyas decisiones abiertas están en su §13.
-- Abierto: la entrada de `index.html` dice «cuatro páginas»; la 4 atenúa v_j con tanh saturada, que sí cambia, y su cabecera dice «cinco aristas» (son cuatro); en la 12 se enciman rótulos.
+- Abierto: la leyenda de la 4 dice «frontera, donde la salida vale 0.5» y la clase se decide con z ≥ 0 (D36); las miniaturas de la 8 y la 9 son de antes de rehacerlas.

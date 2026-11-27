@@ -183,8 +183,14 @@ no es absoluta.
 
 LA GANANCIA QUE SALE GRATIS
 Retropropagar multiplica por φ'(z). Con ReLU eso vale 0 o 1, así que una neurona
-con z ≤ 0 queda inactiva en este paso: no le llega nada y sus cinco aristas no
-cambian. Se ve solo, y la página lo rotula con φ'=0 junto al nodo. «Neurona
+con z ≤ 0 queda inactiva en este paso: no le llega nada y sus cuatro aristas no
+cambian, las tres que le entran (dos pesos y su sesgo) porque δ_j = 0, y la que
+sale, v_j, porque su ajuste es −eta·δ_y·a_j con a_j = 0. Con tanh una neurona
+queda inactiva sólo si se satura, y entonces a_j = ±1: no cambian las tres que
+entran, pero v_j sí, y no se atenúa. Cada descriptor declara si entra a su
+neurona o sale de ella, se verifica contra su índice al montar (con un control
+que tiene que fallar), y se atenúa sólo la arista con ajuste exactamente cero.
+Se ve solo, y la página lo rotula con φ'=0 junto al nodo. «Neurona
 muerta» se reserva para la que queda inactiva con todos los datos y ya no se
 recupera, porque ningún punto le devuelve gradiente; inactiva en un paso no es
 muerta.
@@ -783,18 +789,18 @@ function construirAristas() {
   var a = [], i, j;
   for (i = 0; i < NENT; i++)
     for (j = 0; j < NOCULTA; j++)
-      a.push({ idx: i * NOCULTA + j, tipo: 'entrada', ent: i, ocu: j,
+      a.push({ idx: i * NOCULTA + j, tipo: 'entrada', ent: i, ocu: j, lado: 'entra',
                ax: GEO.xs[0], ay: GEO.ys[0][i], bx: GEO.xs[1], by: GEO.ys[1][j],
                rotulo: 'x' + SUB[i] + '→h' + SUB[j] });
   for (j = 0; j < NOCULTA; j++)
-    a.push({ idx: 8 + j, tipo: 'sesgoOculto', ent: -1, ocu: j,
+    a.push({ idx: 8 + j, tipo: 'sesgoOculto', ent: -1, ocu: j, lado: 'entra',
              ax: GEO.xBias[0], ay: GEO.yBias[0], bx: GEO.xs[1], by: GEO.ys[1][j],
              rotulo: 'b→h' + SUB[j] });
   for (j = 0; j < NOCULTA; j++)
-    a.push({ idx: 12 + j, tipo: 'salida', ent: -1, ocu: j,
+    a.push({ idx: 12 + j, tipo: 'salida', ent: -1, ocu: j, lado: 'sale',
              ax: GEO.xs[1], ay: GEO.ys[1][j], bx: GEO.xs[2], by: GEO.ys[2][0],
              rotulo: 'h' + SUB[j] + '→y' });
-  a.push({ idx: 16, tipo: 'sesgoSalida', ent: -1, ocu: -1,
+  a.push({ idx: 16, tipo: 'sesgoSalida', ent: -1, ocu: -1, lado: null,
            ax: GEO.xBias[1], ay: GEO.yBias[1], bx: GEO.xs[2], by: GEO.ys[2][0],
            rotulo: 'b→y' });
   return a;
@@ -819,20 +825,49 @@ function verificarAncla(aristas) {
       throw new Error('ancla de los 17: el parámetro ' + m + ' (' + NOMBRES[m] + ') aparece en ' +
                       visto[m] + ' descriptores. Los índices tienen que ser una permutación de 0..16.');
   }
-  /* La mitad nueva: cada arista dice de qué neurona oculta cuelga, y esa
-     neurona tiene que ser la misma que la del índice en theta. Es lo que
-     permite que el dibujo apague las cinco aristas de una neurona inactiva
-     leyendo el descriptor y no contando a ojo. */
-  for (n = 0; n < aristas.length; n++) {
-    var a = aristas[n], esperada = -1;
-    if (a.idx < 8) esperada = a.idx % NOCULTA;
-    else if (a.idx < 12) esperada = a.idx - 8;
-    else if (a.idx < 16) esperada = a.idx - 12;
+  verificarLados(aristas);
+  return aristas;
+}
+/* La mitad nueva: cada arista dice de qué neurona oculta cuelga y si ENTRA a
+   ella (sus dos pesos y su sesgo, θ[0..11]) o SALE de ella (v_j, θ[12..15]), y
+   las dos declaraciones tienen que ser las que da su índice en theta. Es lo que
+   permite que atenuada() decida leyendo el descriptor y no contando a ojo: con
+   φ' = 0 no cambian las tres que entran, y la que sale cambia por δ_y·a_j. */
+function verificarLados(aristas) {
+  for (var n = 0; n < aristas.length; n++) {
+    var a = aristas[n], esperada = -1, lado = null;
+    if (a.idx < 8) { esperada = a.idx % NOCULTA; lado = 'entra'; }
+    else if (a.idx < 12) { esperada = a.idx - 8; lado = 'entra'; }
+    else if (a.idx < 16) { esperada = a.idx - 12; lado = 'sale'; }
     if (a.ocu !== esperada)
       throw new Error('ancla de los 17: la arista ' + a.rotulo + ' (θ[' + a.idx + ']) dice colgar ' +
                       'de la neurona ' + a.ocu + ' y por su índice cuelga de la ' + esperada + '.');
+    if (a.lado !== lado)
+      throw new Error('ancla de los 17: la arista ' + a.rotulo + ' (θ[' + a.idx + ']) dice que ' +
+                      (a.lado === null ? 'no toca ninguna neurona oculta' : a.lado + ' a su neurona') +
+                      ' y por su índice ' + (lado === null ? 'no toca ninguna' : lado) + '.');
   }
-  return aristas;
+}
+/* El control de la declaración: una copia con la primera arista de salida
+   declarada como de entrada TIENE que ser rechazada; si no, la verificación de
+   los lados no distingue nada. */
+function controlLados(aristas) {
+  var copia = aristas.map(function (a) { return Object.assign({}, a); });
+  for (var n = 0; n < copia.length; n++) if (copia[n].lado === 'sale') { copia[n].lado = 'entra'; break; }
+  try { verificarLados(copia); } catch (e) { return; }
+  throw new Error('el control del ancla no falló: una arista de salida declarada de entrada pasó la verificación');
+}
+
+/* ¿Se atenúa la arista a en el paso s? Sólo si cuelga de una neurona inactiva
+   (φ'(z_j) = 0) y su ajuste es exactamente cero. Las tres que entran a la
+   neurona tienen ajuste −η·δ_j·(entrada) con δ_j = 0, así que se atenúan
+   siempre; la que sale tiene ajuste −η·δ_y·a_j, que es cero con ReLU (a_j = 0)
+   y no con tanh saturada (a_j = ±1): ahí v_j sí cambia, no se atenúa y su pulso
+   se dibuja. */
+function atenuada(a, s, clave) {
+  if (s === null || a.ocu < 0) return false;
+  if (ACTS[clave].d(s.z[a.ocu], s.a[a.ocu]) !== 0) return false;
+  return a.lado === 'entra' || s.d[a.idx] === 0;
 }
 
 /* ── Las dos redes ─────────────────────────────────────────────────────────
@@ -1102,8 +1137,9 @@ function dibujarRed(vista, r, aristas) {
   var pulso = (hayPaso && fase === 6) ? Math.sin(Math.PI * u) : 0;
 
   /* Una neurona oculta está INACTIVA en este paso si φ'(z) vale cero: con ReLU
-     eso pasa siempre que z ≤ 0. No le regresa nada y sus cinco aristas no
-     cambian. Es la ganancia que sale gratis de animar el paso hacia atrás. */
+     eso pasa siempre que z ≤ 0, y con tanh sólo si se satura. No le regresa
+     nada: no cambian sus tres aristas de entrada, y la de salida sólo con ReLU.
+     Qué arista se atenúa lo decide atenuada(). */
   var inactiva = [];
   for (j = 0; j < NOCULTA; j++)
     inactiva.push(hayPaso && ACTS[clave].d(paso.z[j], paso.a[j]) === 0);
@@ -1113,7 +1149,7 @@ function dibujarRed(vista, r, aristas) {
     a = aristas[n];
     var w = theta[a.idx], t = fuerza(w);
     var opac = 0.28 + t * 0.7;
-    if (anillosOcultos > 0 && a.ocu >= 0 && inactiva[a.ocu]) opac *= 0.35;
+    if (anillosOcultos > 0 && atenuada(a, paso, clave)) opac *= 0.35;
     ctx.lineWidth = grosorDe(w);
     ctx.strokeStyle = (w >= 0 ? 'rgba(60,100,210,' : 'rgba(210,60,60,') + opac.toFixed(3) + ')';
     ctx.beginPath(); ctx.moveTo(a.ax, a.ay); ctx.lineTo(a.bx, a.by); ctx.stroke();
@@ -1680,6 +1716,7 @@ function fallar(err) {
    comprueba y sólo entonces se dibuja. */
 try {
   ARISTAS = verificarAncla(construirAristas());
+  controlLados(ARISTAS);
   verificarGradiente();
   montar();
 } catch (err) {
@@ -1700,7 +1737,8 @@ window.EXPL = {
   paso: function () { return paso; },
   fase: function () { return fase; },
   thetaDibujo: function () { return thetaDibujo(red()).slice(); },
-  adelante: adelante, analizar: analizar, conAjuste: conAjuste,
+  adelante: adelante, analizar: analizar, conAjuste: conAjuste, atenuada: atenuada,
+  verificarLados: verificarLados,
   verificarGradiente: verificarGradiente,
   perdidaMedia: perdidaMedia, perdidaPunto: perdidaPunto,
   malClasificados: malClasificados,

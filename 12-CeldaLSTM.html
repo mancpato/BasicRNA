@@ -365,6 +365,7 @@ function verificar() {
   verificarAncla();
   /* 2. Los datos */
   var v9 = {}; TIRAS9.forEach(function (x) { var c = x.join(''); if (v9[c]) throw new Error('los datos: tira de 9 repetida'); v9[c] = 1; });
+  var v40 = {}; MARCADAS40.forEach(function (q) { var c = q.x.join('') + ':' + q.k; if (v40[c]) throw new Error('los datos: tira de 40 repetida'); v40[c] = 1; });
   MARCADAS40.forEach(function (q) {
     if (q.m.reduce(function (a, b) { return a + b; }, 0) !== 1) throw new Error('los datos: una tira de 40 no tiene una sola marca');
   });
@@ -625,8 +626,10 @@ function dibujarCelda(ctx, L) {
   texto(ctx, 'ŷ = ' + sig(sT).toFixed(2), OUT_X + 28, OUT_Y + 34);
   texto(ctx, 'si la tira terminara', OUT_X + 28, OUT_Y + 50, { font: '11px system-ui, sans-serif' });
   texto(ctx, 'en el momento ' + (tt + 1), OUT_X + 28, OUT_Y + 63, { font: '11px system-ui, sans-serif' });
-  texto(ctx, 'La celda, dibujada una vez · ', 14, TOPO_Y, { color: '#3a434b', font: '600 12.5px system-ui, sans-serif' });
-  texto(ctx, TOPOLOGIA[paso], 14 + 178, TOPO_Y, { color: '#3a434b', font: 'italic 12.5px system-ui, sans-serif' });
+  var tit = 'La celda, dibujada una vez · ';
+  texto(ctx, tit, 14, TOPO_Y, { color: '#3a434b', font: '600 12.5px system-ui, sans-serif' });
+  var anchoTit = ctx.measureText(tit).width;
+  texto(ctx, TOPOLOGIA[paso], 14 + anchoTit + 4, TOPO_Y, { color: '#3a434b', font: 'italic 12.5px system-ui, sans-serif' });
 }
 
 /* ── Abajo: el desenrollado ────────────────────────────────────────────────*/
@@ -639,6 +642,7 @@ function dibujarDesenrollado(ctx, L) {
         { base: 'top', color: '#3a434b', font: '600 12.5px system-ui, sans-serif' });
   if (marcaViva) texto(ctx, 'marca', 14, MAR_Y + 11, { font: '11.5px system-ui, sans-serif' });
   texto(ctx, 'píxel', 14, PIXD_Y + 16, { font: '11.5px system-ui, sans-serif' });
+  texto(ctx, 'momento', 14, MOM_Y, { font: '11.5px system-ui, sans-serif' });
   for (t = 0; t < NCOL; t++) {
     var x = xCol(t), vivo = t < T7;
     if (marcaViva) {
@@ -657,8 +661,8 @@ function dibujarDesenrollado(ctx, L) {
     ctx.fillStyle = est.x[t] ? '#000000' : '#ffffff'; ctx.fillRect(x - PIXD / 2, PIXD_Y, PIXD, PIXD);
     ctx.strokeStyle = t === tt ? 'rgb(' + VERDE + ')' : '#9aa4ac'; ctx.lineWidth = t === tt ? 3 : 1;
     ctx.strokeRect(x - PIXD / 2 + (t === tt ? 1.5 : 0.5), PIXD_Y + (t === tt ? 1.5 : 0.5), PIXD - (t === tt ? 3 : 1), PIXD - (t === tt ? 3 : 1));
-    texto(ctx, 'momento ' + (t + 1), x, MOM_Y, { align: 'center', color: t === tt ? '#1b6e3a' : '#5c666f',
-          font: (t === tt ? '600 ' : '') + '11px system-ui, sans-serif' });
+    texto(ctx, String(t + 1), x, MOM_Y, { align: 'center', color: t === tt ? '#1b6e3a' : '#5c666f',
+          font: (t === tt ? '700 12.5px' : '12px') + ' system-ui, sans-serif' });
   }
   if (paso === 1) {
     ctx.lineCap = 'round';

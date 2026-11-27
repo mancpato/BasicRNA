@@ -151,3 +151,4 @@ sí mismo —colores, etiquetas, tamaños— no entra aquí.
 - **D47**, en la 12 la salida de arriba responde en el momento en turno, como si la tira terminara ahí, igual que el panel; la de abajo responde al final de la tira (2026-11-27).
 - **D48**, la atención es la página 14 (2026-11-27): `ESPEC-14-Atencion.md` y, cuando exista, `14-Atencion.html`. Reemplaza a D24; la memoria con compuertas ocupa la 12 y la 13.
 - **D49**, `ESPEC-CeldaLSTM.md` y `ESPEC-13-CaminoGradiente.md` se borran al quedar construidas sus páginas, como dice la regla del proyecto; git las conserva y las sustituyen las cabeceras de la 12 y la 13 (2026-11-27).
+- **D50**, en la 11 el botón «Un paso atrás» pasa a «Regresar un momento» y el contador «Paso n de 39» a «regreso n de 39»; todo «paso» en pantalla que cuente el regreso de la señal pasa a «regreso» (2026-11-27). Aplica D46.

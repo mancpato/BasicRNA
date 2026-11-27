@@ -353,10 +353,12 @@ un pendiente: la octava y la novena dibujan la red con un lazo, la décima por
 capas (D13), y la décima lo dice en pantalla, con la copia yendo de capa a capa
 y un rótulo al pie que nombra el lazo de la octava (D16). Lo que queda es de
 fuera del dibujo: la novena oculta los círculos de los radios para que la barra
-quepa en un renglón y la octava no; las páginas caben en 1196 px de ancho pero
-no si una barra de desplazamiento ocupa espacio, y la novena por sólo dos
-píxeles; y las miniaturas de `img/` de la octava y la novena siguen siendo las
-de antes de rehacerlas, así que se rehacen todas juntas.
+quepa en un renglón y la octava no; y las miniaturas de `img/` de la octava y
+la novena siguen siendo las de antes de rehacerlas, así que se rehacen todas
+juntas. El ancho ya no es un
+pendiente: las trece caben sin desplazamiento en una vista de 1196 × 940 y en
+una de 1181 × 940, la que deja una barra (medido por CC con
+`../BasicRNA-trabajo/portal/prueba-navegador.js`, el 27 de noviembre de 2026).
 
 b. Qué hacer contra el desvanecimiento de la señal de error. La novena lo mide y
 lo escribe sobre cada flecha, y la undécima, `11-LazoComoMatriz.html`, explica

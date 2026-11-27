@@ -218,13 +218,14 @@ como cero si su tamaño no pasa de 10⁻¹² veces la traza al cuadrado, porque 
 saliera negativo la página diría que la 4 tiene eigenvalores complejos.
 
 EL GESTO Y LOS BOTONES
-Arriba, la matriz, la activación y el empuje; abajo, «Un paso atrás» (animado),
+Arriba, la matriz, la activación y el empuje; abajo, «Regresar un momento» (animado),
 «Hasta el final», «Reiniciar» y «δ_T de la matriz». En k = 0 la flecha de δ_T
 se arrastra en el plano (o se gira con las flechas del teclado, de 5° en 5°);
 siempre mide 1. Cambiar la activación o el empuje recalcula todo y conserva k,
-para comparar lineal y tanh en el mismo paso; cambiar de matriz vuelve a k = 0
+para comparar lineal y tanh en el mismo regreso; cambiar de matriz vuelve a k = 0
 con el δ_T de esa matriz. Si la señal se vuelve exactamente cero (la 5 en
-lineal, desde el paso 2) ya no hay paso atrás que dar.
+lineal, desde el regreso 2) ya no hay momento al cual regresar. El contador
+dice «regreso n de 39» y no «paso» (D46: «paso» es el de entrenamiento).
 
 QUÉ SE ILUMINA Y CON QUÉ COLOR
 El presupuesto de la serie: azul y rojo son el signo del peso; verde, el paso
@@ -276,7 +277,7 @@ var TOPE = 6;
 var EMPUJE_MIN = 0, EMPUJE_MAX = 2, EMPUJE_PASO = 0.05, EMPUJE_INICIAL = 0.2;
 var C_DELTA = '23,150,140', VERDE = '34,160,80';
 var POSITIVO = '60,100,210', NEGATIVO = '210,60,60';
-var DUR_PASO = 950;   // ms de la animación de un paso atrás
+var DUR_PASO = 950;   // ms de la animación de un regreso
 
 function Sorteador(semilla) { this.s = (semilla >>> 0) || 1; }
 Sorteador.prototype.next = function () {
@@ -301,13 +302,13 @@ var MATRICES = [
     pista: 'En lineal la flecha se alinea con (1, 1) y crece. Pasa a tanh: el eigenvalor 1.2 satura la memoria y la señal se apaga.' },
   { nombre: 'giro', U: [[0.9 * C30, -0.9 * S30], [0.9 * S30, 0.9 * C30]], dT: [1, 0], simetrica: false,
     rho: 0.9, s1: 0.9, s2: 0.9, normal: true,
-    pista: 'U gira 30° contra las manecillas; Uᵀ, con las manecillas: la memoria y la señal giran al revés. Una vuelta cada 12 pasos.' },
+    pista: 'U gira 30° contra las manecillas; Uᵀ, con las manecillas: la memoria y la señal giran al revés. Una vuelta cada 12 momentos.' },
   { nombre: 'joroba', U: [[0.9, 1], [0, 0.9]], dT: [1, 0], simetrica: false,
     rho: 0.9, s1: 1.530, s2: 0.530, normal: false,
-    pista: 'El mismo ρ = 0.9 que la 1 y la 3, y aun así la señal crece hasta el paso 9. Prueba δ₄₀ en (0, 1): ahí no hay joroba.' },
+    pista: 'El mismo ρ = 0.9 que la 1 y la 3, y aun así la señal crece hasta el regreso 9. Prueba δ₄₀ en (0, 1): ahí no hay joroba.' },
   { nombre: 'nilpotente', U: [[2, -2], [2, -2]], dT: [R2, R2], simetrica: false,
     rho: 0, s1: 4, s2: 0, normal: false,
-    pista: 'Uᵀ manda todo a la línea de (1, −1), y esa misma línea la manda a cero. En tanh, D se mete entre los dos pasos y ya no se anula.' }
+    pista: 'Uᵀ manda todo a la línea de (1, −1), y esa misma línea la manda a cero. En tanh, D se mete entre los dos regresos y ya no se anula.' }
 ];
 
 /* La entrada: 40 bits, sorteados una vez. X[0] no se usa. */
@@ -473,7 +474,7 @@ function verificarCifras() {
   var l9 = largo(re.DEL[T - 9]), bajo = -1;
   for (var k = 1; k < T; k++) if (largo(re.DEL[T - k]) < 1) { bajo = k; break; }
   if (Math.abs(l9 - 3.893) > 1e-3 || bajo !== 35)
-    throw new Error('Cifras: en la joroba, el largo en el paso 9 es ' + l9.toFixed(4) + ' y baja de 1 en el paso ' + bajo + '.');
+    throw new Error('Cifras: en la joroba, el largo en el regreso 9 es ' + l9.toFixed(4) + ' y baja de 1 en el regreso ' + bajo + '.');
 }
 
 /* ── Estado ─────────────────────────────────────────────────────────────── */
@@ -795,7 +796,7 @@ function dibujarPlano(v, p) {
   if (est.k === 0) {
     var d0 = rec.re.DEL[T], g0 = porVector(Ut, d0);
     dibFlecha(g0, [5, 4], 1.6, 0.55);
-    rotulo(g0, [['U'], ['T', 'sup'], ['δ' + sub(T) + ' (el primer paso)']], '#5c666f');
+    rotulo(g0, [['U'], ['T', 'sup'], ['δ' + sub(T) + ' (el primer regreso)']], '#5c666f');
     dibFlecha(d0, null, 3, 0.95);
     var Q = P(d0); ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgb(' + C_DELTA + ')'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(Q.x, Q.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -899,7 +900,7 @@ function actualizarTextos() {
   // títulos
   N.titIda.innerHTML = 'Hacia adelante, con U: del momento ' + t + ' al ' + (t + 1);
   N.titVuelta.innerHTML = k === 0 ? 'Hacia atrás, con ' + UT + ': la señal empieza en el momento ' + T
-                                  : 'Hacia atrás, con ' + UT + ': del momento ' + (t + 1) + ' al ' + t + ' (paso ' + k + ' de ' + (T - 1) + ')';
+                                  : 'Hacia atrás, con ' + UT + ': del momento ' + (t + 1) + ' al ' + t + ' (regreso ' + k + ' de ' + (T - 1) + ')';
   // ecuación de ida
   var s1 = '<sub>' + (t + 1) + '</sub>', s0 = '<sub>' + t + '</sub>';
   N.ecIda1.innerHTML =
@@ -928,17 +929,17 @@ function actualizarTextos() {
   var sv = rec.sv;
   if (k === 0) {
     N.cifras.innerHTML = '<table class="cifras"><tr><td class="f">largo de</td></tr><tr><td>δ<sub>' + T + '</sub></td><td class="n">1.000</td></tr></table>' +
-      '<div class="cifras-nota">En cada paso, ' + UT + ' estira la señal a lo más σ<sub>1</sub> = ' + fmtFicha(sv[0]) +
+      '<div class="cifras-nota">En cada regreso, ' + UT + ' estira la señal a lo más σ<sub>1</sub> = ' + fmtFicha(sv[0]) +
       ' veces, y D a lo más 1 vez.</div>';
   } else {
     var a0 = rec.largos[k - 1], ag = largo(re.G[t]), a1 = rec.largos[k];
     var fac = function (x, y) { return y === 0 ? '—' : '×' + fmt(x / y); };
     N.cifras.innerHTML = '<table class="cifras">' +
-      '<tr><td class="f">largo de</td><td></td><td class="f">el paso</td><td class="f">su techo</td></tr>' +
+      '<tr><td class="f">largo de</td><td></td><td class="f">el regreso</td><td class="f">su techo</td></tr>' +
       '<tr><td>δ' + s1 + '</td><td class="n">' + fmt(a0) + '</td><td></td><td></td></tr>' +
       '<tr><td>' + UT + 'δ' + s1 + '</td><td class="n">' + fmt(ag) + '</td><td>' + fac(ag, a0) + '</td><td class="f">σ<sub>1</sub> = ' + fmtFicha(sv[0]) + '</td></tr>' +
       '<tr><td>δ' + s0 + '</td><td class="n">' + fmt(a1) + '</td><td>' + fac(a1, ag) + '</td><td class="f">1</td></tr>' +
-      '</table><div class="cifras-nota">Desde δ<sub>' + T + '</sub>, en ' + k + (k === 1 ? ' paso' : ' pasos') +
+      '</table><div class="cifras-nota">Desde δ<sub>' + T + '</sub>, en ' + k + (k === 1 ? ' regreso' : ' regresos') +
       ': ×' + fmt(a1) + '. El techo σ<sub>1</sub><sup>' + k + '</sup> permite ×' + fmt(Math.pow(sv[0], k)) + '.</div>';
   }
   // ficha y pista
@@ -950,23 +951,23 @@ function actualizarTextos() {
     '<tr><td>' + eig + '</td><td>' + fmtFicha(e.rho) + '</td><td>' + fmtFicha(sv[0]) + '</td><td>' + fmtFicha(sv[1]) + '</td><td>' + (m.normal ? 'sí' : 'no') + '</td></tr>';
   N.pista.textContent = m.pista;
   // pie del plano
-  if (k === 0) N.piePlano.innerHTML = 'δ<sub>' + T + '</sub> mide 1; arrástrala para girarla. Los guiones son ' + UT + 'δ<sub>' + T + '</sub>, adonde la lleva el primer paso.';
+  if (k === 0) N.piePlano.innerHTML = 'δ<sub>' + T + '</sub> mide 1; arrástrala para girarla. Los guiones son ' + UT + 'δ<sub>' + T + '</sub>, adonde la lleva el primer regreso.';
   else {
     var nIn = rec.largos[k - 1];
     N.piePlano.innerHTML = 'La flecha clara es δ' + s1 + ' con largo 1; mide ' + fmt(nIn) +
-      '. Este paso la deja en ' + fmt(rec.largos[k]) + (nIn ? ', ×' + fmt(rec.largos[k] / nIn) + '.' : '.') +
+      '. Este regreso la deja en ' + fmt(rec.largos[k]) + (nIn ? ', ×' + fmt(rec.largos[k] / nIn) + '.' : '.') +
       (est.tanh ? ' Los guiones son ' + UT + 'δ' + s1 + ', antes de D' + s0 + '.' : '');
   }
   // leyenda de la curva: ρᵏ sólo cuando se dibuja
   var rhoVisible = !est.tanh && rec.esp.rho > 0 && Math.abs(rec.esp.rho - rec.sv[0]) > 1e-9;
   N.itRho.style.display = rhoVisible ? '' : 'none';
   N.notaRho.textContent = est.tanh ? 'en tanh, ρᵏ ya no aplica'
-    : (rec.esp.rho === 0 ? 'ρ = 0: ρᵏ es cero desde el paso 1' : (rhoVisible ? '' : 'aquí ρ = σ₁: es la misma línea'));
+    : (rec.esp.rho === 0 ? 'ρ = 0: ρᵏ es cero desde el regreso 1' : (rhoVisible ? '' : 'aquí ρ = σ₁: es la misma línea'));
   // narración
-  if (k === 0) N.narra.innerHTML = 'Paso 0: δ<sub>' + T + '</sub> mide 1.';
-  else if (rec.cero !== null && k >= rec.cero) N.narra.innerHTML = 'Paso ' + k + ': la señal es exactamente cero.';
-  else if (k === T - 1) N.narra.innerHTML = 'Paso ' + k + ', el último: la señal mide ' + fmt(rec.largos[k]) + '.';
-  else N.narra.innerHTML = 'Paso ' + k + ' de ' + (T - 1) + ': la señal mide ' + fmt(rec.largos[k]) + '.';
+  if (k === 0) N.narra.innerHTML = 'regreso 0: δ<sub>' + T + '</sub> mide 1.';
+  else if (rec.cero !== null && k >= rec.cero) N.narra.innerHTML = 'regreso ' + k + ': la señal es exactamente cero.';
+  else if (k === T - 1) N.narra.innerHTML = 'regreso ' + k + ', el último: la señal mide ' + fmt(rec.largos[k]) + '.';
+  else N.narra.innerHTML = 'regreso ' + k + ' de ' + (T - 1) + ': la señal mide ' + fmt(rec.largos[k]) + '.';
   // botones
   var tope = kTope();
   N.bPaso.disabled = k >= tope; N.bFinal.disabled = k >= tope; N.bReiniciar.disabled = k === 0;
@@ -1024,7 +1025,7 @@ function montar() {
     '<span class="empuje" id="empuje"><span>empuje a</span><input type="range" id="a" min="' + EMPUJE_MIN + '" max="' + EMPUJE_MAX +
     '" step="' + EMPUJE_PASO + '" value="' + EMPUJE_INICIAL + '" aria-label="empuje a"><span class="val" id="a-val">' + EMPUJE_INICIAL.toFixed(2) + '</span></span>' +
     '<span class="divisor"></span>' +
-    '<button type="button" id="b-paso" class="principal">Un paso atrás</button>' +
+    '<button type="button" id="b-paso" class="principal">Regresar un momento</button>' +
     '<button type="button" id="b-final">Hasta el final</button>' +
     '<button type="button" id="b-reiniciar">Reiniciar</button>' +
     '<span class="divisor"></span>' +
@@ -1049,7 +1050,7 @@ function montar() {
         '</div></div>' +
     '</div>' +
     '<div class="columna">' +
-      '<div class="caja"><div class="tit">El paso en el plano</div><table class="ficha" id="ficha"></table>' +
+      '<div class="caja"><div class="tit">El regreso en el plano</div><table class="ficha" id="ficha"></table>' +
         '<div class="pista" id="pista"></div><div id="sitio-plano"></div><div class="pie" id="pie-plano"></div>' +
         '<div class="leyenda">' +
           '<span class="it"><span class="marca" style="background:#aab3bb"></span>círculo de radio 1</span>' +
@@ -1057,7 +1058,7 @@ function montar() {
           '<span class="it" id="it-elipse-d"><span class="marca guion" style="border-color:#23282e"></span>bajo D·U<sup>T</sup></span>' +
           '<span class="it"><span class="marca punto" style="border-color:#9aa4ac"></span>sin giro bajo U<sup>T</sup></span>' +
         '</div></div>' +
-      '<div class="caja"><div class="tit">El largo de la señal contra los pasos hacia atrás, k</div><div id="sitio-curva"></div>' +
+      '<div class="caja"><div class="tit">El largo de la señal contra los regresos, k</div><div id="sitio-curva"></div>' +
         '<div class="leyenda">' +
           '<span class="it"><span class="marca" style="background:rgb(23,150,140)"></span>largo de δ</span>' +
           '<span class="it"><span class="marca guion" style="border-color:#5c666f"></span>techo σ<sub>1</sub><sup>k</sup></span>' +
@@ -1074,7 +1075,7 @@ function montar() {
   V.plano = lienzo(476, 256, 'plano'); document.getElementById('sitio-plano').appendChild(V.plano.c);
   V.curva = lienzo(476, 150); document.getElementById('sitio-curva').appendChild(V.curva.c);
   V.plano.c.tabIndex = 0;
-  V.plano.c.setAttribute('aria-label', 'Plano de la señal. En el paso 0, las flechas izquierda y derecha giran δ.');
+  V.plano.c.setAttribute('aria-label', 'Plano de la señal. En el regreso 0, las flechas izquierda y derecha giran δ.');
 
   ['tit-ida', 'tit-vuelta', 'ec-ida1', 'ec-ida2', 'ec-vuelta1', 'ec-vuelta2', 'cifras', 'ficha', 'pista', 'pie-plano',
    'narra', 'nota-lineal', 'it-elipse-d', 'it-rho', 'nota-rho', 'empuje'].forEach(function (id) {
