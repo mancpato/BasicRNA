@@ -15,7 +15,6 @@ y ve qué le pasa a la frontera, o ve cómo los mueve el algoritmo, un punto a l
 - Doble clic en `index.html`. Sin suite: cada página se verifica sola al montar.
 
 ## Archivos
-
 ```
 1-Perceptron.html     una neurona, tres parámetros a mano
 2-EditParam.html      red 2→4→1, diecisiete a mano, ReLU o tanh global
@@ -28,6 +27,8 @@ y ve qué le pasa a la frontera, o ve cómo los mueve el algoritmo, un punto a l
 9-BackpropTiempo.html BPTT de a una tira sobre la red de la 8; expone η
 10-VariasNeuronas.html  2 o 3 neuronas de estado: paridad y residuo entre tres
 11-LazoComoMatriz.html  el lazo como matriz: la señal de regreso con dos neuronas
+12-CeldaLSTM.html     la celda LSTM: cuatro neuronas, de a una, en cuatro etapas; sin entrenar
+13-CaminoGradiente.html  la señal de error en la memoria: la recurrente de la 8 y la celda de la 12
 index.html e img/     el portal; miniaturas 900×600, portada, originales/ intactos
 ESPEC-*.md            spec previa; se borra al construir, la sustituye su cabecera
 Explica.md y TODO.md  arquitecturas, fórmulas y cifras medidas; pendientes
@@ -35,7 +36,6 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 ```
 
 ## Fronteras
-
 - No se configura: momento, lote, épocas e inicialización son de TalleRNA.
 - Una página que entrena expone sólo lo que su animación vuelve visible.
 - Un HTML autocontenido por página; ninguna importa código de otra.
@@ -46,15 +46,15 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 - Grosor contra el tope del deslizador, con raíz; nunca contra el máximo.
 - Azul y rojo son el signo del peso y no se reusan para nada más.
 - Todo sorteo sale de splitmix32 con semilla fija; nunca Math.random.
-- La 4, la 6, la 9 y la 11 comparan su gradiente con diferencias centradas al montar.
-- Se proyecta: 1 a 11 caben en 1196×940 sin desplazamiento; con barra, no (arriba).
+- La 4, la 6, la 9, la 11 y la 13 comparan su gradiente con diferencias centradas al montar.
+- Se proyecta: 1 a 13 caben en 1196×940 sin desplazamiento, y en 1181 de ancho (con barra).
 
 ## Conductas verificadas
-
-- Bajo ~1185 px el tablero envuelve y salta a 1228–1533 px; la 9 ya bajo 1196.
+- A 1181 px de vista caben las trece; a 1150 la mayoría envuelve el tablero y salta a 1228–1647 px.
+- Chrome sin ventana: `--window-size=W,H` deja una vista de H − 87 px; para 940 de vista se pide 1027.
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- Hito cerrado: correcciones de las páginas 1 a 11 (D28 a D44, `PROGRESO.md`); arneses en `../BasicRNA-trabajo/` (coherencia/, logit/, frontera/); sobre 6f151ef.
-- Sigue construir `12-CeldaLSTM.html`, «La neurona desdoblada»: la neurona de la 8 desdoblada en cuatro, de a una compuerta, en cuatro pasos y sin entrenar.
-- Abierto: el disco todavía numera la atención como la 12 (D24, `ESPEC-12-Atencion.md`, la cabecera de la 9, `TODO.md` 6 y 7b); pasa a la 13 en el cierre de la celda LSTM.
+- Hito cerrado: el bloque recurrente termina en la 13, con la celda LSTM (12) y el camino del gradiente (13) en el portal (D45 a D49, `PROGRESO.md`); arnés en `../BasicRNA-trabajo/portal/`; sobre 55918c0.
+- Sigue la atención, la 14: construir `14-Atencion.html` desde `ESPEC-14-Atencion.md`, cuyas decisiones abiertas están en su §13.
+- Abierto: la entrada de `index.html` dice «cuatro páginas»; la 4 atenúa v_j con tanh saturada, que sí cambia, y su cabecera dice «cinco aristas» (son cuatro); en la 12 se enciman rótulos.

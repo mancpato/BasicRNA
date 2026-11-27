@@ -1,6 +1,6 @@
 # El lazo como matriz — la señal de gradiente con dos neuronas
 
-**Lugar en la serie:** apoya la página 11, `11-LazoComoMatriz.html`, que va después de la de varias neuronas (la 10) y antes de la de atención (la 12). Es el puente: la página pasa de números a vectores, de vectores a matrices, y de las matrices a la geometría de lo que hacen.
+**Lugar en la serie:** apoya la página 11, `11-LazoComoMatriz.html`, que va después de la de varias neuronas (la 10) y antes de las dos de la memoria con compuertas (la 12 y la 13) y de la de atención (la 14). Es el puente: la página pasa de números a vectores, de vectores a matrices, y de las matrices a la geometría de lo que hacen.
 
 ## Por qué existe
 
@@ -255,7 +255,7 @@ Sólo se anula si las dos neuronas tienen la misma pendiente. Con $\tanh$ la se�
 
 ## Hacia la atención
 
-Todo el problema de esta página viene de que la señal tiene que atravesar $k$ factores en fila para llegar $k$ pasos atrás. La pregunta que abre la página de atención, la 12: ¿y si la salida pudiera ir a buscar directamente cualquier memoria $h_t$, en lugar de que todo pase por la última?
+Todo el problema de esta página viene de que la señal tiene que atravesar $k$ factores en fila para llegar $k$ pasos atrás. La pregunta que abre la página de atención, la 14: ¿y si la salida pudiera ir a buscar directamente cualquier memoria $h_t$, en lugar de que todo pase por la última?
 
 ## Lo que el alumno se lleva
 

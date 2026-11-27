@@ -217,8 +217,8 @@ signo, como en la página 4. Los dos sesgos se dibujan también como en la pági
 filtro, porque es del filtro y es el mismo en todas las posiciones, y el de c
 entra a la salida.
 
-La neurona de salida lleva el color de la clase que decide: naranja si ŷ ≥ 0.5,
-que es «Sí», y azul si no.
+La neurona de salida lleva el color de la clase que decide: naranja si el logit
+t ≥ 0 (D36), que es «Sí», y azul si no; ŷ = σ(t) sólo se muestra.
 
 LO SEÑALADO, EN VERDE
 Señalar una celda del mapa o un nodo ilumina en verde la celda, el nodo, su
@@ -385,8 +385,8 @@ var DATOS = generarDatos(SEMILLA_DATOS);
 /* ── Evaluación ────────────────────────────────────────────────────────────
    Hacia adelante sobre la imagen que empieza en X[o], con el filtro w (nueve
    números) y el resto de THETA. Suma en el mismo orden que el arnés, así que da
-   los mismos bits. La salida es SIEMPRE sigmoide y la frontera está donde vale
-   0.5. */
+   los mismos bits. La salida es SIEMPRE sigmoide; la clase se decide con el logit
+   t ≥ 0 (D36), no con ŷ ≥ 0.5. */
 function sigmoide(t) {
   var c = Math.min(100, Math.max(-100, t));
   return 1 / (1 + Math.exp(-c));

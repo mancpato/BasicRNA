@@ -147,3 +147,7 @@ sí mismo —colores, etiquetas, tamaños— no entra aquí.
 - **D43**, en la 12, paso 4, el deslizador elige entre el sesgo de olvido y el de la compuerta de salida, sin marca de lectura (2026-11-26). Es para `ESPEC-CeldaLSTM.md`, que todavía no se toca.
 - **D44**, un segmento de largo cero no se dibuja; el cruce en un nodo con z = 0 usa las coordenadas exactas del nodo (2026-11-26). En `frontera()` de las páginas 1 a 4, t = 0 o t = 1 da el nodo mismo, y un segmento cuyos dos extremos son iguales no se agrega. Antes, un nodo con z = 0 producía segmentos de un punto, que se pintaban como un punto por el remate redondo.
 - **D45**, `README.md` y `Explica.md` describen las trece páginas que están en el disco, estén o no enlazadas desde `index.html` (2026-11-27).
+- **D46**, «paso» queda para el paso de entrenamiento (2026-11-27). La 12 avanza por cuatro «etapas» con botón propio, y el tiempo avanza por «momentos» («Siguiente momento», «momento n de 7»).
+- **D47**, en la 12 la salida de arriba responde en el momento en turno, como si la tira terminara ahí, igual que el panel; la de abajo responde al final de la tira (2026-11-27).
+- **D48**, la atención es la página 14 (2026-11-27): `ESPEC-14-Atencion.md` y, cuando exista, `14-Atencion.html`. Reemplaza a D24; la memoria con compuertas ocupa la 12 y la 13.
+- **D49**, `ESPEC-CeldaLSTM.md` y `ESPEC-13-CaminoGradiente.md` se borran al quedar construidas sus páginas, como dice la regla del proyecto; git las conserva y las sustituyen las cabeceras de la 12 y la 13 (2026-11-27).

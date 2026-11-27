@@ -299,11 +299,11 @@ el primero no: las ventanas salen iguales o más anchas y la prueba no añade
 nada. Las cifras son las de la sección LOS DATOS de la cabecera; no se
 volvieron a medir con Claude Code.
 
-## 6. Página 12: atención
+## 6. Página 14: atención
 
-Especificada en `ESPEC-12-Atencion.md` y todavía sin construir. Sus decisiones
-abiertas están en la sección 13 de ese archivo, «Pendiente de decidir». Es la 12
-y viene después del lazo como matriz (D24). Será una red recurrente pequeña a la
+Especificada en `ESPEC-14-Atencion.md` y todavía sin construir. Sus decisiones
+abiertas están en la sección 13 de ese archivo, «Pendiente de decidir». Es la 14
+y viene después del camino del gradiente en la memoria, la 13 (D48). Será una red recurrente pequeña a la
 que se agrega un mecanismo de atención básico; la especificación de hoy todavía
 no la describe así.
 
@@ -364,11 +364,10 @@ por qué pasa: con dos neuronas el factor de regreso es la matriz D_t·Uᵀ, y e
 radio espectral ρ y el mayor valor singular σ₁ dicen cosas distintas (D17, D19).
 Su teoría está en `doc/LazoComoMatriz.md` (D23). Una vía quedó cerrada: no
 será mostrarlo en la atención, porque no habrá página que la entrene (D11), y el
-contraste de los dos caminos se dice en clase. Lo que sí se haga —LSTM y GRU
-existen por esto— se discute después, y hoy no es de BasicRNA.
-
-c. A `Explica.md` le faltan las secciones de la 7 a la 10, y la de la 11 apunta
-a la teoría de `doc/` en vez de documentar el desarrollo de la página (D27).
+contraste de los dos caminos se dice en clase. La respuesta que sí está en
+BasicRNA es la memoria con compuertas: la 12 construye la celda LSTM y la 13
+muestra que su señal de error llega casi entera con la compuerta de olvido
+cerca de 1.
 
 ## Lo que no está pendiente
 
@@ -389,4 +388,4 @@ alcanza para eso.
 ## Pendientes de mantenimiento
 
 - `index.html` dice «cuatro páginas» en el título, la descripción y la entrada,
-  aunque ya lleva once tarjetas.
+  aunque ya lleva trece tarjetas.

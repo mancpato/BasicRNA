@@ -240,8 +240,8 @@ fabricarla con dos rectas. Los círculos son los MISMOS puntos de
 2-EditParam.html, para que el alumno llegue con el tablero conocido y
 descubra que lo que allá le costó diecisiete parámetros aquí sale con dos
 neuronas. Las franjas son el que decide: la clase es el signo de sin(10·x1), o
-sea siete regiones dentro del cuadrado, y cuatro dobleces no hacen siete
-regiones por mucho que se muevan; una sola neurona seno llega a cero.
+sea ocho regiones dentro del cuadrado (siete ceros, en kπ/10 con |k| ≤ 3), y
+cuatro dobleces no hacen ocho regiones por mucho que se muevan; una sola neurona seno llega a cero.
 
 El recorrido del deslizador es ±12 y no ±6 como en la página anterior, y la
 razón es el seno: la frecuencia de las franjas vive en el peso, y con tope 6 no
@@ -958,7 +958,7 @@ var PROBLEMAS = [
   { clave: 'circulos', etiqueta: 'Círculos', train: null, test: null, sol: null,
     pie: 'los mismos puntos de la página anterior: allá diecisiete parámetros, aquí dos neuronas' },
   { clave: 'franjas', etiqueta: 'Franjas', train: null, test: null, sol: null,
-    pie: 'siete regiones: cuatro dobleces no las hacen, una neurona seno sí' }
+    pie: 'ocho regiones: cuatro dobleces no las hacen, una neurona seno sí' }
 ];
 PROBLEMAS[0].train = TR_BANDA;    PROBLEMAS[0].test = TE_BANDA;    PROBLEMAS[0].sol = SOL_BANDA;
 PROBLEMAS[1].train = TR_CIRCULOS; PROBLEMAS[1].test = TE_CIRCULOS; PROBLEMAS[1].sol = SOL_CIRCULOS;

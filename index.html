@@ -185,12 +185,12 @@
 
     <a class="tarjeta" href="8-Recurrente.html">
       <img src="img/8-Recurrente.png"
-           alt="Una tira de siete píxeles sobre una fila de siete estados unidos por flechas resaltadas, que son copias de un solo parámetro; abajo, lo que diría la red en cada paso.">
+           alt="Una tira de siete píxeles sobre una fila de siete estados unidos por flechas resaltadas, que son copias de un solo parámetro; abajo, lo que diría la red en cada momento.">
       <div class="cuerpo">
         <h2>Recurrencia — una neurona que lee la tira píxel por píxel</h2>
         <p>
           La red recurrente más chica, cinco parámetros a mano. El mismo
-          parámetro se usa en cada paso, y el estado es la memoria: guarda lo
+          parámetro se usa en cada momento, y el estado es la memoria: guarda lo
           que la red ya leyó.
         </p>
         <span class="archivo">8-Recurrente.html</span>
@@ -203,10 +203,10 @@
       <div class="cuerpo">
         <h2>Retropropagación en el tiempo — la neurona recurrente aprende, o no</h2>
         <p>
-          La red de la página anterior, entrenada por el algoritmo. En cada paso
-          de regreso la señal de error se multiplica por un factor, y llega casi
+          La red de la página anterior, entrenada por el algoritmo. Al regresar
+          de un momento al anterior la señal de error se multiplica por un factor, y llega casi
           nula al primer píxel: la solución existe y el descenso por gradiente
-          no la encuentra.
+          casi nunca la encuentra.
         </p>
         <span class="archivo">9-BackpropTiempo.html</span>
       </div>
@@ -239,6 +239,37 @@
           dicen cosas distintas, y la saturación de tanh encoge la señal.
         </p>
         <span class="archivo">11-LazoComoMatriz.html</span>
+      </div>
+    </a>
+
+    <a class="tarjeta" href="12-CeldaLSTM.html">
+      <img src="img/12-CeldaLSTM.png"
+           alt="Cuatro neuronas que leen la salida anterior, el píxel, la marca y el sesgo: olvido, entrada, candidato y salida, sobre la línea de la memoria; abajo, la celda desenrollada con sus compuertas en cada momento.">
+      <div class="cuerpo">
+        <h2>La celda LSTM — cuatro neuronas en lugar de una</h2>
+        <p>
+          Donde la página 8 tenía una neurona, la celda tiene cuatro. Una es la
+          neurona de la 8; las otras tres son compuertas, factores entre 0 y 1
+          que multiplican otra señal. Se agregan de una en una, en cuatro
+          etapas, y la memoria aprende a guardar el píxel marcado.
+        </p>
+        <span class="archivo">12-CeldaLSTM.html</span>
+      </div>
+    </a>
+
+    <a class="tarjeta" href="13-CaminoGradiente.html">
+      <img src="img/13-CaminoGradiente.png"
+           alt="La misma tira leída por dos redes: arriba la recurrente de la página 8 con la señal de error de cada momento, abajo la celda LSTM con la suya; debajo, la gráfica del logaritmo de la señal contra el momento.">
+      <div class="cuerpo">
+        <h2>El camino del gradiente en la memoria</h2>
+        <p>
+          La recurrente de la página 8 y la celda de la 12 leen la misma tira.
+          En la recurrente la señal de error se desvanece hacia el primer
+          momento; en la memoria de la celda, con la compuerta de olvido cerca
+          de 1, llega casi entera. La celda no elimina el desvanecimiento: lo
+          controla.
+        </p>
+        <span class="archivo">13-CaminoGradiente.html</span>
       </div>
     </a>
 

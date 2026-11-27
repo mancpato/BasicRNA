@@ -16,11 +16,19 @@
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 16px 20px 22px;
+    margin: 0; padding: 12px 14px 14px;
     background: var(--fondo); color: var(--tinta);
     font: 15px/1.5 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   }
-  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.2px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 2px; letter-spacing: -0.2px; }
+  .entrada { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; max-width: 1136px; }
+  .ctrl { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--linea); }
+  .ctrl .fila { display: flex; align-items: center; gap: 8px; font-size: 13px; flex-wrap: wrap; }
+  .ctrl label { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--linea); border-radius: 6px; cursor: pointer; background: #fbfcfd; white-space: nowrap; }
+  .ctrl label.puesto { border-color: var(--tinta); background: #eef2f6; font-weight: 600; }
+  .ctrl button { font: inherit; font-size: 13px; padding: 4px 10px; cursor: pointer; background: #fbfcfd; color: var(--tinta); border: 1px solid #bcc5cd; border-radius: 6px; }
+  .ctrl button:hover { background: #eef2f6; }
+  .momento { font-variant-numeric: tabular-nums; color: #1b6e3a; font-weight: 600; }
 
   .barra {
     display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
@@ -72,7 +80,7 @@
     width: 16px; height: 16px; border-radius: 50%; background: #2f3a44;
     border: 2px solid #fff; box-shadow: 0 0 0 1px #8c97a0; cursor: grab; }
 
-  .tablero { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+  .tablero { display: flex; flex-wrap: nowrap; gap: 14px; align-items: flex-start; }
   .caja {
     background: var(--papel); border: 1px solid var(--linea); border-radius: 8px;
     padding: 14px 16px 12px;
@@ -82,14 +90,14 @@
              display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .leyenda .it { display: flex; align-items: center; gap: 7px; }
   .marca { width: 15px; height: 3px; border-radius: 2px; display: inline-block; flex: none; }
-  .punteada { width: 15px; height: 0; border-top: 2px dashed #1f8a8a; display: inline-block; flex: none; }
+  .punteada { width: 15px; height: 0; border-top: 3px dashed #8cc8c8; display: inline-block; flex: none; }
   .anillo { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none;
             border: 3px solid var(--delta); }
   .llave { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
 
-  .panel { font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .panel { font-size: 12.5px; line-height: 1.42; font-variant-numeric: tabular-nums; }
   .panel .tit { font-weight: 700; font-size: 13.5px; margin: 0 0 2px; }
-  .panel .bloque { margin-bottom: 12px; }
+  .panel .bloque { margin-bottom: 9px; }
   .panel .tenue { color: var(--tinta-suave); }
   .panel .d { color: var(--delta); font-weight: 600; }
   .panel .si { color: #b35a36; font-weight: 700; }
@@ -98,7 +106,7 @@
   .panel table.mat td { padding: 1px 10px; text-align: right; font-size: 14px; }
   .panel table.mat td.par { font-size: 30px; font-weight: 300; padding: 0 2px; color: #6d777f; line-height: 1; }
   .panel table.mat td.cero { color: #a8b1b9; }
-  .pie { margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--tinta);
+  .pie { margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--tinta);
          border-left: 3px solid var(--linea); padding: 2px 0 2px 10px; }
 
   #fallo {
@@ -111,6 +119,11 @@
 <body>
 
 <h1>El camino del gradiente en la memoria</h1>
+<p class="entrada">Una tira de píxeles (blanco 0, negro 1) y una <b>marca</b>: una segunda entrada que vale 1 en un solo momento y
+señala un píxel. La leen dos redes de la serie: la recurrente de la página 8, que pregunta por el primer píxel, y la celda de la
+página 12, que pregunta por el píxel marcado. Para aprender, la señal de error tiene que regresar del último momento a los
+primeros (página 9). Aquí se calcula en la memoria de cada red, δ en la recurrente y G en la memoria c de la celda, y se compara
+cuánto de ella llega al momento 1.</p>
 
 <div id="raiz"></div>
 
@@ -119,14 +132,45 @@
 /*
 El camino del gradiente en la memoria
 
+SEGUNDA VERSIÓN, 27 de noviembre de 2026, tras la revisión de OpenAI y la de
+Miguel como estudiante:
+  - el pie distingue atenuación, conservación, amplificación, cambio de signo y
+    anulación, y da el factor; antes llamaba «casi nada» a una amplificación
+    (con u_g = 6 la señal llega ×2.23 y decía «casi nada»);
+  - el pie ya no dice que el camino extra entra sólo en la marca: A_t ≠ 0 en
+    todos los momentos, porque sin marca i = σ(−6) = 0.0025 y no 0;
+  - el factor de regreso de un tramo, G_(t−1) = (f + A_t·B_(t−1))·G_t, se
+    escribe bajo cada tramo y en el panel, y se verifica al montar (la
+    simplificación es de OpenAI; vale porque f, i y o no leen h);
+  - la gráfica dice log₁₀ |señal| y marca con círculo hueco el signo contrario
+    al del último momento; el camino directo es ancho y claro, debajo del
+    total, para que se vean los dos cuando coinciden;
+  - las compuertas con cuatro decimales cerca de 1 (f = 0.9975, no 1.00);
+  - un párrafo de entrada dice qué son el píxel, la marca y la señal de error;
+  - los controles pasaron a la columna derecha, con «Siguiente momento» y el
+    rótulo «momento n de 7»; el pie, bajo la gráfica.
+
+CIFRAS MEDIDAS (por OpenAI en Chromium y reproducidas por Claude en Chrome sin
+ventana con las funciones de esta página; tira 1010010, b_f = 6):
+  - con u_g = 0 y la marca en 1, la señal del momento 1 entre la del último:
+    recurrente 2.77·10⁻⁶ (tira de 7) y 3.53·10⁻⁵⁶ (tira de 40); celda 0.9853
+    y 0.9080;
+  - tira de 40, marca en el momento 4: el camino directo vale 0.9080 con
+    cualquier u_g; el total vale −0.1898, 0.9080, 1.6857 y 2.2334 con
+    u_g = −6, 0, 3 y 6;
+  - verificaciones al montar, medidas por Claude: G contra diferencias
+    centradas, peor 7.9·10⁻⁸; la recurrente, 6.4·10⁻¹⁰ en 2240 derivadas; el
+    jacobiano, 4.9·10⁻⁸; el factor de regreso, 3.7·10⁻¹⁶.
+  - cabe en 1196 × 940 y en 1181 de ancho, medido por Claude.
+
 Es la DECIMOTERCERA página de BasicRNA y la segunda de las dos sobre la memoria
 con compuertas. La duodécima construye la celda LSTM desde la neurona de la
 octava y no calcula la señal de error; ésta la calcula. No entrena. La
-especificación es ESPEC-13-CaminoGradiente.md.
+especificación fue ESPEC-13-CaminoGradiente.md; la sustituye esta cabecera.
 
 LA IDEA
 Una sola tira, leída por dos redes que ya existen en la serie: la recurrente de
-la octava, con su solución de «el primero», y la celda del paso 4 de la
+la octava, con su solución de «el primero», y la celda de la etapa 4 de la
 duodécima, con su solución de «el marcado». Para cada una se calcula, en cada
 momento, la señal de error que llega a su memoria, y se compara cómo se atenúa
 del último momento al primero. Tres lecciones, en este orden:
@@ -141,11 +185,11 @@ La recurrente de la 8, sin cambios: z_t = w·x_t + u·h_(t−1) + b, h_t = tanh(
 con w = 2, u = 3, b = −1; ŷ = σ(v·h_T + c) con v = 4 y c = 0. Pregunta por el
 primer píxel. Su señal es δ_t = ∂L/∂z_t, la de la novena (la variable delta),
 con el factor de cada flecha u·φ′(z_t) del estado de la IZQUIERDA.
-La celda del paso 4 de la 12: f = σ(b_f), i = σ(6·m − 6), g = tanh(2·x − 1 +
+La celda de la etapa 4 de la 12: f = σ(b_f), i = σ(6·m − 6), g = tanh(2·x − 1 +
 u_g·h_(t−1)), o = σ(6); c_t = f·c_(t−1) + i·g, h_t = o·tanh(c_t); ŷ = σ(4·h_T).
 Pregunta por el píxel marcado. Sólo dos números se mueven: el sesgo de olvido
 b_f y el lazo del candidato u_g. Con u_g = 3 el candidato recupera el lazo de la
-neurona de la 8, el que la 12 le quita en su paso 2.
+neurona de la 8, el que la 12 le quita en su etapa 2.
 La señal de la celda es G_t = ∂L/∂c_t en el NODO de memoria del grafo: incluye
 el camino de c_t a h_t y de ahí a todo lo que h_t afecta. No es la derivada
 respecto de la componente c_t con h_t fija (precisión de OpenAI). El camino
@@ -180,12 +224,14 @@ es una línea gris punteada de h_(t−1) a c_t, de grosor |A_t| contra el tope 3
 log₁₀|señal| con ejes fijos (de 10⁻⁹ a 10 para la de 7, de 10⁻⁶⁰ a 10 para la
 de 40); lo que cae debajo se corta y se marca. A la derecha, el panel.
 
-LO QUE SE VERIFICA ANTES DE MONTAR (ver §8 de la especificación)
+LO QUE SE VERIFICA ANTES DE MONTAR
 1. El ancla. 2. Los 33 píxeles. 3. Las dos redes resuelven su tarea, y el
 control con b_f = −2 falla. 4. G contra diferencias centradas en el nodo c_t,
 con su control. 5. La cadena exacta de la recurrente y su gradiente contra
 diferencias centradas con vectores al azar, con su control. 6. Con u_g = 0,
-G === D. 7. El jacobiano contra diferencias centradas.
+G === D. 7. El jacobiano contra diferencias centradas. 8. El factor de regreso
+f + A_t·B_(t−1) da G_(t−1) desde G_t (salvo 1e-13), con el control de B_t en
+lugar de B_(t−1), que tiene que apartarse.
 
 Construida por Claude en el chat. Aritmética nativa de JavaScript, binary64. Un
 solo archivo, sin dependencias, sin build; se abre con doble clic y dibuja con
@@ -257,7 +303,7 @@ function analizarRNN(th, x, malo) {
   return { delta: D, fac: fac, H: f.H, s: f.s, y: y, yhat: sig(f.s) };
 }
 
-/* ── La celda del paso 4 de la 12 ──────────────────────────────────────────*/
+/* ── La celda de la etapa 4 de la 12 ─────────────────────────────────────────*/
 function leerCelda(bf, ug, x, m, pert) {
   var T = x.length, c = 0, h = 0, S = [];
   var f = sig(bf), o = sig(CELDA.bo);
@@ -291,7 +337,11 @@ function analizarCelda(bf, ug, x, m, signoA) {
   var D = new Array(T);
   D[T - 1] = G[T - 1];
   for (var k = T - 2; k >= 0; k--) D[k] = D[k + 1] * S[k + 1].f;
-  return { G: G, D: D, A: A, B: B, S: S, s: f.s, y: y, yhat: sig(f.s) };
+  /* El factor de regreso del tramo t−1 ← t: G_(t−1) = (f + A_t·B_(t−1))·G_t.
+     Vale porque en esta celda f, i y o no leen h (observación de OpenAI). */
+  var F = new Array(T);
+  for (var q = 1; q < T; q++) F[q] = S[q].f + A[q] * B[q - 1];
+  return { G: G, D: D, A: A, B: B, F: F, S: S, s: f.s, y: y, yhat: sig(f.s) };
 }
 function jacobiano(an, t) {
   var s = an.S[t];
@@ -431,6 +481,30 @@ function verificar() {
     });
   });
   VERIF.jacobiano = peorJ;
+  /* 8. El factor de regreso: G_(t−1) = (f + A_t·B_(t−1))·G_t, y su control con B_t */
+  function revisarFactor(malo) {
+    var peor = 0;
+    [6, 3, 1, 0].forEach(function (bf) {
+      [0, 3, -2.5, 6, -6].forEach(function (ug) {
+        TIRAS7.forEach(function (x) {
+          for (var k = 0; k < 7; k++) {
+            var an = analizarCelda(bf, ug, x, conMarca(k, 7));
+            for (var t = 1; t < 7; t++) {
+              var fac = malo ? an.S[t].f + an.A[t] * an.B[t] : an.F[t];
+              var esc = (Math.abs(an.S[t].f) + Math.abs(an.A[t] * an.B[t - 1])) * Math.abs(an.G[t]);
+              if (esc === 0) continue;
+              peor = Math.max(peor, Math.abs(fac * an.G[t] - an.G[t - 1]) / esc);
+            }
+          }
+        });
+      });
+    });
+    return peor;
+  }
+  var pF = revisarFactor(false), pM = revisarFactor(true);
+  if (!(pF < 1e-13)) throw new Error('el factor de regreso f + A_t·B_(t−1) no da la señal del momento anterior: se aparta ' + pF);
+  if (!(pM > 1e-6)) throw new Error('el control del factor no falló: con B_t en lugar de B_(t−1) tendría que apartarse');
+  VERIF.factor = pF; VERIF.factorControl = pM;
 }
 
 /* ── El estado de la página ────────────────────────────────────────────────*/
@@ -459,10 +533,11 @@ function num(v, dec) {
   if (mm >= 9.95) { mm /= 10; e++; }
   return sg + mm.toFixed(1) + '·' + potencia(e);
 }
+function fmtC(v) { return (v > 0.99 || v < 0.01) ? v.toFixed(4) : v.toFixed(3); }
 function fmtJ(v) { return v === 0 ? '0' : (Math.abs(v) < 5e-4 ? num(v, 3) : (v < 0 ? '−' : '') + Math.abs(v).toFixed(3)); }
 
 /* ── Geometría del dibujo ──────────────────────────────────────────────────*/
-var DIAG_W = 708, DIAG_H = 612;
+var DIAG_W = 708, DIAG_H = 552;
 var X0 = 98, PASO_T = 77;
 function xCol(t) { return X0 + t * PASO_T; }
 var MARCA_Y = 28, MARCA_L = 16, PIX_Y = 50, PIX = 30;
@@ -470,7 +545,7 @@ var RNN_Y = 140, NR = 15, FAC_Y = 118, POT_RNN_Y = 175;
 var ESC_Y0 = 203, CEL_Y = 236, CR = 11, F_Y = 274, H_Y = 302, HR = 9, MOM_Y = 328;
 var CAJA_X = 22;
 var SAL_X = 636, SAL_R = 15;
-var PAN_X0 = xCol(0) - 18, PAN_X1 = xCol(T7 - 1) + 18, PAN_Y1 = 370, PAN_Y0 = 586;
+var PAN_X0 = xCol(0) - 18, PAN_X1 = xCol(T7 - 1) + 18, PAN_Y1 = 370, PAN_Y0 = 524;
 
 /* ── EL ANCLA ──────────────────────────────────────────────────────────────
    Una columna por momento, con su marca, su píxel, su estado de la recurrente,
@@ -506,7 +581,7 @@ var ANCLA = null;
 
 /* ── Dibujo ────────────────────────────────────────────────────────────────*/
 var COLOR_CLASE = ['#4b8bbe', '#e8825a'], BORDE_CLASE = ['#2f6590', '#b35a36'];
-var C_SENAL = '47,58,68', C_DELTA = '31,138,138', VERDE = '34,160,80';
+var C_SENAL = '47,58,68', C_DELTA = '31,138,138', C_DIRECTO = '140,200,200', VERDE = '34,160,80';
 function lienzo(ancho, alto) {
   var c = document.createElement('canvas'), dpr = Math.min(window.devicePixelRatio || 1, 2);
   c.width = Math.round(ancho * dpr); c.height = Math.round(alto * dpr);
@@ -645,7 +720,9 @@ function dibujarDiagrama(v, K) {
     ctx.beginPath(); ctx.moveTo(c.x, CEL_Y + CR); ctx.lineTo(c.x, H_Y - HR); ctx.stroke();
     /* ×f bajo el tramo que llega a c_t */
     var xa = t === 0 ? CAJA_X + 12 : xCol(t - 1);
-    texto(ctx, textoFactor(s.f), (xa + c.x) / 2, F_Y, { color: 'rgb(' + C_DELTA + ')', font: '600 11px system-ui, sans-serif', align: 'center' });
+    texto(ctx, '×' + fmtC(s.f), (xa + c.x) / 2, F_Y, { color: 'rgb(' + C_DELTA + ')', font: '600 11px system-ui, sans-serif', align: 'center' });
+    if (t > 0 && est.ug !== 0)
+      texto(ctx, 'total ×' + num(cl.F[t], 3).replace('−', '−'), (xa + c.x) / 2, F_Y + 12, { color: 'rgb(' + C_DELTA + ')', font: '10.5px system-ui, sans-serif', align: 'center' });
     anillo(ctx, c.x, CEL_Y, CR, cl.G[t]);
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#6d777f'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.arc(c.x, CEL_Y, CR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -675,7 +752,7 @@ function dibujarGrafica(ctx, K) {
   function Y(l) { return PAN_Y0 - (l - ymin) / (ymax - ymin) * (PAN_Y0 - PAN_Y1); }
   ctx.strokeStyle = '#e1e6eb'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(4, PAN_Y1 - 30.5); ctx.lineTo(708 - 4, PAN_Y1 - 30.5); ctx.stroke();
-  texto(ctx, 'log₁₀ de la señal de error en cada momento' +
+  texto(ctx, 'log₁₀ |señal de error| en cada momento' +
         (T === T40 ? ' · tira de 40, con su propia escala horizontal' : ''),
         PAN_X0, PAN_Y1 - 10, { color: '#3a434b', font: '600 12.5px system-ui, sans-serif' });
   ctx.strokeStyle = '#c9d0d6'; ctx.lineWidth = 1;
@@ -693,8 +770,8 @@ function dibujarGrafica(ctx, K) {
   texto(ctx, 'momento', PAN_X1 + 6, PAN_Y0 + 14, { font: '11px system-ui, sans-serif' });
   function curva(vals, rgb, discont) {
     ctx.save();
-    ctx.strokeStyle = 'rgb(' + rgb + ')'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
-    if (discont) ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = 'rgb(' + rgb + ')'; ctx.lineWidth = discont ? 4 : 2; ctx.lineJoin = 'round';
+    if (discont) ctx.setLineDash([7, 5]);
     ctx.beginPath();
     var empezada = false;
     for (var t = 0; t < vals.length; t++) {
@@ -706,13 +783,18 @@ function dibujarGrafica(ctx, K) {
     for (var q = 0; q < vals.length; q++) {
       var lq = Math.log10(Math.abs(vals[q]));
       ctx.fillStyle = 'rgb(' + rgb + ')';
+      /* hueco: la señal tiene el signo contrario al del último momento */
+      var contra = vals[q] * vals[vals.length - 1] < 0;
       if (lq < ymin) flecha(ctx, X(q), PAN_Y0 - 2, 0, 1, 7, 'rgb(' + rgb + ')');
-      else if (!discont && T === T7) { ctx.beginPath(); ctx.arc(X(q), Y(Math.min(ymax, lq)), 3, 0, Math.PI * 2); ctx.fill(); }
+      else if (contra) {
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgb(' + rgb + ')'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(X(q), Y(Math.min(ymax, lq)), 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (!discont && T === T7) { ctx.beginPath(); ctx.arc(X(q), Y(Math.min(ymax, lq)), 3, 0, Math.PI * 2); ctx.fill(); }
     }
     ctx.restore();
   }
   curva(r.delta, C_SENAL, false);
-  curva(cl.D, C_DELTA, true);
+  curva(cl.D, C_DIRECTO, true);      /* ancha y clara, debajo: si coinciden, se ven las dos */
   curva(cl.G, C_DELTA, false);
   if (T === T7) {
     ctx.strokeStyle = 'rgba(' + VERDE + ',0.5)'; ctx.lineWidth = 1;
@@ -737,8 +819,17 @@ function textoPanel(K) {
   h += '<div>la celda, total, G₁/G<sub>' + T + '</sub> = <span class="d">' + num(cl.G[0] / cl.G[T - 1], 2) + '</span></div>';
   h += '<div>la celda, camino directo, D₁/D<sub>' + T + '</sub> = <span class="d">' + num(cl.D[0] / cl.D[T - 1], 2) + '</span></div>';
   h += '</div>';
+  h += '<div class="bloque"><div class="tit">El factor de regreso, del momento ' + (tt + 1) + ' al anterior</div>';
+  if (tt === 0) h += '<div class="tenue">En el momento 1 no hay momento anterior: avanza con «Siguiente momento».</div>';
+  else {
+    var A = K.c7.A[tt], Bp = K.c7.B[tt - 1], f = K.c7.S[tt].f;
+    h += '<div>la recurrente: u·φ′(z) = <span class="d">' + num(K.r7.fac[tt - 1], 3) + '</span></div>';
+    h += '<div>la celda: f + A·B = ' + fmtC(f) + ' + (' + num(A * Bp, 3) + ') = <span class="d">' + num(K.c7.F[tt], 4) + '</span></div>';
+    h += '<div class="tenue">f: el camino directo, por la memoria. A·B: el camino extra, por h y el candidato. ' +
+         'Se separan porque aquí f, i y o no leen h.</div>';
+  }
+  h += '</div>';
   h += '<div class="bloque"><div class="tit">El jacobiano de la celda en el momento ' + (tt + 1) + '</div>';
-  h += '<div class="tenue">cómo cambia (c, h) de este momento al mover (c, h) del anterior</div>';
   h += '<table class="mat"><tr><td class="par" rowspan="2">(</td><td>' + fmtJ(J[0][0]) + '</td><td' + (J[0][1] === 0 ? ' class="cero"' : '') + '>' + fmtJ(J[0][1]) +
        '</td><td class="par" rowspan="2">)</td></tr><tr><td>' + fmtJ(J[1][0]) + '</td><td' + (J[1][1] === 0 ? ' class="cero"' : '') + '>' + fmtJ(J[1][1]) + '</td></tr></table>';
   h += '<div class="tenue">arriba: f y A = i·(1 − g²)·u_g; abajo: B·f y B·A, con B = o·(1 − tanh² c)</div>';
@@ -746,17 +837,25 @@ function textoPanel(K) {
   h += '</div>';
   return h;
 }
+function describir(q) {
+  /* q es la señal del momento 1 entre la del último */
+  var a = Math.abs(q), d;
+  if (q === 0) return 'la anula: al momento 1 no le llega nada';
+  if (a < 0.1) { var o = Math.round(-Math.log10(a)); d = 'pierde ' + (o === 1 ? 'un orden de magnitud' : o + ' órdenes de magnitud') + ' (le llega ×' + num(a, 3) + ')'; }
+  else if (a < 0.95) d = 'la reduce (le llega ×' + num(a, 3) + ')';
+  else if (a <= 1.05) d = 'la conserva (le llega ×' + num(a, 3) + ')';
+  else d = 'la amplifica (le llega ×' + num(a, 3) + ')';
+  return d + (q < 0 ? ' y además le cambia el signo' : '');
+}
 function textoPie(K) {
   var T = est.largo, r = T === T7 ? K.r7 : K.r40, cl = T === T7 ? K.c7 : K.c40;
-  var oR = -Math.log10(Math.abs(r.delta[0] / r.delta[T - 1])), oC = -Math.log10(Math.abs(cl.G[0] / cl.G[T - 1]));
-  function ordenes(o) { return o < 0.5 ? 'casi nada' : (Math.round(o) === 1 ? 'un orden de magnitud' : Math.round(o) + ' órdenes de magnitud'); }
-  var s = 'De punta a punta, en la tira de ' + T + ', la recurrente pierde ' + ordenes(oR) + ' de su señal y la celda ' + ordenes(oC) +
-          '. Sobre la línea de la celda sólo hay ×f = ' + num(cl.S[0].f, 3) + '.';
+  var s = 'De punta a punta, en la tira de ' + T + ', la recurrente ' + describir(r.delta[0] / r.delta[T - 1]) +
+          ', y la celda ' + describir(cl.G[0] / cl.G[T - 1]) + '. Sobre la memoria de la celda sólo hay ×f = ' + fmtC(cl.S[0].f) + '.';
   if (est.ug !== 0) {
     var dif = Math.abs(cl.G[0] - cl.D[0]) / Math.abs(cl.D[0]);
     s += ' Con el lazo del candidato en ' + num(est.ug, 2) + ', la señal total y la del camino directo difieren en ' +
-         (100 * dif).toFixed(0) + ' % en el primer momento: el camino extra entra en la marca (momento ' + (est.k + 1) +
-         '), donde i = 0.5 y el candidato mira el estado anterior.';
+         (100 * dif).toFixed(0) + ' % en el momento 1. El camino extra existe en todos los momentos (A ≠ 0); la compuerta de ' +
+         'entrada lo hace mayor en el momento marcado, donde i = ' + fmtC(sig(CELDA.wmi + CELDA.bi)) + ' y no ' + fmtC(sig(CELDA.bi)) + '.';
   } else s += ' Con el lazo del candidato en 0, la señal total es exactamente la del camino directo.';
   return s;
 }
@@ -769,14 +868,15 @@ function redibujar() {
   nodos.panel.innerHTML = textoPanel(K);
   nodos.pie.textContent = textoPie(K);
   nodos.valBf.textContent = num(est.bf, 2);
-  nodos.fBf.textContent = 'f = ' + sig(est.bf).toFixed(3);
+  nodos.fBf.textContent = 'f = ' + fmtC(sig(est.bf));
+  nodos.mom.textContent = 'momento ' + (est.turno + 1) + ' de 7';
   nodos.valUg.textContent = num(est.ug, 2);
   nodos.slBf.value = est.bf; nodos.slUg.value = est.ug;
   nodos.largos.forEach(function (lab, j) { lab.className = (j === (est.largo === T7 ? 0 : 1)) ? 'puesto' : ''; lab.firstChild.checked = (j === (est.largo === T7 ? 0 : 1)); });
 }
 function aPista(v, ancho) { return 8 + (v - RANGO_MIN) / (RANGO_MAX - RANGO_MIN) * (ancho - 16); }
 function mandoDesliz(rotulo, id, valor, conOcho) {
-  var W = 150, caja = document.createElement('span');
+  var W = 300, caja = document.createElement('span');
   caja.className = 'mando';
   caja.innerHTML =
     '<span class="cab"><span>' + rotulo + '</span><span class="tenue" id="' + id + '-f"></span><span class="val" id="' + id + '-val"></span></span>' +
@@ -790,43 +890,47 @@ function mandoDesliz(rotulo, id, valor, conOcho) {
 }
 function montar() {
   var raiz = document.getElementById('raiz');
-  var barra = document.createElement('div'); barra.className = 'barra';
-  barra.appendChild(mandoDesliz('sesgo de olvido b_f', 'bf', est.bf, false));
-  var d1 = document.createElement('span'); d1.className = 'divisor'; barra.appendChild(d1);
-  barra.appendChild(mandoDesliz('lazo del candidato u_g', 'ug', est.ug, true));
-  var d2 = document.createElement('span'); d2.className = 'divisor'; barra.appendChild(d2);
-  var bMom = document.createElement('button'); bMom.type = 'button'; bMom.className = 'principal'; bMom.textContent = 'Un momento';
-  barra.appendChild(bMom);
-  var d3 = document.createElement('span'); d3.className = 'divisor'; barra.appendChild(d3);
-  var tg = document.createElement('span'); tg.className = 'titulo'; tg.textContent = 'Gráfica:'; barra.appendChild(tg);
+  var barra = document.createElement('div'); barra.className = 'ctrl';
+  var f1 = document.createElement('div'); f1.className = 'fila'; f1.style.flexDirection = 'column'; f1.style.alignItems = 'flex-start';
+  f1.appendChild(mandoDesliz('olvido (b_f)', 'bf', est.bf, false));
+  f1.appendChild(mandoDesliz('lazo del candidato (u_g)', 'ug', est.ug, true));
+  barra.appendChild(f1);
+  var f2 = document.createElement('div'); f2.className = 'fila';
+  var bMom = document.createElement('button'); bMom.type = 'button'; bMom.textContent = 'Siguiente momento';
+  f2.appendChild(bMom);
+  nodos.mom = document.createElement('span'); nodos.mom.className = 'momento'; f2.appendChild(nodos.mom);
+  barra.appendChild(f2);
+  var f3 = document.createElement('div'); f3.className = 'fila'; barra.appendChild(f3);
+  var tg = document.createElement('span'); tg.textContent = 'Gráfica:'; f3.appendChild(tg);
   nodos.largos = [[T7, 'tira de 7'], [T40, 'tira de 40']].map(function (d) {
     var lab = document.createElement('label'), r = document.createElement('input');
     r.type = 'radio'; r.name = 'largo';
     r.addEventListener('change', function () { est.largo = d[0]; redibujar(); });
-    lab.appendChild(r); lab.appendChild(document.createTextNode(d[1])); barra.appendChild(lab);
+    lab.appendChild(r); lab.appendChild(document.createTextNode(d[1])); f3.appendChild(lab);
     return lab;
   });
   var bRe = document.createElement('button'); bRe.type = 'button'; bRe.textContent = 'Reiniciar';
-  barra.appendChild(bRe);
-  raiz.appendChild(barra);
+  f3.appendChild(bRe);
 
   var tablero = document.createElement('div'); tablero.className = 'tablero';
   var cajaD = document.createElement('div'); cajaD.className = 'caja'; cajaD.style.width = (DIAG_W + 34) + 'px';
   vista = lienzo(DIAG_W, DIAG_H); cajaD.appendChild(vista.el);
   var ley = document.createElement('div'); ley.className = 'leyenda';
   ley.innerHTML =
-    '<span class="it">clic en un píxel: lo cambia · clic en una casilla de la marca: la mueve</span>' +
-    '<span class="it"><span class="anillo"></span>la señal de error en la memoria, escala logarítmica y fija de 10⁻⁹ a 10, como en la 9</span>' +
+    '<span class="it">clic en un píxel: lo cambia · en la marca: la mueve · bajo cada tramo: ×f, y con u_g ≠ 0 el factor total f + A·B</span>' +
+    '<span class="it"><span class="anillo"></span>señal de error, escala logarítmica fija de 10⁻⁹ a 10 (la de la 9)</span>' +
     '<span class="it"><span class="marca" style="background:#2f3a44"></span>la recurrente, δ</span>' +
     '<span class="it"><span class="marca" style="background:#1f8a8a"></span>la celda, total, G</span>' +
-    '<span class="it"><span class="punteada"></span>la celda, camino directo, D</span>' +
+    '<span class="it"><span class="punteada"></span>la celda, camino directo, D (ancha y clara)</span>' +
+    '<span class="it">círculo hueco: signo contrario al del último momento</span>' +
     '<span class="it">gris punteado: el camino extra de h a c, por el candidato</span>' +
     '<span class="it"><span class="llave" style="border:2px solid #22a050"></span>el momento en turno</span>';
   cajaD.appendChild(ley);
+  nodos.pie = document.createElement('div'); nodos.pie.className = 'pie'; cajaD.appendChild(nodos.pie);
   tablero.appendChild(cajaD);
-  var cajaP = document.createElement('div'); cajaP.className = 'caja'; cajaP.style.width = '372px';
+  var cajaP = document.createElement('div'); cajaP.className = 'caja'; cajaP.style.width = '398px';
+  cajaP.appendChild(barra);
   nodos.panel = document.createElement('div'); nodos.panel.className = 'panel'; cajaP.appendChild(nodos.panel);
-  nodos.pie = document.createElement('div'); nodos.pie.className = 'pie'; cajaP.appendChild(nodos.pie);
   tablero.appendChild(cajaP);
   raiz.appendChild(tablero);
 

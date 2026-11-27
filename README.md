@@ -11,9 +11,8 @@ conexión. No hay bibliotecas, CDN ni compilación; el dibujo es canvas 2D y la 
 es la nativa de JavaScript. Las trece comprueban sus cuentas antes de dibujar: si una
 comprobación falla, la página no crea ningún lienzo y dice por qué.
 
-Para recorrerlas, abre `index.html`, el portal con una miniatura por página; por ahora
-llega a la 11, y la 12 y la 13 se abren directamente. El orden importa: cada una deja
-una pregunta que contesta la siguiente.
+Para recorrerlas, abre `index.html`, el portal con una miniatura por página. El orden
+importa: cada una deja una pregunta que contesta la siguiente.
 
 ## Las trece páginas, en orden
 
@@ -30,12 +29,12 @@ La serie recurrente, de la 7 a la 11:
 8. **`8-Recurrente.html` — Recurrencia: una neurona que lee la tira píxel por píxel.** La red recurrente más chica tiene cinco parámetros, así que vuelven a moverse a mano, y el mismo parámetro se usa en cada momento.
 9. **`9-BackpropTiempo.html` — Retropropagación en el tiempo: la neurona recurrente aprende, o no.** La solución existe y el descenso por gradiente casi nunca la encuentra: poder representar no es poder aprender.
 10. **`10-VariasNeuronas.html` — Varias neuronas recurrentes: la paridad y el residuo entre tres.** La memoria deja de ser un número y pasa a ser un vector: dos o tres neuronas de estado.
-11. **`11-LazoComoMatriz.html` — El lazo como matriz: la señal de gradiente con dos neuronas.** Con dos neuronas el factor de regreso ya no es un número sino una matriz: la red avanza con U y la señal regresa con U traspuesta.
+11. **`11-LazoComoMatriz.html` — El lazo como matriz: la señal de gradiente con dos neuronas.** Con dos neuronas el factor de regreso ya no es un número sino una matriz: la red avanza con U, y la señal regresa con U traspuesta y las derivadas de las activaciones.
 
 La memoria con compuertas, la 12 y la 13:
 
-12. **`12-CeldaLSTM.html` — La neurona desdoblada: la celda LSTM.** La neurona de la 8 se desdobla en cuatro, de a una compuerta, en cuatro pasos: olvido, entrada y salida, junto al candidato, que es la neurona de la 8.
-13. **`13-CaminoGradiente.html` — El camino del gradiente en la memoria.** La misma tira leída por la recurrente de la 8 y por la celda de la 12: en la recurrente la señal de error se desvanece, y en la celda el olvido decide cuánto llega.
+12. **`12-CeldaLSTM.html` — La celda LSTM: cuatro neuronas en lugar de una.** Donde la 8 tenía una neurona, la celda tiene cuatro: el candidato, que es la neurona de la 8, y tres compuertas, olvido, entrada y salida, que se agregan de una en una, en cuatro etapas.
+13. **`13-CaminoGradiente.html` — El camino del gradiente en la memoria.** La misma tira leída por la recurrente de la 8 y por la celda de la 12: en la recurrente la señal de error se desvanece, y en la celda la compuerta de olvido decide cuánto llega.
 
 `Explica.md` documenta el desarrollo de las páginas: las arquitecturas, los datos y las cifras medidas.
 `doc/` guarda el apoyo didáctico: documentos teóricos con los vectores y las matrices escritos como arreglos; hoy tiene `doc/LazoComoMatriz.md`, la teoría de la página 11.
