@@ -139,3 +139,6 @@ sí mismo —colores, etiquetas, tamaños— no entra aquí.
 - **D35**, la pérdida se calcula desde el logit con la forma estable, sin recorte (2026-11-26): max(z, 0) − y·z + log1p(e^−|z|) en la 4, la 6 y la 9. La recortada a [10⁻¹², 1 − 10⁻¹²] no era la función cuya derivada se usa, y en la 9 la red desbordada mostraba 13.82 en vez de 5.3·10⁴⁸.
 - **D36**, toda clasificación se decide con z ≥ 0, donde z es el logit de la salida; ŷ sólo se muestra (2026-11-26). Vale para contadores, «Sí/No», colores de clase, anillos y marcos de las páginas 1 a 11. Reemplaza a D29.
 - **D37**, la sigmoide no se cambia (2026-11-26). En JavaScript exp desbordado da Infinity y 1/(1+Infinity) da 0, así que el recorte en ±100 no se activa nunca.
+- **D38**, «neurona muerta» se reserva para la que queda inactiva con todos los datos y ya no se recupera; en un solo paso se dice «inactiva» (2026-11-26).
+- **D39**, la semilla 50013 de la 6 es definitiva (2026-11-26). Sigue sin contrastarse el orden de sus épocas con el arnés.
+- **D40**, en la 9 la variable dh se llama delta (2026-11-26): es δ_t, la derivada respecto de la preactivación z_t, no respecto del estado h_t.

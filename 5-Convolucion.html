@@ -110,6 +110,10 @@ valores z_p → ReLU → dieciséis nodos a_p → salida ŷ = σ(Σ u_p·a_p + c
   THETA[26]      c, el sesgo de la salida
 La celda p del mapa está en la fila p>>2 y la columna p&3, y su ventana empieza
 en ese mismo renglón y esa misma columna de la imagen.
+En rigor la operación es correlación cruzada y no convolución: el peso de la
+fila r, columna c del filtro multiplica al píxel (fila_p + r, columna_p + c),
+sin invertir los índices del filtro. Es la convención de las CNN, que la siguen
+llamando convolución.
 
 LOS PESOS
 Vienen del arnés de medición, fuera del repositorio

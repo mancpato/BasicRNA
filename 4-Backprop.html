@@ -183,8 +183,11 @@ no es absoluta.
 
 LA GANANCIA QUE SALE GRATIS
 Retropropagar multiplica por φ'(z). Con ReLU eso vale 0 o 1, así que una neurona
-con z ≤ 0 queda muerta en el paso hacia atrás: no le llega nada y sus cinco
-aristas no cambian. Se ve solo, y la página lo rotula con φ'=0 junto al nodo.
+con z ≤ 0 queda inactiva en este paso: no le llega nada y sus cinco aristas no
+cambian. Se ve solo, y la página lo rotula con φ'=0 junto al nodo. «Neurona
+muerta» se reserva para la que queda inactiva con todos los datos y ya no se
+recupera, porque ningún punto le devuelve gradiente; inactiva en un paso no es
+muerta.
 Enlaza con la tercera página: el escalón tiene derivada cero en todas partes,
 que es por qué TalleRNA le pone la etiqueta ∇=0; aquí se vería como que no
 regresa nada por ninguna arista, nunca.
@@ -196,8 +199,9 @@ brinca y a veces empeora, y sin nada al lado el alumno no tendría cómo ver que
 aun así se está bajando. Por eso la franja de instrumentos lleva la pérdida
 media —la log-verosimilitud negativa por punto, que es exactamente lo que
 minimiza el descenso por gradiente— y su curva a lo largo de las iteraciones.
-La curva trae marcado 0.693 = ln 2, que es lo que vale decir 50 % a todo: por
-encima de esa raya la red todavía no sabe nada.
+La curva trae marcado 0.693 = ln 2, que es la pérdida de quien contesta 0.5 a
+todo. Una red puede quedar por encima de esa raya y aun así clasificar bien
+muchos puntos, si se equivoca con mucha seguridad en unos pocos.
 
 Conviene decir en clase que el contador y la pérdida pueden discrepar —bajar uno
 y subir el otro—, porque eso también es cierto y también es materia.
@@ -809,7 +813,7 @@ function verificarAncla(aristas) {
   }
   /* La mitad nueva: cada arista dice de qué neurona oculta cuelga, y esa
      neurona tiene que ser la misma que la del índice en theta. Es lo que
-     permite que el dibujo apague las cinco aristas de una neurona muerta
+     permite que el dibujo apague las cinco aristas de una neurona inactiva
      leyendo el descriptor y no contando a ojo. */
   for (n = 0; n < aristas.length; n++) {
     var a = aristas[n], esperada = -1;
@@ -1089,7 +1093,7 @@ function dibujarRed(vista, r, aristas) {
   var anillosOcultos = !hayPaso ? 0 : (fase > 5 ? 1 : (fase === 5 ? Math.max(0, (u - 0.55) / 0.45) : 0));
   var pulso = (hayPaso && fase === 6) ? Math.sin(Math.PI * u) : 0;
 
-  /* Una neurona oculta está MUERTA en este paso si φ'(z) vale cero: con ReLU
+  /* Una neurona oculta está INACTIVA en este paso si φ'(z) vale cero: con ReLU
      eso pasa siempre que z ≤ 0. No le regresa nada y sus cinco aristas no
      cambian. Es la ganancia que sale gratis de animar el paso hacia atrás. */
   var muerta = [];
@@ -1240,7 +1244,7 @@ function dibujarRed(vista, r, aristas) {
   if (verA) {
     ctx.font = '12px system-ui, sans-serif'; ctx.textBaseline = 'top';
     for (var h2 = 0; h2 < NOCULTA; h2++) {
-      /* La marca de neurona muerta va EN EL MISMO RENGLÓN que la activación, no
+      /* La marca de neurona inactiva va EN EL MISMO RENGLÓN que la activación, no
          debajo: debajo de h₄ está el nodo de sesgo y el rótulo caía encima. */
       var txt = 'a=' + paso.a[h2].toFixed(2);
       ctx.fillStyle = 'rgb(' + C_SENAL + ')';
@@ -1263,7 +1267,9 @@ function dibujarRed(vista, r, aristas) {
    Es la cantidad continua que baja, que es lo que el contador entero no puede
    ser. Se dibuja entera desde la iteración cero, diezmada a un valor por
    columna de píxel cuando hay más iteraciones que ancho. La raya de ln 2 es el
-   ancla de lectura: por encima de ella la red no sabe más que una moneda. */
+   ancla de lectura: es la pérdida de quien contesta 0.5 a todo. Por encima de
+   ella la red puede clasificar bien muchos puntos, si se equivoca con mucha
+   seguridad en unos pocos. */
 var CURVA_W = MAPA_L + DIAG_W + 98 - 32 - 470 - 24, CURVA_H = 94;
 var LN2 = Math.log(2);
 function dibujarCurva(vista, r) {

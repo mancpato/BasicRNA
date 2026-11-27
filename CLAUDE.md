@@ -55,6 +55,6 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- La pérdida sale del logit sin recorte (D35) y toda clase se decide con z ≥ 0 (D36); los arneses viven en `../BasicRNA-trabajo/` (coherencia/, logit/); sobre 2a2c321.
+- Hito cerrado: correcciones de las páginas 1 a 11 (D28 a D40, `PROGRESO.md`); los arneses viven en `../BasicRNA-trabajo/` (coherencia/, logit/); sobre ed2a7f4.
 - Sigue construir `12-CeldaLSTM.html`, «La neurona desdoblada»: la neurona de la 8 desdoblada en cuatro, de a una compuerta, en cuatro pasos y sin entrenar.
 - Abierto: el disco todavía numera la atención como la 12 (D24, `ESPEC-12-Atencion.md`, la cabecera de la 9, `TODO.md` 6 y 7b); pasa a la 13 en el cierre de la celda LSTM.

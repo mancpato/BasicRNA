@@ -149,8 +149,9 @@ este ejercicio no es de entrenamiento: es de exploración.
 En clase debe explicarse que la costumbre de poner una capa entera con la misma
 activación es una conveniencia de implementación —una capa homogénea es una
 sola operación sobre un tensor— y no una ley; y que con una sola capa oculta la
-salida es una SUMA PESADA de cuatro funciones de una proyección lineal, así que
-cada neurona aporta una forma al mapa y esa aportación se puede aislar apagando
+preactivación de la salida es una SUMA PESADA de cuatro funciones de una
+proyección lineal, y la salida es la sigmoide de esa suma, así que cada neurona
+aporta una forma al mapa y esa aportación se puede aislar apagando
 las otras tres. Con dos capas ocultas eso deja de ser cierto y la atribución se
 pierde.
 
@@ -181,9 +182,13 @@ de qué clase:
   tanh        una recta difuminada
   gaussiana   una banda, o sea dos rectas
   seno        bandas repetidas, sin límite
-Casi todo el catálogo usual —sigmoide, softplus, ELU, leaky ReLU, SiLU, GELU—
-cae en la misma casilla que tanh: cambian el difuminado del borde y nada más.
-Por eso no están: alargarían el menú sin agregar un fenómeno.
+El resto del catálogo usual cae en dos de esas casillas. La sigmoide va con
+tanh, y de modo exacto: σ(z) = (tanh(z/2) + 1)/2, así que una neurona sigmoide
+es una tanh con el peso a la mitad, escalada y desplazada. Softplus, ELU, leaky
+ReLU, SiLU y GELU van con ReLU: una recta con un doblez suavizado; SiLU y GELU
+tienen además una pequeña caída bajo cero, porque no son monótonas. Ninguna
+aporta un fenómeno geométrico nuevo, y por eso no están: alargarían el menú sin
+agregar nada que se vea en el mapa.
 
 Parámetros
   theta[0..3]    pesos de x1 a h1,h2,h3,h4
@@ -222,6 +227,12 @@ presupuesto de cuatro que tiene la red.
   banda      lineal —   escalón 2   ReLU 2   tanh 2   gaussiana 1   seno 1
   círculos   lineal —   escalón 3   ReLU 3   tanh 3   gaussiana 2   seno 2
   franjas    lineal —   escalón —   ReLU —   tanh —   gaussiana —   seno 1
+
+La fila «lineal» se demuestra: cuatro neuronas lineales dan la sigmoide de una
+función afín de x, o sea una sola recta, y ninguno de los tres conjuntos se
+separa con una recta. Las demás casillas son resultados de búsqueda, no mínimos
+demostrados: un número es la menor cantidad de neuronas con la que la búsqueda
+encontró cero errores, y una raya es que con cuatro no lo encontró.
 
 La banda es la entrada: una gaussiana sola basta, porque una banda es
 exactamente lo que una gaussiana aporta, mientras que ReLU necesita dos para

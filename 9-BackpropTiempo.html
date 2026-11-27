@@ -137,7 +137,8 @@ cuarta y la sexta: la tarea, la activación, la tasa
 LA LECCIÓN
 La solución existe —la octava la muestra a mano: con tanh, w = 2, u = 3 y
 b = −1 contestan «¿el primer píxel es 1?» sin un error— y el descenso por
-gradiente no la encuentra. Para recordar el primer píxel u tendría que crecer,
+gradiente casi nunca la encuentra: 1 de 20 arranques con η = 0.1 en la
+medición de esta página. Para recordar el primer píxel u tendría que crecer,
 pero mientras u es chico la señal que se lo enseñaría no llega al primer píxel.
 Poder representar no es poder aprender.
 Es además el gozne con la DUODÉCIMA, la atención, por cómo recuerdan: la
@@ -520,13 +521,15 @@ function analizar(th, act, k, x) {
     prev = h[t];
   }
   var s = th[I_V] * h[T - 1] + th[I_C], yhat = sigmoide(s), y = TAREAS[k].correcta(x), dy = yhat - y;
-  var dh = new Float64Array(T), fac = new Float64Array(T - 1);
+  /* delta[t] es δ_t, la derivada de la pérdida respecto de la preactivación z_t,
+     no respecto del estado h_t. */
+  var delta = new Float64Array(T), fac = new Float64Array(T - 1);
   var facV = th[I_V] * dfi[T - 1];
-  dh[T - 1] = dy * facV;
-  for (t = T - 2; t >= 0; t--) { fac[t] = th[I_U] * dfi[t]; dh[t] = dh[t + 1] * fac[t]; }
+  delta[T - 1] = dy * facV;
+  for (t = T - 2; t >= 0; t--) { fac[t] = th[I_U] * dfi[t]; delta[t] = delta[t + 1] * fac[t]; }
   var cw = new Float64Array(T), cb = new Float64Array(T), cu = new Float64Array(T - 1);
-  for (t = 0; t < T; t++) { cw[t] = dh[t] * x[t]; cb[t] = dh[t]; }
-  for (t = 0; t < T - 1; t++) cu[t] = dh[t + 1] * h[t];
+  for (t = 0; t < T; t++) { cw[t] = delta[t] * x[t]; cb[t] = delta[t]; }
+  for (t = 0; t < T - 1; t++) cu[t] = delta[t + 1] * h[t];
   var g = [0, 0, 0, 0, 0];
   for (t = T - 1; t >= 0; t--) {
     g[I_W] += cw[t]; g[I_B] += cb[t];
@@ -538,7 +541,7 @@ function analizar(th, act, k, x) {
   var prod = 1;
   for (t = 0; t < T - 1; t++) prod *= fac[t];
   return { x: x, T: T, y: y, z: z, h: h, dfi: dfi, s: s, yhat: yhat, perdida: perdidaPunto(s, y),
-           dy: dy, facV: facV, fac: fac, dh: dh, cw: cw, cb: cb, cu: cu, g: g, cociente: prod };
+           dy: dy, facV: facV, fac: fac, delta: delta, cw: cw, cb: cb, cu: cu, g: g, cociente: prod };
 }
 /* El ajuste, −η·gradiente, congelado con la η que había al empezar el paso.
    Y lo que pide cada copia, −η por su parte, con el mayor de ESTE paso, que es
@@ -651,14 +654,14 @@ function verificarCadena() {
   CLAVES_ACT.forEach(function (act) {
     DATOS.train.forEach(function (x) {
       var s = analizar(th, act, 2, x), T = s.T;
-      if (s.dh[T - 1] !== s.dy * s.facV)
+      if (s.delta[T - 1] !== s.dy * s.facV)
         throw new Error('la cadena: con ' + act + ', δ del último estado no es δ·v·φ′ en la tira ' + x.join(''));
       for (var t = 0; t < T - 1; t++)
-        if (s.dh[t] !== s.dh[t + 1] * s.fac[t])
+        if (s.delta[t] !== s.delta[t + 1] * s.fac[t])
           throw new Error('la cadena: con ' + act + ', el factor escrito sobre la flecha ' + (t + 1) + '→' + (t + 2) +
                           ' no es el que multiplica, en la tira ' + x.join(''));
-      if (s.dh[T - 1] !== 0) {
-        var d = Math.abs(s.dh[0] / s.dh[T - 1] - s.cociente) / Math.abs(s.cociente);
+      if (s.delta[T - 1] !== 0) {
+        var d = Math.abs(s.delta[0] / s.delta[T - 1] - s.cociente) / Math.abs(s.cociente);
         if (d > peor) peor = d;
       }
     });
@@ -1185,14 +1188,14 @@ function dibujarDiagrama(vista) {
     ctx.beginPath(); ctx.arc(nd.cx, nd.cy, NODO_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     glifoActivacion(ctx, nd.cx, nd.cy, act());
   }
-  m.anillos.forEach(function (tt) { anillo(ctx, xPaso(tt), NODO_Y, NODO_R, paso.dh[tt], 1); });
+  m.anillos.forEach(function (tt) { anillo(ctx, xPaso(tt), NODO_Y, NODO_R, paso.delta[tt], 1); });
   /* Bajo cada estado con anillo, el orden de magnitud de |δ|, la potencia de
      diez más cercana: la escalera que el grosor sólo insinúa. */
   ctx.font = '600 11px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = 'rgb(' + C_DELTA + ')';
   m.anillos.forEach(function (tt) {
-    var a = Math.abs(paso.dh[tt]);
+    var a = Math.abs(paso.delta[tt]);
     if (a > 0) ctx.fillText(potencia(Math.round(Math.log10(a))), xPaso(tt) + 8, ORDEN_Y);
   });
   if (m.enTurno !== null) {
@@ -1210,11 +1213,11 @@ function dibujarDiagrama(vista) {
      escala logarítmica. Al cruzar la flecha pasa de |δ_(t+1)| a |δ_t|. */
   if (m.vuelta) {
     var A0, B0, va, vb;
-    if (m.vuelta.v) { A0 = { x: SAL_X, y: SAL_Y }; B0 = { x: xPaso(T - 1), y: NODO_Y }; va = paso.dy; vb = paso.dh[T - 1]; }
+    if (m.vuelta.v) { A0 = { x: SAL_X, y: SAL_Y }; B0 = { x: xPaso(T - 1), y: NODO_Y }; va = paso.dy; vb = paso.delta[T - 1]; }
     else {
       var tv = m.vuelta.t;
       A0 = { x: xPaso(tv + 1), y: NODO_Y }; B0 = { x: xPaso(tv), y: NODO_Y };
-      va = paso.dh[tv + 1]; vb = paso.dh[tv];
+      va = paso.delta[tv + 1]; vb = paso.delta[tv];
     }
     var ra = radioBolita(va), rb = radioBolita(vb), ub = m.vuelta.u;
     if (ra > 0 && rb > 0) {
@@ -1559,8 +1562,8 @@ function textoPanelDelta() {
   else h += '<div class="fila mudo">el error todavía no se calcula</div>';
   if (fase >= 5)
     h += '<div class="fila"><span class="tenue">último estado</span> δ' + SUBI[T] + ' = <span class="d">' +
-         num(s.dh[T - 1], 4) + '</span>' +
-         (fase >= 7 ? SEP + '<span class="tenue">primero</span> δ₁ = <span class="d">' + num(s.dh[0], 4) + '</span>' : '') +
+         num(s.delta[T - 1], 4) + '</span>' +
+         (fase >= 7 ? SEP + '<span class="tenue">primero</span> δ₁ = <span class="d">' + num(s.delta[0], 4) + '</span>' : '') +
          '</div>';
   else h += '<div class="fila mudo">δ todavía no regresa a los estados</div>';
   if (fase >= 7)

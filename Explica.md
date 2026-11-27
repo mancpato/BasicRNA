@@ -146,9 +146,9 @@ Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `bin
   0.2     44/200     3                            48
   ```
 
-  Con lineal no llega ninguno, en ninguna tasa. Los apagados crecen con la tasa, y ésa es la razón para exponerla; enlaza con las neuronas muertas de la cuarta página. Entre el 25 % y el 51 % de los que llegan a cero vuelven a tener errores si se sigue entrenando 50 épocas más (con los estratificados, del 25 % al 46 %), y por eso la curva de la pérdida es necesaria. El éxito varía con el conjunto de datos: con ReLU y η = 0.05, en 21 conjuntos, va de 46 a 96 de 200 con sorteo libre, donde la semilla 20260928 da 96, la mejor de las 21 y no la típica (mediana 75); con los estratificados va de 60 a 92, y la 20260928 da 79, cerca de la mediana 76. La prueba casi nunca se separa del entrenamiento: con η = 0.05, 9 de 200 arranques estratificados tienen en alguna época cero errores en entrenamiento y alguno en prueba (8 de 200 con sorteo libre).
+  Con lineal no llega ninguno, en ninguna tasa. Los apagados crecen con la tasa, y ésa es la razón para exponerla; enlaza con las neuronas inactivas de la cuarta página. Entre el 25 % y el 51 % de los que llegan a cero vuelven a tener errores si se sigue entrenando 50 épocas más (con los estratificados, del 25 % al 46 %), y por eso la curva de la pérdida es necesaria. El éxito varía con el conjunto de datos: con ReLU y η = 0.05, en 21 conjuntos, va de 46 a 96 de 200 con sorteo libre, donde la semilla 20260928 da 96, la mejor de las 21 y no la típica (mediana 75); con los estratificados va de 60 a 92, y la 20260928 da 79, cerca de la mediana 76. La prueba casi nunca se separa del entrenamiento: con η = 0.05, 9 de 200 arranques estratificados tienen en alguna época cero errores en entrenamiento y alguno en prueba (8 de 200 con sorteo libre).
 
-* **Arranque por omisión:** provisional, semilla 50013; la elección está abierta (`TODO.md` §4).
+* **Arranque por omisión:** semilla 50013, definitiva (D39); el orden de las épocas no se contrastó con el arnés (`TODO.md` §4).
 
 ### 11. `11-LazoComoMatriz.html` — El lazo como matriz
 

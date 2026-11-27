@@ -95,7 +95,7 @@ y el panel da además el mayor |Δθ| en número. La pregunta es si con eso bast
 si hace falta algo más en el dibujo mismo, porque una escala relativa sin aviso
 es exactamente el tipo de cosa que el alumno se lleva mal aprendida.
 
-**Con tanh no se ve nada equivalente a la neurona muerta.** La ganancia que sale
+**Con tanh no se ve nada equivalente a la neurona inactiva.** La ganancia que sale
 gratis es de la ReLU: φ′ vale 0 o 1 y la neurona con z ≤ 0 se apaga a la vista.
 Con tanh φ′ nunca es cero, sólo pequeño, así que el gradiente se desvanece sin
 que la página lo muestre. Es el fenómeno que más importa de las dos y es el que
@@ -229,8 +229,8 @@ tasa    llegan    época de llegada (mediana)    apagados
 ```
 
 Con lineal no llega ninguno, en ninguna tasa. Los apagados crecen con la
-tasa, y ésa es la razón para exponerla; enlaza con las neuronas muertas de la
-cuarta página. Entre el 25 % y el 51 % de los que llegan a cero vuelven a
+tasa, y ésa es la razón para exponerla; enlaza con las neuronas inactivas de
+la cuarta página. Entre el 25 % y el 51 % de los que llegan a cero vuelven a
 tener errores si se sigue entrenando 50 épocas más (con los estratificados,
 del 25 % al 46 %), y por eso la curva de la pérdida es necesaria. El éxito
 varía con el conjunto de datos: con ReLU y η = 0.05, en 21 conjuntos, va de
@@ -241,18 +241,16 @@ entrenamiento: con η = 0.05, 9 de 200 arranques estratificados tienen en
 alguna época cero errores en entrenamiento y alguno en prueba (8 de 200 con
 sorteo libre).
 
-**El arranque por omisión.** Abierto. Los diez candidatos del reporte, con
+**El arranque por omisión.** Decidido: el 50013 es definitivo (D39). Los diez candidatos del reporte, con
 ReLU, η = 0.05 y datos estratificados: su vector inicial no da la misma clase
 a las 200 imágenes, con ReLU llegan a cero entre las épocas 5 y 15, y con el
 mismo vector y lineal se quedan en su meseta. Son 50000 (llega en la época 9),
 50002 (10), 50005 (8), 50013 (10), 50014 (6), 50020 (10), 50036 (11), 50037
-(5), 50041 (5) y 50044 (6). La elección final se hace viéndolos en la página.
-La página 6 lleva provisionalmente el 50013. Su vector inicial coincide con el
+(5), 50041 (5) y 50044 (6). La página 6 lleva el 50013. Su vector inicial coincide con el
 del arnés (50 de 1000 semillas dan a las 200 imágenes la misma clase, como
 cuenta el reporte), pero el orden de las épocas no se cotejó con el arnés: con
 el barajado de la página el 50013 llega en la época 9, no en la 10 del
-reporte. Falta cotejar el orden contra entrena-cnn/ y elegir. Esto se midió en
-el chat, no con Claude Code.
+reporte. Esto se midió en el chat, no con Claude Code.
 
 **El cambio del filtro en el regreso.** Decidido y construido en la 6: la
 ventana regresa sólo por los nodos encendidos; cada celda del filtro muestra

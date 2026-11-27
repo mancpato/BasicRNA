@@ -215,13 +215,13 @@ vector y de los mismos barajados, y cada una conserva SU entrenamiento: cambiar
 de una a otra no reinicia nada; Reiniciar devuelve exactamente el vector de
 arranque de la activación puesta. La inicialización y el orden son constantes,
 no perillas: son de TalleRNA.
-PROVISIONAL: el arranque por omisión (50013) es uno de los diez candidatos del
-reporte del arnés. El vector inicial coincide con el del arnés (con este orden
+El arranque por omisión (50013) es uno de los diez candidatos del reporte del
+arnés, y es el definitivo. El vector inicial coincide con el del arnés (con este orden
 de sorteo, 50 de 1000 semillas dan a las 200 imágenes la misma clase, que es lo
 que el reporte cuenta), PERO el orden de las épocas no se pudo contrastar con
 el arnés y las épocas de llegada no reproducen las del reporte. Con el barajado
 de esta página, el 50013 llega a cero errores con ReLU y η = 0.05 en la época
-9 y con lineal se queda en su meseta. La elección final está abierta.
+9 y con lineal se queda en su meseta.
 
 LOS DATOS
 El mismo generador de la quinta, con el mismo orden de sorteo por imagen, la
@@ -274,7 +274,7 @@ Prof. Miguel Ángel Norzagaray Cosío
 var NPARAM = 27, NMAPA = 16, I_B = 9, I_U = 10, I_C = 26;
 var NTRAIN = 160, NTEST = 40, N = NTRAIN + NTEST;
 var SEMILLA_DATOS = 20260928;
-var SEMILLA_ARRANQUE = 50013;     /* PROVISIONAL: ver «EL ARRANQUE» arriba */
+var SEMILLA_ARRANQUE = 50013;     /* ver «EL ARRANQUE» arriba */
 var SEMILLA_VERIF = 20260930;
 var ETA_MIN = 0.01, ETA_MAX = 0.20, ETA_PASO = 0.01, ETA_INICIAL = 0.05;
 var ESCALA_GROSOR = 6;            /* el mismo 6 de las otras páginas */
@@ -363,7 +363,7 @@ function verificarDatos() {
 }
 
 /* ── Activaciones ──────────────────────────────────────────────────────────
-   φ y su derivada, que es lo que hace a una neurona «muerta» en el regreso:
+   φ y su derivada, que es lo que deja a un nodo inactivo en el regreso de un paso:
    con ReLU φ′ vale 0 o 1. Con lineal vale 1 en todas partes. */
 var ACTS = {
   relu:   { etiqueta: 'ReLU',   rot: 'ReLU',
@@ -1138,8 +1138,9 @@ function dibujarDiagrama(vista) {
    Es la cantidad continua que baja, que es lo que el contador entero no puede
    ser. Se dibuja entera desde la iteración cero, diezmada a un valor por
    columna de píxel cuando hay más iteraciones que ancho. La raya de ln 2 es el
-   ancla de lectura: por encima de ella la red todavía no sabe más que una
-   moneda. Una marca fina por época. */
+   ancla de lectura: es la pérdida de quien contesta 0.5 a todo. Por encima de
+   ella la red puede clasificar bien muchas imágenes, si se equivoca con mucha
+   seguridad en unas pocas. Una marca fina por época. */
 var CURVA_W = TOTAL_W - 2 - 32 - 470 - 24, CURVA_H = 94;
 var LN2 = Math.log(2);
 function dibujarCurva(vista, r) {
