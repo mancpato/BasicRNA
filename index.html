@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BasicRNA — trece páginas para las primeras clases sobre redes neuronales</title>
-<meta name="description" content="Trece páginas interactivas en el navegador para las primeras clases sobre redes neuronales: redes densas, convolucionales y recurrentes, la celda LSTM y el camino de la señal de error en el tiempo.">
+<title>BasicRNA — catorce páginas para las primeras clases sobre redes neuronales</title>
+<meta name="description" content="Catorce páginas interactivas en el navegador para las primeras clases sobre redes neuronales: redes densas, convolucionales y recurrentes, la celda LSTM, el camino de la señal de error en el tiempo y la atención.">
 <style>
   /* La paleta y la tipografía son las de las páginas, para que el portal
      se sienta parte del conjunto y no una carátula pegada encima. */
@@ -72,9 +72,9 @@
 
   <h1>BasicRNA</h1>
   <p class="entrada">
-    Trece páginas sueltas para las primeras clases sobre redes neuronales, una
+    Catorce páginas sueltas para las primeras clases sobre redes neuronales, una
     idea por página: de una neurona a la red densa, la convolucional, la
-    recurrente y la celda LSTM. Cada una es un archivo HTML único, sin
+    recurrente, la celda LSTM y la atención. Cada una es un archivo HTML único, sin
     dependencias y sin instalación: se abre y dibuja. <strong>Aquí no se
     configura nada</strong> —los hiperparámetros llegan después, con TalleRNA—:
     en unas el alumno mueve los parámetros a mano y ve qué le pasa a la
@@ -87,7 +87,7 @@
 
   <div class="rejilla">
 
-    <a class="tarjeta" href="1-Perceptron.html">
+    <a class="tarjeta" href="RNA/1-Perceptron.html">
       <img src="img/1-Perceptron.png"
            alt="Una recta separa dos nubes de puntos en el mapa; al lado, el diagrama de una neurona con sus tres conexiones y un deslizador.">
       <div class="cuerpo">
@@ -97,11 +97,11 @@
           pesos giran la recta, el sesgo la desplaza. Se llega a cero errores a
           mano.
         </p>
-        <span class="archivo">1-Perceptron.html</span>
+        <span class="archivo">RNA/1-Perceptron.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="2-EditParam.html">
+    <a class="tarjeta" href="RNA/2-EditParam.html">
       <img src="img/2-EditParam.png"
            alt="Una frontera poligonal encierra un disco de puntos azules rodeado de puntos naranjas; al lado, el diagrama de una red de dos entradas, cuatro neuronas ocultas y una salida.">
       <div class="cuerpo">
@@ -111,11 +111,11 @@
           recta separa. La intuición de la página anterior ya no alcanza, y ése
           es el punto.
         </p>
-        <span class="archivo">2-EditParam.html</span>
+        <span class="archivo">RNA/2-EditParam.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="3-EditActivFun.html">
+    <a class="tarjeta" href="RNA/3-EditActivFun.html">
       <img src="img/3-EditActivFun.png"
            alt="Franjas verticales de colores alternados en el mapa; en el diagrama, un menú de seis funciones de activación abierto sobre una neurona.">
       <div class="cuerpo">
@@ -125,11 +125,11 @@
           distinta y la casilla se ve en el mapa: con franjas, una sola neurona
           seno lo resuelve y cuatro ReLU no reproducen la regla de las ocho franjas en el cuadrado.
         </p>
-        <span class="archivo">3-EditActivFun.html</span>
+        <span class="archivo">RNA/3-EditActivFun.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="4-Backprop.html">
+    <a class="tarjeta" href="RNA/4-Backprop.html">
       <img src="img/4-Backprop.png"
            alt="Un punto de entrenamiento resaltado en el mapa y, en el diagrama, varias neuronas rodeadas por anillos que representan la señal de error.">
       <div class="cuerpo">
@@ -139,11 +139,11 @@
           mano: se ve cómo los mueve el algoritmo, un punto a la vez, con el
           error regresando por la red.
         </p>
-        <span class="archivo">4-Backprop.html</span>
+        <span class="archivo">RNA/4-Backprop.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="5-Convolucion.html">
+    <a class="tarjeta" href="CNN/5-Convolucion.html">
       <img src="img/5-Convolucion.png"
            alt="Una imagen de 6×6 con un trazo vertical y una ventana verde encima; al lado, el filtro 3×3, el mapa 4×4 y los dieciséis nodos que llegan a la salida.">
       <div class="cuerpo">
@@ -153,11 +153,11 @@
           de la imagen. La red ya viene entrenada: se cambia la entrada, y un
           clic en el filtro lo traspone.
         </p>
-        <span class="archivo">5-Convolucion.html</span>
+        <span class="archivo">CNN/5-Convolucion.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="6-BackpropCNN.html">
+    <a class="tarjeta" href="CNN/6-BackpropCNN.html">
       <img src="img/6-BackpropCNN.png"
            alt="La imagen de un trazo vertical, el filtro con cuadros violeta que marcan su cambio, el mapa y los nodos rodeados por anillos que representan la señal de error.">
       <div class="cuerpo">
@@ -167,11 +167,11 @@
           vez. El error regresa por los nodos que quedaron encendidos, y el
           filtro cambia por la suma de lo que pide cada posición.
         </p>
-        <span class="archivo">6-BackpropCNN.html</span>
+        <span class="archivo">CNN/6-BackpropCNN.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="7-NeuronaEnElTiempo.html">
+    <a class="tarjeta" href="RNN/7-NeuronaEnElTiempo.html">
       <img src="img/7-NeuronaEnElTiempo.png"
            alt="Arriba, una neurona dibujada una sola vez con un lazo que sale de ella y regresa; abajo, una columna por momento con el píxel leído y la cuenta que la neurona guarda.">
       <div class="cuerpo">
@@ -182,11 +182,11 @@
           Los círculos de una fila son la misma neurona en momentos distintos, y
           el peso del lazo decide si recuerda lo anterior o lo olvida.
         </p>
-        <span class="archivo">7-NeuronaEnElTiempo.html</span>
+        <span class="archivo">RNN/7-NeuronaEnElTiempo.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="8-Recurrente.html">
+    <a class="tarjeta" href="RNN/8-Recurrente.html">
       <img src="img/8-Recurrente.png"
            alt="Una tira de siete píxeles sobre una fila de siete estados unidos por flechas resaltadas, que son copias de un solo parámetro; abajo, lo que diría la red en cada momento.">
       <div class="cuerpo">
@@ -196,11 +196,11 @@
           parámetro se usa en cada momento, y el estado es la memoria: guarda lo
           que la red ya leyó.
         </p>
-        <span class="archivo">8-Recurrente.html</span>
+        <span class="archivo">RNN/8-Recurrente.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="9-BackpropTiempo.html">
+    <a class="tarjeta" href="RNN/9-BackpropTiempo.html">
       <img src="img/9-BackpropTiempo.png"
            alt="La fila de estados de la red recurrente, con el factor de cada flecha escrito encima y, debajo, el orden de magnitud de la señal de error, de 10⁻⁵ a 10⁻¹.">
       <div class="cuerpo">
@@ -211,11 +211,11 @@
           nula al primer píxel: la solución existe y el descenso por gradiente
           casi nunca la encuentra.
         </p>
-        <span class="archivo">9-BackpropTiempo.html</span>
+        <span class="archivo">RNN/9-BackpropTiempo.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="10-VariasNeuronas.html">
+    <a class="tarjeta" href="RNN/10-VariasNeuronas.html">
       <img src="img/10-VariasNeuronas.png"
            alt="A la izquierda la red dibujada una vez, con una columna «de antes» de la que salen las líneas de regreso; abajo, dos filas de neuronas de estado, una columna por píxel.">
       <div class="cuerpo">
@@ -226,11 +226,11 @@
           residuo entre tres, con tres. El mismo paso que de la primera página
           a la segunda, y por la misma razón.
         </p>
-        <span class="archivo">10-VariasNeuronas.html</span>
+        <span class="archivo">RNN/10-VariasNeuronas.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="11-LazoComoMatriz.html">
+    <a class="tarjeta" href="RNN/11-LazoComoMatriz.html">
       <img src="img/11-LazoComoMatriz.png"
            alt="A la izquierda la red de dos neuronas recorrida hacia adelante y hacia atrás, con las cuatro líneas de regreso y las ecuaciones escritas como arreglos; a la derecha, la flecha de la señal sobre una elipse alargada y la curva de su largo contra los regresos.">
       <div class="cuerpo">
@@ -241,11 +241,11 @@
           regresa con U traspuesta; el radio espectral y el mayor valor singular
           dicen cosas distintas, y la saturación de tanh encoge la señal.
         </p>
-        <span class="archivo">11-LazoComoMatriz.html</span>
+        <span class="archivo">RNN/11-LazoComoMatriz.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="12-CeldaLSTM.html">
+    <a class="tarjeta" href="RNN/12-CeldaLSTM.html">
       <img src="img/12-CeldaLSTM.png"
            alt="Cuatro neuronas que leen la salida anterior, el píxel, la marca y el sesgo: olvido, entrada, candidato y salida, sobre la línea de la memoria; abajo, la celda desenrollada con sus compuertas en cada momento.">
       <div class="cuerpo">
@@ -256,11 +256,11 @@
           que multiplican otra señal. Se agregan de una en una, en cuatro
           etapas, y la memoria guarda el píxel marcado.
         </p>
-        <span class="archivo">12-CeldaLSTM.html</span>
+        <span class="archivo">RNN/12-CeldaLSTM.html</span>
       </div>
     </a>
 
-    <a class="tarjeta" href="13-CaminoGradiente.html">
+    <a class="tarjeta" href="RNN/13-CaminoGradiente.html">
       <img src="img/13-CaminoGradiente.png"
            alt="La misma tira leída por dos redes: arriba la recurrente de la página 8 con la señal de error de cada momento, abajo la celda LSTM con la suya; debajo, la gráfica del logaritmo de la señal contra el momento.">
       <div class="cuerpo">
@@ -272,7 +272,23 @@
           de 1, llega casi entera. La celda no elimina el desvanecimiento: lo
           controla.
         </p>
-        <span class="archivo">13-CaminoGradiente.html</span>
+        <span class="archivo">RNN/13-CaminoGradiente.html</span>
+      </div>
+    </a>
+
+    <a class="tarjeta" href="ATTN/14-Consultar.html">
+      <img src="img/14-Consultar.png"
+           alt="La tira desenrollada sin lazo: de cada momento sale una línea gris hacia lo consultado, más gruesa cuanto más pesa; debajo, un renglón con el peso de atención de cada momento.">
+      <div class="cuerpo">
+        <h2>Consultar en lugar de guardar</h2>
+        <p>
+          La tarea de la celda de la 12, sin memoria: al final la red vuelve a
+          mirar todos los momentos y mezcla sus valores con pesos que suman 1.
+          Un solo número, la consulta, decide cuánto pesa el momento marcado.
+          Con la tira más larga compiten más momentos y hace falta una consulta
+          mayor: la atención falla por dilución, la celda por distancia.
+        </p>
+        <span class="archivo">ATTN/14-Consultar.html</span>
       </div>
     </a>
 

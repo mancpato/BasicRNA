@@ -1,7 +1,8 @@
 # CLAUDE.md — BasicRNA
 
 Tope de este archivo: 60 líneas. La forma de trabajar y la lista cerrada de documentos están
-en `~/.claude/CLAUDE.md` y valen aquí, con dos excepciones declaradas: `Explica.md` y `doc/`.
+en `~/.claude/CLAUDE.md` y valen aquí, con dos excepciones declaradas: `Explica.md` y la teoría de
+`doc/`. Todo documento vive en `doc/`, salvo éste y `README.md`.
 Este archivo apunta, no explica: lo que dicen los comentarios del código no se repite.
 
 ## Qué es
@@ -16,29 +17,28 @@ y ve qué le pasa a la frontera, o ve cómo los mueve el algoritmo, un punto a l
 
 ## Archivos
 ```
-1-Perceptron.html     una neurona, tres parámetros a mano
-2-EditParam.html      red 2→4→1, diecisiete a mano, ReLU o tanh global
-3-EditActivFun.html   2→4→1 con activación elegida por neurona (seis)
-4-Backprop.html       SGD de a un punto sobre la red de la 2; expone η
-5-Convolucion.html    CNN 6×6 ya entrenada: se pinta la entrada, el filtro se traspone
-6-BackpropCNN.html    SGD de a una imagen sobre la CNN de la 5; expone η
-7-NeuronaEnElTiempo.html  una neurona en el tiempo: recuerda u olvida
-8-Recurrente.html     red recurrente escalar, cinco a mano; lineal o tanh
-9-BackpropTiempo.html BPTT de a una tira sobre la red de la 8; expone η
-10-VariasNeuronas.html  2 o 3 neuronas de estado: paridad y residuo entre tres
-11-LazoComoMatriz.html  el lazo como matriz: la señal de regreso con dos neuronas
-12-CeldaLSTM.html     la celda LSTM: cuatro neuronas, de a una, en cuatro etapas; sin entrenar
-13-CaminoGradiente.html  la señal de error en la memoria: la recurrente de la 8 y la celda de la 12
-14-Consultar.html     la atención con una consulta: el marcado sin memoria, contra la celda de la 12
-index.html, img/      el portal; miniaturas 900×600, portada, originales/ intactos
-ESPEC-*.md, PLAN-*.md spec previa (se borra al construir, la sustituye su cabecera); planes de bloque
-Explica.md, TODO.md, doc/  arquitecturas y cifras; pendientes; apoyo didáctico, no de desarrollo
+RNA/1-Perceptron.html     una neurona, tres parámetros a mano
+RNA/2-EditParam.html      red 2→4→1, diecisiete a mano, ReLU o tanh global
+RNA/3-EditActivFun.html   2→4→1 con activación elegida por neurona (seis)
+RNA/4-Backprop.html       SGD de a un punto sobre la red de la 2; expone η
+CNN/5-Convolucion.html    CNN 6×6 ya entrenada: se pinta la entrada, el filtro se traspone
+CNN/6-BackpropCNN.html    SGD de a una imagen sobre la CNN de la 5; expone η
+RNN/7-NeuronaEnElTiempo.html  una neurona en el tiempo: recuerda u olvida
+RNN/8-Recurrente.html     red recurrente escalar, cinco a mano; lineal o tanh
+RNN/9-BackpropTiempo.html  BPTT de a una tira sobre la red de la 8; expone η
+RNN/10-VariasNeuronas.html  2 o 3 neuronas de estado: paridad y residuo entre tres
+RNN/11-LazoComoMatriz.html  el lazo como matriz: la señal de regreso con dos neuronas
+RNN/12-CeldaLSTM.html     la celda LSTM: cuatro neuronas, de a una, en cuatro etapas; sin entrenar
+RNN/13-CaminoGradiente.html  la señal de error en la memoria: la recurrente de la 8 y la celda de la 12
+ATTN/14-Consultar.html    la atención con una consulta: el marcado sin memoria, contra la celda de la 12
+index.html, img/          el portal; miniaturas 900×600 (1196×797 de arriba, Lanczos); portada; originales/ intactos
+doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra al construir), PLAN-*; teoría
 ```
 
 ## Fronteras
 - No se configura: momento, lote, épocas e inicialización son de TalleRNA.
 - Una página que entrena expone sólo lo que su animación vuelve visible.
-- Un HTML autocontenido por página; ninguna importa código de otra.
+- Un HTML autocontenido por página; ninguna importa código de otra. Una carpeta por bloque (D57).
 - Descriptores verificados antes de crear lienzos; si fallan, no monta.
 - Ancla con copias: no permutación; copias exactas por índice y su geometría.
 - Ante la duda no se selecciona (6 px; la de OTRO índice al doble; 2.5 px aparte).
@@ -55,6 +55,6 @@ Explica.md, TODO.md, doc/  arquitecturas y cifras; pendientes; apoyo didáctico,
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- Bloque de atención empezado: `14-Consultar.html` construida desde `ESPEC-14-Consultar.md` (D52 a D56), con `PLAN-atencion.md` para la 14 a la 18; arnés `../BasicRNA-trabajo/portal/prueba-14.js`; sobre 90a6cb7.
-- Sigue: la tarjeta y la miniatura de la 14 en `index.html`; después la 15 desde `ESPEC-14-Atencion.md`, que pasa a `ESPEC-15-ConsultaClave.md`.
-- Abierto: la leyenda de la 4 dice «frontera, donde la salida vale 0.5» y la clase se decide con z ≥ 0 (D36); borrar `ESPEC-14-Consultar.md`, que no está en git.
+- Repositorio en carpetas: RNA/, CNN/, RNN/, ATTN/ y los documentos en `doc/` (D57 a D59); la 14 en el portal con su miniatura; arneses en `../BasicRNA-trabajo/portal/`, con `rutas.py`; sobre b9c6dff.
+- Sigue la 15, desde `doc/ESPEC-14-Atencion.md`, que pasa a `ESPEC-15-ConsultaClave.md`.
+- Abierto: la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Consultar.md`, ya en git; qué sueltos de `doc/` se borran; el enlace USUARIO del pie del portal.
