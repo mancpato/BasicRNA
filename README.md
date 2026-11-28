@@ -1,6 +1,6 @@
 # BasicRNA
 
-Trece páginas HTML para las primeras clases de redes neuronales: una idea por página.
+Catorce páginas HTML para las primeras clases de redes neuronales: una idea por página.
 
 ![La portada: una neurona con su recta separadora, la red 2→4→1 con diecisiete deslizadores, la misma red con una activación distinta por neurona, y la animación de un paso de retropropagación](img/portada.png)
 
@@ -8,7 +8,7 @@ Trece páginas HTML para las primeras clases de redes neuronales: una idea por p
 
 Cada página es un solo archivo HTML: se abre con doble clic, sin instalar nada y sin
 conexión. No hay bibliotecas, CDN ni compilación; el dibujo es canvas 2D y la aritmética
-es la nativa de JavaScript. Las trece comprueban sus cuentas antes de dibujar: si una
+es la nativa de JavaScript. Las catorce comprueban sus cuentas antes de dibujar: si una
 comprobación falla, la página no crea ningún lienzo y dice por qué.
 
 Para recorrerlas, abre `index.html`, el portal con una miniatura por página. El orden
@@ -36,9 +36,13 @@ La memoria con compuertas, la 12 y la 13:
 12. **`12-CeldaLSTM.html` — La celda LSTM: cuatro neuronas en lugar de una.** Donde la 8 tenía una neurona, la celda tiene cuatro: el candidato, que es la neurona de la 8, y tres compuertas, olvido, entrada y salida, que se agregan de una en una, en cuatro etapas.
 13. **`13-CaminoGradiente.html` — El camino del gradiente en la memoria.** La misma tira leída por la recurrente de la 8 y por la celda de la 12: en la recurrente la señal de error se desvanece, y en la celda la compuerta de olvido decide cuánto llega.
 
+La atención, desde la 14:
+
+14. **`14-Consultar.html` — Consultar en lugar de guardar.** La tarea de la 12 sin memoria: al final la red vuelve a mirar todos los momentos y mezcla sus valores con pesos que suman 1. Un solo número, la consulta, decide cuánto pesa el momento marcado; con la tira más larga compiten más momentos y hace falta una consulta mayor.
+
 `Explica.md` documenta el desarrollo de las páginas: las arquitecturas, los datos y las cifras medidas.
 `doc/` guarda el apoyo didáctico: documentos teóricos con los vectores y las matrices escritos como arreglos; hoy tiene `doc/LazoComoMatriz.md`, la teoría de la página 11.
-`CLAUDE.md`, `DECISIONES.md`, `PROGRESO.md`, `PLAN-mejoras.md`, `TODO.md` y los `ESPEC-*.md` son del proceso de trabajo.
+`CLAUDE.md`, `DECISIONES.md`, `PROGRESO.md`, `PLAN-mejoras.md`, `PLAN-atencion.md`, `TODO.md` y los `ESPEC-*.md` son del proceso de trabajo.
 
 ## Autoría y licencia
 

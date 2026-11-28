@@ -29,10 +29,10 @@ y ve qué le pasa a la frontera, o ve cómo los mueve el algoritmo, un punto a l
 11-LazoComoMatriz.html  el lazo como matriz: la señal de regreso con dos neuronas
 12-CeldaLSTM.html     la celda LSTM: cuatro neuronas, de a una, en cuatro etapas; sin entrenar
 13-CaminoGradiente.html  la señal de error en la memoria: la recurrente de la 8 y la celda de la 12
-index.html e img/     el portal; miniaturas 900×600, portada, originales/ intactos
-ESPEC-*.md            spec previa; se borra al construir, la sustituye su cabecera
-Explica.md y TODO.md  arquitecturas, fórmulas y cifras medidas; pendientes
-doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
+14-Consultar.html     la atención con una consulta: el marcado sin memoria, contra la celda de la 12
+index.html, img/      el portal; miniaturas 900×600, portada, originales/ intactos
+ESPEC-*.md, PLAN-*.md spec previa (se borra al construir, la sustituye su cabecera); planes de bloque
+Explica.md, TODO.md, doc/  arquitecturas y cifras; pendientes; apoyo didáctico, no de desarrollo
 ```
 
 ## Fronteras
@@ -46,15 +46,15 @@ doc/                  apoyo didáctico: teoría, notas, PDF; no es de desarrollo
 - Grosor contra el tope del deslizador, con raíz; nunca contra el máximo.
 - Azul y rojo son el signo del peso en las líneas (D51).
 - Todo sorteo sale de splitmix32 con semilla fija; nunca Math.random.
-- La 4, la 6, la 9, la 11 y la 13 comparan su gradiente con diferencias centradas al montar.
-- Se proyecta: 1 a 13 caben en 1196×940 sin desplazamiento, y en 1181 de ancho (con barra).
+- La 4, la 6, la 9, la 11, la 13 y la 14 comparan su gradiente con diferencias centradas al montar.
+- Se proyecta: 1 a 14 caben en 1196×940 sin desplazamiento, y en 1181 de ancho (con barra).
 
 ## Conductas verificadas
-- A 1181 px de vista caben las trece; a 1150 la mayoría envuelve el tablero y salta a 1228–1647 px.
+- A 1181 px de vista caben las catorce; a 1150 la mayoría envuelve el tablero y salta a 1228–1647 px.
 - Chrome sin ventana: con --dump-dom la vista es H − 87 (940 pide 1027), con --screenshot es H; el tiempo virtual no anima: --force-prefers-reduced-motion.
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- Primer bloque de BasicRNA cerrado (1 a 13, `PROGRESO.md`, D50 y D51); después, el portal pone tantas columnas como quepan y la 9 rotula sus dos pérdidas medias, con miniaturas nuevas de la 8 y la 9; arneses en `../BasicRNA-trabajo/portal/`; sobre 286f8dc.
-- Sigue la atención, la 14: construir `14-Atencion.html` desde `ESPEC-14-Atencion.md`, cuyas decisiones abiertas están en su §13.
-- Abierto: la leyenda de la 4 dice «frontera, donde la salida vale 0.5» y la clase se decide con z ≥ 0 (D36).
+- Bloque de atención empezado: `14-Consultar.html` construida desde `ESPEC-14-Consultar.md` (D52 a D56), con `PLAN-atencion.md` para la 14 a la 18; arnés `../BasicRNA-trabajo/portal/prueba-14.js`; sobre 90a6cb7.
+- Sigue: la tarjeta y la miniatura de la 14 en `index.html`; después la 15 desde `ESPEC-14-Atencion.md`, que pasa a `ESPEC-15-ConsultaClave.md`.
+- Abierto: la leyenda de la 4 dice «frontera, donde la salida vale 0.5» y la clase se decide con z ≥ 0 (D36); borrar `ESPEC-14-Consultar.md`, que no está en git.

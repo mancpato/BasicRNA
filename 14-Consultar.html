@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consultar en lugar de guardar</title>
+<style>
+  :root {
+    --tinta: #23282e;
+    --tinta-suave: #5c666f;
+    --linea: #d6dbe0;
+    --fondo: #f4f6f8;
+    --papel: #ffffff;
+    --pizarra: #475569;   /* los pesos de atención: se calculan, no son parámetros */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px 14px 14px;
+    background: var(--fondo); color: var(--tinta);
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 2px; letter-spacing: -0.2px; }
+  .entrada { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; max-width: 1136px; }
+
+  .ctrl { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--linea); }
+  .ctrl .fila { display: flex; align-items: center; gap: 8px; font-size: 13px; flex-wrap: wrap; }
+  .ctrl label { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--linea); border-radius: 6px; cursor: pointer; background: #fbfcfd; white-space: nowrap; }
+  .ctrl label.puesto { border-color: var(--tinta); background: #eef2f6; font-weight: 600; }
+  .ctrl button { font: inherit; font-size: 13px; padding: 4px 10px; cursor: pointer; background: #fbfcfd; color: var(--tinta); border: 1px solid #bcc5cd; border-radius: 6px; }
+  .ctrl button:hover { background: #eef2f6; }
+
+  /* El deslizador de q, con sus tres marcas: 0, ln 6 y ln 39. */
+  .mando { display: inline-flex; flex-direction: column; gap: 1px; font-size: 13px; }
+  .mando .cab { display: flex; gap: 8px; align-items: baseline; }
+  .mando .cab .val { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: auto; }
+  .mando .cab .tenue { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+  .pista { position: relative; height: 22px; }
+  .pista input[type=range] { position: absolute; left: 0; top: 3px; margin: 0; }
+  .hito { position: absolute; top: 0; height: 22px; pointer-events: none; }
+  .hito-cero { width: 2px; background: #4a545d; border-radius: 1px; }
+  .hito-ln { width: 3px; background: #2f4f9a; opacity: 0.55; border-radius: 2px; }
+  .pista-pie { position: relative; height: 16px; font-size: 11.5px; color: #8b959d; }
+  .pista-pie span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .pista-pie span.ln { color: #2f4f9a; }
+  .pista-nota { font-size: 11.5px; color: #2f4f9a; line-height: 1.35; }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 7px; background: #e1e6eb; border: 1px solid #ccd3da; border-radius: 4px; }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px;
+    border-radius: 50%; background: #2f3a44; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #8c97a0; cursor: grab; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #7aa7d8; }
+  input[type=range]::-moz-range-track {
+    height: 7px; background: #e1e6eb; border: 1px solid #ccd3da; border-radius: 4px; }
+  input[type=range]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%; background: #2f3a44;
+    border: 2px solid #fff; box-shadow: 0 0 0 1px #8c97a0; cursor: grab; }
+
+  .tablero { display: flex; flex-wrap: nowrap; gap: 14px; align-items: flex-start; }
+  .caja {
+    background: var(--papel); border: 1px solid var(--linea); border-radius: 8px;
+    padding: 14px 16px 12px;
+  }
+  canvas { display: block; border-radius: 4px; max-width: 100%; }
+  .leyenda { margin-top: 8px; font-size: 12px; line-height: 1.35; color: var(--tinta-suave);
+             display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .leyenda .it { display: flex; align-items: center; gap: 7px; }
+  .marca { width: 15px; height: 3px; border-radius: 2px; display: inline-block; flex: none; }
+  .llave { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+
+  .panel { font-size: 12.5px; line-height: 1.42; font-variant-numeric: tabular-nums; }
+  .panel .tit { font-weight: 700; font-size: 13.5px; margin: 0 0 2px; }
+  .panel .bloque { margin-bottom: 9px; }
+  .panel .tenue { color: var(--tinta-suave); }
+  .panel .si { color: #b35a36; font-weight: 700; }
+  .panel .no { color: #2f6590; font-weight: 700; }
+  .panel .sel { color: #7a4fb4; font-weight: 600; }
+  .cuenta { display: flex; align-items: baseline; gap: 8px; color: var(--tinta-suave); line-height: 1.25; }
+  .cuenta b { font-size: 22px; color: var(--tinta); min-width: 38px; text-align: right; }
+  .pie { margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--tinta);
+         border-left: 3px solid var(--linea); padding: 2px 0 2px 10px; }
+
+  #fallo {
+    margin: 20px 0; padding: 16px 18px; border-radius: 8px;
+    background: #fdeceb; border: 1px solid #e8a9a3; color: #8f2b22;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+
+<h1>Consultar en lugar de guardar</h1>
+<p class="entrada">La tarea «el marcado» de las páginas 12 y 13: una tira de píxeles (blanco 0, negro 1) y una <b>marca</b> que
+señala el píxel por el que se pregunta. La celda de la 12 guardaba ese píxel en su memoria; aquí no se guarda nada: al final,
+la red vuelve a mirar todos los momentos y mezcla sus valores con pesos que suman 1. Se mueve sólo la <b>consulta</b> q;
+la <b>clave</b> de cada momento es su marca y su <b>valor</b> sale de su píxel, v = tanh(2·píxel − 1) = ±0.762.&nbsp;
+<span style="white-space:nowrap">α<sub>t</sub> = e<sup>q·m<sub>t</sub></sup> / Σ e<sup>q·m<sub>j</sub></sup>,&nbsp; r = Σ α<sub>t</sub>·v<sub>t</sub>,&nbsp; ŷ = σ(4r).</span></p>
+
+<div id="raiz"></div>
+
+<script>
+'use strict';
+/*
+Consultar en lugar de guardar
+
+Es la DECIMOCUARTA página de BasicRNA y la primera del bloque de atención. La
+especificación es ESPEC-14-Consultar.md; el plan del bloque, PLAN-atencion.md.
+Construida por Claude Code. No entrena.
+
+LA IDEA
+La 12 resuelve «el marcado» guardando: la compuerta de entrada se abre con la
+marca y la memoria lleva el píxel hasta el final; guardar obliga a decidir al
+escribir. Esta página resuelve la misma tarea sin memoria: al final, la red
+vuelve a mirar todos los momentos y toma una mezcla pesada de sus valores;
+consultar decide al leer. Tres lecciones, en este orden:
+  1. consultar en lugar de guardar: un solo número, q, decide cuánto se mira el
+     momento marcado; nada pasa de un momento al siguiente;
+  2. la atención falla por dilución y la celda por distancia: con la tira más
+     larga compiten más momentos por el peso y hace falta un q mayor; la celda
+     que olvida falla porque el píxel marcado está lejos del final;
+  3. la señal de error llega con un solo factor: ∂r/∂v_t = α_t, sin el producto
+     de factores de la 9 y la 13.
+Y lo dice: en esta tarea la recurrente no aporta nada, porque cada valor sale
+sólo de su píxel. Por eso la 15 la quita.
+
+LA RED
+Para cada momento t de una tira de largo T, con la marca m_t (1 en un solo
+momento, 0 en los demás):
+  valor        v_t = tanh(2·píxel_t − 1)     (el candidato de la 12 sin lazo)
+  puntaje      s_t = q·m_t                   (la clave es la marca, la consulta es q)
+  peso         α_t = e^(s_t) / Σ_j e^(s_j)   (suman 1)
+  consultado   r   = Σ_t α_t·v_t
+  logit        z   = 4·r                     (el v = 4 de la 12 y la 13)
+  salida       ŷ   = σ(z); la clase es «Sí» con z ≥ 0 (D36).
+El marcado pesa α_m = e^q / (e^q + T − 1), y cada uno de los demás
+1 / (e^q + T − 1): no depende de dónde está la marca. Con C píxeles no marcados
+contrarios al marcado y F = T − 1 − C que coinciden, el signo de r es el del
+píxel marcado cuando e^q > C − F. El peor caso es C = T − 1: q > ln(T − 1)
+acierta en toda tira, q > ln 6 = 1.79 con T = 7 y q > ln 39 = 3.66 con T = 40;
+equivale a α_m > 1/2.
+
+LA CELDA DE LA 12
+No se dibuja (D54). Se calcula sólo hacia adelante, con la celda de la etapa 4
+de la 12 tal como la usa la 13 con u_g = 0: f = σ(b_f), i = σ(6·m − 6),
+g = tanh(2·x − 1), o = σ(6); c_t = f·c_(t−1) + i·g, h_t = o·tanh(c_t), ŷ = σ(4·h_T).
+Sus errores se escriben en el panel con los números que calcula la página.
+
+LOS DATOS
+  - Las 896 tiras de 7: las 128, con la marca en cada posición.
+  - Las 40 tiras de 40 de la 12: splitmix32, semilla 20261013, un generador para
+    toda la muestra; por tira, 40 píxeles (0 si el sorteo da menos de 0.5) y
+    después la marca, ⌊40·sorteo⌋; se descarta una tira repetida (no se descarta
+    ninguna).
+  - La tira cargada: 7 píxeles y una marca, editables con clics; abre en 1010010
+    con la marca en 1.
+  - La tira de 40 dibujada: la 28 de la muestra (D55), la más difícil: 27
+    contrarios, píxel marcado blanco, marca en 33; acierta con q > ln 15 = 2.71.
+    No se edita.
+
+LOS CONTROLES
+El deslizador de q, de −6 a 6, paso 0.01, con marcas en 0, ln 6 y ln 39 (D53);
+abre en 0 (D52). El selector «tira de 7» o «tira de 40», y «Reiniciar». No hay
+«Mostrar una solución» ni «Valores al azar»: con un solo número, el alumno lo
+mueve.
+
+EL DIBUJO
+Arriba el desenrollado: una columna por momento, con la marca, el píxel y el
+valor v_t (lleno si es positivo, hueco si es negativo); de cada valor sale una
+línea de atención a lo consultado r, gris pizarra, de grosor α_t contra el tope
+fijo 1, con raíz; de r sale la línea del peso 4 a la salida, azul, contra el
+tope 6 de la serie. No hay flechas de un momento al siguiente. Debajo, la
+matriz de atención, que aquí es un renglón: una celda por momento, sombreada
+según α_t y con su número. Un clic en una celda selecciona el momento: se
+iluminan en violeta su marca, su píxel, su valor, su línea y su celda, y el
+panel da s_t, α_t y α_t·v_t. Seleccionar no mueve nada: lo calculado no se
+selecciona como parámetro.
+
+EL ANCLA
+Cada columna es un descriptor con su índice t y sus piezas: la marca, el píxel,
+el valor, la línea de atención (de v_t a r) y la celda del renglón. La línea y
+la celda declaran qué α leen, y el dibujo lee α en ese índice del mismo arreglo
+con que se calcula r. Se verifica, para T = 7 y T = 40, antes de crear ningún
+lienzo.
+
+LO QUE SE VERIFICA ANTES DE MONTAR (si algo falla, no se crea ningún lienzo)
+1. El ancla, en las dos tiras; control: con las celdas corridas un lugar tiene
+   que rechazar. Lo consultado, recalculado desde las celdas en su orden, es r
+   bit a bit.
+2. Los datos: la primera y la última tira, sus marcas, los 807 píxeles negros y
+   la tira 28; control: con la semilla 20261014 no coinciden.
+3. Los pesos: en las 896 y en las 40, con q ∈ {−6, 0, 1.79, 3, 6}, suman 1 y
+   valen e^q/(e^q + T − 1) el marcado y 1/(e^q + T − 1) los demás, salvo 1e−12;
+   con q = 0, r es el promedio de los valores. Control: la fórmula con T en lugar
+   de T − 1 tiene que apartarse.
+4. Lo que afirman los textos: la tabla de la especificación (errores para cada q
+   de la tabla, en las dos particiones), con el control de que q = 1.79, abajo de
+   ln 6, da los 14 errores que predice la cota; los números escritos (1.79, 3.66,
+   2.71, 0.762); y la regla del pie, «acierta si e^q > C − F», contra lo que
+   calcula la red en todas las tiras, con q en la rejilla de 0.1 y en las dos
+   posiciones del deslizador junto a cada ln d, con el control de la regla sin
+   F, que tiene que discrepar.
+5. La celda de la 12: con b_f = 6, 0 de 896 y 0 de 40; con b_f = 1, 0 de 896 y
+   10 de 40; control: con b_f = −2, 256 de 896.
+6. La señal de error: ∂r/∂v_t contra diferencias centradas en v_t (H = 1e−5,
+   tolerancia relativa 1e−8), en la tira cargada y en la 28, con q ∈ {0, 3};
+   control: con el α del momento vecino tiene que rechazar.
+
+CIFRAS MEDIDAS
+Por Claude en el chat (Node.js) y reproducidas por CC en Node.js con este
+sorteo, errores en las 896 / en las 40: q = 0, 308 / 16; 1, 98 / 14; 1.5,
+14 / 12; 1.79, 14 / 7; 1.80, 0 / 7; 2, 0 / 4; 2.5, 0 / 1; 2.70, 0 / 1; 2.71,
+0 / 0; 3.67, 0 / 0. La tira cargada: ŷ = 0.393 con q = 0, 0.734 con 1.79 y
+0.934 con 4. La celda de la 12: 0 / 0 con b_f = 6 y 0 / 10 con b_f = 1.
+
+Aritmética nativa de JavaScript, binary64. Un solo archivo, sin dependencias,
+sin build; se abre con doble clic y dibuja con canvas 2D.
+
+Prof. Miguel Ángel Norzagaray Cosío
+*/
+
+(function () {
+
+/* ── Constantes ────────────────────────────────────────────────────────────*/
+var T7 = 7, T40 = 40;
+var V_W = 2, V_B = -1, V_SAL = 4;                 /* el candidato de la 12 sin lazo, y el 4 de la salida */
+var Q_MIN = -6, Q_MAX = 6, PASO = 0.01, Q_INICIAL = 0;
+var TIRA_INICIAL = [1, 0, 1, 0, 0, 1, 0], MARCA_INICIAL = 0;
+var SEMILLA_40 = 20261013, SEMILLA_CONTROL = 20261014, TIRA_DIBUJADA = 27;   /* la 28, contando desde 1 */
+var DATOS_ESPERADOS = {
+  primera: '0001000000111101001000011110111100010100', marcaPrimera: 17,
+  ultima: '0011101010111001010101110111111110101010', marcaUltima: 18,
+  negros: 807,
+  dibujada: '0110111110001010111001110111111101110110', marcaDibujada: 33, contrarios: 27
+};
+/* La tabla de la especificación: q, errores en las 896 tiras de 7, en las 40 de 40. */
+var TABLA = [[0, 308, 16], [1, 98, 14], [1.5, 14, 12], [1.79, 14, 7], [1.8, 0, 7],
+             [2, 0, 4], [2.5, 0, 1], [2.7, 0, 1], [2.71, 0, 0], [3.67, 0, 0]];
+var CELDA = { wg: 2, bg: -1, wmi: 6, bi: -6, bo: 6, v: 4 };     /* la de la 13 con u_g = 0 */
+var BF_GUARDA = 6, BF_OLVIDA = 1, BF_CONTROL = -2;
+var CELDA_ESPERADA = { guarda: [0, 0], olvida: [0, 10], control: 256 };
+var TOPE_ALFA = 1;            /* los pesos de atención suman 1: el tope es absoluto */
+var ESCALA_GROSOR = 6;        /* el de la serie, para el peso 4 */
+
+/* ── Sorteo: el splitmix32 de la serie ─────────────────────────────────────*/
+function Sorteador(semilla) { this.s = (semilla >>> 0) || 1; }
+Sorteador.prototype.next = function () {
+  this.s = (this.s + 0x9e3779b9) >>> 0;
+  var z = this.s;
+  z = Math.imul(z ^ (z >>> 16), 0x21f0aaad) >>> 0;
+  z = Math.imul(z ^ (z >>> 15), 0x735a2d97) >>> 0;
+  z = (z ^ (z >>> 15)) >>> 0;
+  return z / 4294967296;
+};
+
+/* ── Los datos ─────────────────────────────────────────────────────────────*/
+var TIRAS7 = [];
+for (var n0 = 0; n0 < 128; n0++) {
+  var x0 = []; for (var t0 = 0; t0 < T7; t0++) x0.push((n0 >> (6 - t0)) & 1);
+  for (var k0 = 0; k0 < T7; k0++) TIRAS7.push({ x: x0, k: k0 });
+}
+/* La muestra de 40 de la 12: un solo generador; píxeles y después la marca. */
+function muestra40(semilla) {
+  var r = new Sorteador(semilla), vistos = {}, tiras = [], descartadas = 0;
+  while (tiras.length < 40) {
+    var x = [];
+    for (var j = 0; j < T40; j++) x.push(r.next() < 0.5 ? 0 : 1);
+    var k = Math.floor(r.next() * T40), clave = x.join('') + ':' + k;
+    if (vistos[clave]) { descartadas++; continue; }
+    vistos[clave] = true; tiras.push({ x: x, k: k });
+  }
+  return { tiras: tiras, descartadas: descartadas };
+}
+var MUESTRA = muestra40(SEMILLA_40), TIRAS40 = MUESTRA.tiras;
+
+/* ── La red ────────────────────────────────────────────────────────────────
+   Una sola rutina da todo lo que se dibuja y se cuenta. pert suma pert.d al
+   valor del momento pert.t: es para las diferencias centradas. Antes de la
+   exponencial se resta el mayor puntaje, max(q, 0), para que e^s no desborde;
+   no cambia los pesos. */
+function sig(z) { return 1 / (1 + Math.exp(-z)); }
+function valor(p) { return Math.tanh(V_W * p + V_B); }
+function consultar(q, x, k, pert) {
+  var T = x.length, v = new Array(T), s = new Array(T), e = new Array(T), alfa = new Array(T);
+  var mayor = Math.max(q, 0), Z = 0, r = 0, t;
+  for (t = 0; t < T; t++) {
+    v[t] = valor(x[t]);
+    if (pert && pert.t === t) v[t] += pert.d;
+    s[t] = q * (t === k ? 1 : 0);
+    e[t] = Math.exp(s[t] - mayor); Z += e[t];
+  }
+  for (t = 0; t < T; t++) { alfa[t] = e[t] / Z; r += alfa[t] * v[t]; }
+  var z = V_SAL * r;
+  return { T: T, v: v, s: s, alfa: alfa, r: r, z: z, yhat: sig(z), y: x[k], dice: z >= 0 ? 1 : 0 };
+}
+function errores(q, conjunto) {
+  var e = 0;
+  conjunto.forEach(function (d) { if (consultar(q, d.x, d.k).dice !== d.x[d.k]) e++; });
+  return e;
+}
+/* C: los no marcados contrarios al marcado; F: los que coinciden. */
+function contrarios(x, k) {
+  var C = 0;
+  for (var t = 0; t < x.length; t++) if (t !== k && x[t] !== x[k]) C++;
+  return { C: C, F: x.length - 1 - C };
+}
+
+/* ── La celda de la 12, sólo hacia adelante ────────────────────────────────*/
+function logitCelda(bf, x, k) {
+  var c = 0, h = 0, f = sig(bf), o = sig(CELDA.bo);
+  for (var t = 0; t < x.length; t++) {
+    var i = sig(CELDA.wmi * (t === k ? 1 : 0) + CELDA.bi), g = Math.tanh(CELDA.wg * x[t] + CELDA.bg);
+    c = f * c + i * g; h = o * Math.tanh(c);
+  }
+  return CELDA.v * h;
+}
+function erroresCelda(bf, conjunto) {
+  var e = 0;
+  conjunto.forEach(function (d) { if ((logitCelda(bf, d.x, d.k) >= 0 ? 1 : 0) !== d.x[d.k]) e++; });
+  return e;
+}
+
+/* ── Geometría del dibujo ──────────────────────────────────────────────────*/
+var DIAG_W = 760, DIAG_H = 444;
+var XA = 100, XB = 700;                  /* centros de la primera y la última columna */
+var MARCA_Y = 30, PIX_Y = 52, V_Y = 128;
+var RX = (XA + XB) / 2, R_Y = 282, R_R = 17;
+var OUT_X = 596, OUT_R = 18;
+var CEL_Y = 356;
+function xCol(T, t) { return XA + t * (XB - XA) / (T - 1); }
+function medidas(T) {
+  var paso = (XB - XA) / (T - 1), chica = T === T40;
+  return { paso: paso, pix: chica ? 12 : 30, marca: chica ? 10 : 16, vr: chica ? 4.5 : 12,
+           celW: chica ? paso - 2 : paso - 8, celH: chica ? 46 : 34 };
+}
+
+/* ── EL ANCLA ──────────────────────────────────────────────────────────────
+   Una columna por momento, con su marca, su píxel, su valor, su línea de
+   atención (de v_t a r) y su celda del renglón. La línea y la celda declaran el
+   índice del α que leen; el dibujo lee α en ese índice. */
+function construirAncla(T) {
+  var m = medidas(T), col = [];
+  for (var t = 0; t < T; t++) {
+    var x = xCol(T, t);
+    col.push({ t: t, x: x,
+               marca: { x: x - m.marca / 2, y: MARCA_Y, l: m.marca },
+               pixel: { x: x - m.pix / 2, y: PIX_Y, l: m.pix },
+               valor: { cx: x, cy: V_Y, r: m.vr },
+               linea: { t: t, ax: x, ay: V_Y + m.vr, bx: RX, by: R_Y - R_R },
+               celda: { t: t, x: x - m.celW / 2, y: CEL_Y, w: m.celW, h: m.celH } });
+  }
+  return { T: T, m: m, col: col };
+}
+function verificarAncla(a) {
+  var T = a.T, m = medidas(T), cerca = function (p, q) { return Math.abs(p - q) < 1e-9; };
+  if (a.col.length !== T) throw new Error('ancla de la tira de ' + T + ': hay ' + a.col.length + ' columnas');
+  a.col.forEach(function (c, t) {
+    var x = xCol(T, t);
+    if (c.t !== t || c.x !== x) throw new Error('ancla de la tira de ' + T + ': la columna ' + (t + 1) + ' no está en su lugar');
+    if (!cerca(c.marca.x + c.marca.l / 2, x) || !cerca(c.pixel.x + c.pixel.l / 2, x) || c.valor.cx !== x)
+      throw new Error('ancla de la tira de ' + T + ': la marca, el píxel y el valor del momento ' + (t + 1) + ' no comparten la vertical');
+    var L = c.linea;
+    if (L.t !== t || L.ax !== x || L.ay !== V_Y + m.vr || L.bx !== RX || L.by !== R_Y - R_R)
+      throw new Error('ancla de la tira de ' + T + ': la línea de atención del momento ' + (t + 1) + ' no une su valor con lo consultado');
+    if (c.celda.t !== t || !cerca(c.celda.x + c.celda.w / 2, x))
+      throw new Error('ancla de la tira de ' + T + ': la celda ' + (t + 1) + ' del renglón no lee el α de su momento');
+    if (t > 0 && !(a.col[t - 1].celda.x + a.col[t - 1].celda.w < c.celda.x))
+      throw new Error('ancla de la tira de ' + T + ': las celdas ' + t + ' y ' + (t + 1) + ' se tocan');
+  });
+  return a;
+}
+var ANCLA = {};
+
+/* ── Las verificaciones ────────────────────────────────────────────────────*/
+var VERIF = {};
+function rechaza(fn) { try { fn(); return false; } catch (e) { return true; } }
+function verificar() {
+  /* 1. El ancla, en las dos tiras, y su control con las celdas corridas */
+  ANCLA[T7] = verificarAncla(construirAncla(T7));
+  ANCLA[T40] = verificarAncla(construirAncla(T40));
+  var corrida = construirAncla(T7);
+  corrida.col.forEach(function (c, t) { c.celda.t = (t + 1) % T7; });
+  if (!rechaza(function () { verificarAncla(corrida); })) throw new Error('el control del ancla no falló: con las celdas corridas un lugar tendría que rechazar');
+  [[TIRA_INICIAL, MARCA_INICIAL, T7], [TIRAS40[TIRA_DIBUJADA].x, TIRAS40[TIRA_DIBUJADA].k, T40]].forEach(function (p) {
+    [-6, 0, 1.79, 3, 6].forEach(function (q) {
+      var K = consultar(q, p[0], p[1]), r = 0;
+      ANCLA[p[2]].col.forEach(function (c) { r += K.alfa[c.celda.t] * K.v[c.celda.t]; });
+      if (r !== K.r) throw new Error('ancla: lo consultado recalculado desde las celdas no es el r de la red (tira de ' + p[2] + ', q = ' + q + ')');
+    });
+  });
+
+  /* 2. Los datos, y su control con otra semilla */
+  function revisarDatos(M) {
+    var P = M.tiras[0], U = M.tiras[39], D = M.tiras[TIRA_DIBUJADA], negros = 0, mayorC = 0;
+    M.tiras.forEach(function (d) { d.x.forEach(function (p) { negros += p; }); mayorC = Math.max(mayorC, contrarios(d.x, d.k).C); });
+    return P.x.join('') === DATOS_ESPERADOS.primera && P.k + 1 === DATOS_ESPERADOS.marcaPrimera &&
+           U.x.join('') === DATOS_ESPERADOS.ultima && U.k + 1 === DATOS_ESPERADOS.marcaUltima &&
+           negros === DATOS_ESPERADOS.negros &&
+           D.x.join('') === DATOS_ESPERADOS.dibujada && D.k + 1 === DATOS_ESPERADOS.marcaDibujada &&
+           contrarios(D.x, D.k).C === DATOS_ESPERADOS.contrarios && mayorC === DATOS_ESPERADOS.contrarios && D.x[D.k] === 0;
+  }
+  if (!revisarDatos(MUESTRA)) throw new Error('los datos: la muestra de 40 no es la de la especificación (primera y última tira, 807 negros, la tira 28)');
+  if (MUESTRA.descartadas !== 0) throw new Error('los datos: se descartaron ' + MUESTRA.descartadas + ' tiras repetidas y la especificación dice que ninguna');
+  if (revisarDatos(muestra40(SEMILLA_CONTROL))) throw new Error('el control de los datos no falló: con la semilla ' + SEMILLA_CONTROL + ' la muestra no tendría que coincidir');
+
+  /* 3. Los pesos: suman 1 y tienen la forma cerrada; con q = 0, r es el promedio */
+  function revisarPesos(menos) {
+    var peor = 0;
+    [TIRAS7, TIRAS40].forEach(function (conj) {
+      conj.forEach(function (d) {
+        [-6, 0, 1.79, 3, 6].forEach(function (q) {
+          var K = consultar(q, d.x, d.k), T = d.x.length, eq = Math.exp(q), suma = 0, den = eq + T - menos;
+          for (var t = 0; t < T; t++) {
+            suma += K.alfa[t];
+            peor = Math.max(peor, Math.abs(K.alfa[t] - (t === d.k ? eq : 1) / den));
+          }
+          peor = Math.max(peor, Math.abs(suma - 1));
+          if (q === 0) {
+            var prom = 0; K.v.forEach(function (v) { prom += v; }); prom /= T;
+            peor = Math.max(peor, Math.abs(K.r - prom));
+          }
+        });
+      });
+    });
+    return peor;
+  }
+  var pP = revisarPesos(1), pC = revisarPesos(0);
+  if (!(pP <= 1e-12)) throw new Error('los pesos: no suman 1 o no valen e^q/(e^q + T − 1); se apartan ' + pP);
+  if (!(pC > 1e-12)) throw new Error('el control de los pesos no falló: con T en lugar de T − 1 la fórmula tendría que apartarse');
+  VERIF.pesos = pP; VERIF.pesosControl = pC;
+
+  /* 4. Lo que afirman los textos */
+  TABLA.forEach(function (f) {
+    var a = errores(f[0], TIRAS7), b = errores(f[0], TIRAS40);
+    if (a !== f[1] || b !== f[2]) throw new Error('la tabla: con q = ' + f[0] + ' hay ' + a + ' de 896 y ' + b + ' de 40, y la especificación dice ' + f[1] + ' y ' + f[2]);
+  });
+  var e179 = errores(1.79, TIRAS7);
+  if (!(1.79 < Math.log(6)) || e179 !== 14) throw new Error('el control de la tabla no falló: q = 1.79 queda abajo de ln 6 y tendría que dar los 14 errores, y da ' + e179);
+  var escritos = [[Math.log(6).toFixed(2), '1.79'], [Math.log(39).toFixed(2), '3.66'], [Math.log(15).toFixed(2), '2.71'], [Math.tanh(1).toFixed(3), '0.762']];
+  escritos.forEach(function (p) { if (p[0] !== p[1]) throw new Error('un texto dice ' + p[1] + ' y la página calcula ' + p[0]); });
+  /* La regla del pie, «acierta si e^q > C − F», contra la red. Los q son la
+     rejilla de 0.1 en todo el recorrido y, para cada umbral ln d (d = 1..39), las
+     dos posiciones del deslizador que lo rodean, donde la regla cambia de lado;
+     toda la rejilla de 0.01 tardaba 1.2 s al abrir. Se omiten los empates, e^q a
+     menos de 1e−9 de C − F. */
+  var QS_REGLA = [];
+  for (var w0 = Math.round(Q_MIN * 10); w0 <= Math.round(Q_MAX * 10); w0++) QS_REGLA.push(w0 / 10);
+  for (var d0 = 1; d0 <= T40 - 1; d0++) {
+    var ld = Math.log(d0);
+    QS_REGLA.push(Math.floor(ld / PASO) * PASO, Math.ceil(ld / PASO) * PASO);
+  }
+  function revisarRegla(sinF) {
+    var discrepa = 0, omitidos = 0;
+    for (var w = 0; w < QS_REGLA.length; w++) {
+      var q = QS_REGLA[w], eq = Math.exp(q);
+      [TIRAS7, TIRAS40].forEach(function (conj) {
+        conj.forEach(function (d) {
+          var cf = contrarios(d.x, d.k), umbral = sinF ? cf.C : cf.C - cf.F;
+          if (Math.abs(eq - umbral) < 1e-9) { omitidos++; return; }
+          if ((eq > umbral) !== (consultar(q, d.x, d.k).dice === d.x[d.k])) discrepa++;
+        });
+      });
+    }
+    return { discrepa: discrepa, omitidos: omitidos };
+  }
+  var rP = revisarRegla(false), rC = revisarRegla(true);
+  if (rP.discrepa !== 0) throw new Error('el pie: la regla «acierta si e^q > C − F» discrepa de la red en ' + rP.discrepa + ' casos');
+  if (rC.discrepa === 0) throw new Error('el control del pie no falló: la regla sin F tendría que discrepar');
+  VERIF.regla = { omitidos: rP.omitidos, control: rC.discrepa };
+
+  /* 5. La celda de la 12, y su control */
+  var cg = [erroresCelda(BF_GUARDA, TIRAS7), erroresCelda(BF_GUARDA, TIRAS40)];
+  var co = [erroresCelda(BF_OLVIDA, TIRAS7), erroresCelda(BF_OLVIDA, TIRAS40)];
+  var cc = erroresCelda(BF_CONTROL, TIRAS7);
+  if (cg.join() !== CELDA_ESPERADA.guarda.join() || co.join() !== CELDA_ESPERADA.olvida.join())
+    throw new Error('la celda de la 12: con b_f = 6 da ' + cg.join(' y ') + ', con b_f = 1 da ' + co.join(' y ') + '; la especificación dice 0 y 0, 0 y 10');
+  if (cc !== CELDA_ESPERADA.control) throw new Error('el control de la celda no falló como dice: con b_f = −2 da ' + cc + ' de 896 y tendría que dar 256');
+  VERIF.celda = { guarda: cg, olvida: co, control: cc };
+
+  /* 6. La señal de error: ∂r/∂v_t = α_t contra diferencias centradas */
+  function revisarSenal(vecino) {
+    var H = 1e-5, TOL = 1e-8, peor = 0, rechazos = 0, n = 0;
+    [[TIRA_INICIAL, MARCA_INICIAL], [TIRAS40[TIRA_DIBUJADA].x, TIRAS40[TIRA_DIBUJADA].k]].forEach(function (p) {
+      [0, 3].forEach(function (q) {
+        var K = consultar(q, p[0], p[1]), T = p[0].length;
+        for (var t = 0; t < T; t++) {
+          var num = (consultar(q, p[0], p[1], { t: t, d: H }).r - consultar(q, p[0], p[1], { t: t, d: -H }).r) / (2 * H);
+          var an = K.alfa[vecino ? (t + 1) % T : t], err = Math.abs(num - an) / Math.abs(an);
+          n++; peor = Math.max(peor, err);
+          if (!(err <= TOL)) rechazos++;
+        }
+      });
+    });
+    return { peor: peor, rechazos: rechazos, n: n };
+  }
+  var sP = revisarSenal(false), sC = revisarSenal(true);
+  if (sP.rechazos !== 0) throw new Error('la señal de error: ∂r/∂v_t no es α_t en ' + sP.rechazos + ' de ' + sP.n + ' comparaciones (peor ' + sP.peor + ')');
+  if (sC.rechazos === 0) throw new Error('el control de la señal no falló: con el α del momento vecino tendría que rechazar');
+  VERIF.senal = { peor: sP.peor, n: sP.n, controlRechazos: sC.rechazos };
+}
+
+/* ── El estado ─────────────────────────────────────────────────────────────*/
+var est = { q: Q_INICIAL, largo: T7, x: TIRA_INICIAL.slice(), k: MARCA_INICIAL, sel: null, sobre: null };
+function tira() {
+  if (est.largo === T7) return { x: est.x, k: est.k };
+  var d = TIRAS40[TIRA_DIBUJADA];
+  return { x: d.x, k: d.k };
+}
+function calcular() { var p = tira(); return { p: p, K: consultar(est.q, p.x, p.k) }; }
+
+/* ── Formato ───────────────────────────────────────────────────────────────*/
+var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+function fmt(v, d) { var t = Math.abs(v).toFixed(d); return (v < 0 && Number(t) !== 0 ? '−' : '') + t; }
+function fmtS(v, d) { var t = Math.abs(v).toFixed(d); return (Number(t) === 0 ? '' : v < 0 ? '−' : '+') + t; }
+/* los pesos: tres decimales, y cuatro cerca de 0 o de 1; abajo de 0.0005, con potencia de diez */
+function fmtA(a) {
+  if (a > 0 && a < 5e-4) {
+    var e = Math.floor(Math.log10(a)), m = a / Math.pow(10, e);
+    if (m >= 9.95) { m /= 10; e++; }
+    return m.toFixed(1) + '·10' + String(e).split('').map(function (c) { return SUP[c]; }).join('');
+  }
+  return (a > 0.99 || a < 0.01) ? a.toFixed(4) : a.toFixed(3);
+}
+
+/* ── Dibujo ────────────────────────────────────────────────────────────────*/
+var COLOR_CLASE = ['#4b8bbe', '#e8825a'], BORDE_CLASE = ['#2f6590', '#b35a36'];
+var PIZARRA = '71,85,105', VIOLETA = 'rgba(140,90,200,0.55)', SOBRE = 'rgba(90,105,120,0.55)';
+function lienzo(ancho, alto) {
+  var c = document.createElement('canvas'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = Math.round(ancho * dpr); c.height = Math.round(alto * dpr);
+  c.style.width = ancho + 'px'; c.style.height = alto + 'px';
+  var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+  return { el: c, ctx: ctx, w: ancho, h: alto };
+}
+function fuerza(v, tope) { return Math.sqrt(Math.min(Math.abs(v) / tope, 1)); }
+function colorPeso(v, op) { return (v >= 0 ? 'rgba(60,100,210,' : 'rgba(210,60,60,') + op.toFixed(3) + ')'; }
+function texto(ctx, s, x, y, o) {
+  o = o || {};
+  ctx.fillStyle = o.color || '#5c666f'; ctx.font = o.font || '12px system-ui, sans-serif';
+  ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'alphabetic';
+  ctx.fillText(s, x, y);
+}
+
+function dibujar(vista, C) {
+  var ctx = vista.ctx, K = C.K, p = C.p, A = ANCLA[est.largo], m = A.m, chica = est.largo === T40;
+  ctx.clearRect(0, 0, vista.w, vista.h); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, vista.w, vista.h);
+  texto(ctx, 'La tira de ' + est.largo + ', desenrollada · sin lazo: ningún momento recibe nada del anterior', 6, 14,
+        { color: '#3a434b', font: '600 13px system-ui, sans-serif' });
+  texto(ctx, 'marca', 6, MARCA_Y + m.marca - 3, { font: '11.5px system-ui, sans-serif' });
+  texto(ctx, 'píxel', 6, PIX_Y + m.pix / 2 + 4, { font: '11.5px system-ui, sans-serif' });
+  texto(ctx, 'valor v', 6, V_Y + 4, { font: '11.5px system-ui, sans-serif' });
+
+  /* El halo del momento seleccionado va debajo de todo. */
+  ctx.lineCap = 'round';
+  if (est.sel !== null) {
+    var cs = A.col[est.sel], L = cs.linea, fs = fuerza(K.alfa[L.t], TOPE_ALFA);
+    ctx.strokeStyle = VIOLETA; ctx.lineWidth = 1 + 9 * fs + 12;
+    ctx.beginPath(); ctx.moveTo(L.ax, L.ay); ctx.lineTo(L.bx, L.by); ctx.stroke();
+    ctx.fillStyle = VIOLETA;
+    ctx.fillRect(cs.marca.x - 4, cs.marca.y - 4, cs.marca.l + 8, cs.marca.l + 8);
+    ctx.fillRect(cs.pixel.x - 4, cs.pixel.y - 4, cs.pixel.l + 8, cs.pixel.l + 8);
+    ctx.beginPath(); ctx.arc(cs.valor.cx, cs.valor.cy, cs.valor.r + 6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  /* La marca, el píxel y lo que une el píxel con su valor (gris: no se mueve). */
+  A.col.forEach(function (c) {
+    ctx.fillStyle = c.t === p.k ? '#23282e' : '#ffffff';
+    ctx.fillRect(c.marca.x, c.marca.y, c.marca.l, c.marca.l);
+    ctx.strokeStyle = '#9aa4ac'; ctx.lineWidth = 1; ctx.strokeRect(c.marca.x + 0.5, c.marca.y + 0.5, c.marca.l - 1, c.marca.l - 1);
+    ctx.fillStyle = p.x[c.t] ? '#000000' : '#ffffff';
+    ctx.fillRect(c.pixel.x, c.pixel.y, c.pixel.l, c.pixel.l);
+    ctx.strokeStyle = '#9aa4ac'; ctx.strokeRect(c.pixel.x + 0.5, c.pixel.y + 0.5, c.pixel.l - 1, c.pixel.l - 1);
+    ctx.strokeStyle = 'rgba(110,120,130,0.6)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(c.x, PIX_Y + c.pixel.l + 2); ctx.lineTo(c.x, V_Y - c.valor.r - 2); ctx.stroke();
+  });
+
+  /* Las líneas de atención: grosor α_t contra el tope 1, con raíz, en gris pizarra. */
+  A.col.forEach(function (c) {
+    var L = c.linea, f = fuerza(K.alfa[L.t], TOPE_ALFA);
+    ctx.strokeStyle = 'rgba(' + PIZARRA + ',' + (0.25 + 0.7 * f).toFixed(3) + ')'; ctx.lineWidth = 1 + 9 * f;
+    ctx.beginPath(); ctx.moveTo(L.ax, L.ay); ctx.lineTo(L.bx, L.by); ctx.stroke();
+  });
+
+  /* Los valores: lleno si v > 0, hueco si v < 0. */
+  A.col.forEach(function (c) {
+    var v = K.v[c.t];
+    ctx.beginPath(); ctx.arc(c.valor.cx, c.valor.cy, c.valor.r, 0, Math.PI * 2);
+    ctx.fillStyle = v >= 0 ? 'rgb(80,130,200)' : '#ffffff'; ctx.fill();
+    ctx.strokeStyle = 'rgb(48,78,120)'; ctx.lineWidth = chica ? 1.2 : 1.6; ctx.stroke();
+    if (!chica) texto(ctx, fmtS(v, 3), c.x + c.valor.r + 4, V_Y - 6, { color: '#3a434b', font: '11px system-ui, sans-serif' });
+  });
+
+  /* Lo consultado, la línea del peso 4 y la salida. */
+  ctx.beginPath(); ctx.arc(RX, R_Y, R_R, 0, Math.PI * 2);
+  ctx.fillStyle = '#eef1f4'; ctx.fill(); ctx.strokeStyle = '#6d777f'; ctx.lineWidth = 1.8; ctx.stroke();
+  texto(ctx, 'r', RX, R_Y + 1, { color: '#23282e', font: 'italic 600 14px system-ui, sans-serif', align: 'center', base: 'middle' });
+  texto(ctx, 'lo consultado', RX - R_R - 8, R_Y - 3, { align: 'right', color: '#3a434b' });
+  texto(ctx, 'r = Σ α·v = ' + fmt(K.r, 3), RX - R_R - 8, R_Y + 13, { align: 'right', color: '#23282e', font: '600 12px system-ui, sans-serif' });
+  ctx.strokeStyle = colorPeso(V_SAL, 0.28 + fuerza(V_SAL, ESCALA_GROSOR) * 0.7); ctx.lineWidth = 1 + fuerza(V_SAL, ESCALA_GROSOR) * 9;
+  ctx.beginPath(); ctx.moveTo(RX + R_R + 2, R_Y); ctx.lineTo(OUT_X - OUT_R - 2, R_Y); ctx.stroke();
+  var mx = (RX + R_R + OUT_X - OUT_R) / 2;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(mx - 8, R_Y - 8, 16, 16);
+  texto(ctx, '4', mx, R_Y + 1, { color: '#2f4f9a', font: '600 12px system-ui, sans-serif', align: 'center', base: 'middle' });
+  ctx.beginPath(); ctx.arc(OUT_X, R_Y, OUT_R, 0, Math.PI * 2);
+  ctx.fillStyle = COLOR_CLASE[K.dice]; ctx.fill(); ctx.strokeStyle = BORDE_CLASE[K.dice]; ctx.lineWidth = 2; ctx.stroke();
+  texto(ctx, K.dice ? 'Sí' : 'No', OUT_X, R_Y + 1, { color: '#ffffff', font: '700 12px system-ui, sans-serif', align: 'center', base: 'middle' });
+  texto(ctx, '¿El píxel marcado', OUT_X + 28, R_Y - 26, { color: '#3a434b' });
+  texto(ctx, 'es negro?', OUT_X + 28, R_Y - 11, { color: '#3a434b' });
+  texto(ctx, K.dice ? 'Sí' : 'No', OUT_X + 28, R_Y + 14, { color: BORDE_CLASE[K.dice], font: '700 19px system-ui, sans-serif' });
+  texto(ctx, 'ŷ = σ(4r) = ' + K.yhat.toFixed(2), OUT_X + 28, R_Y + 32);
+
+  /* La matriz de atención, aquí un renglón. */
+  ctx.strokeStyle = '#e1e6eb'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(4, CEL_Y - 30.5); ctx.lineTo(vista.w - 4, CEL_Y - 30.5); ctx.stroke();
+  texto(ctx, 'La matriz de atención, una fila por consulta: aquí hay una sola consulta, q, y es un renglón',
+        6, CEL_Y - 11, { color: '#3a434b', font: '600 12.5px system-ui, sans-serif' });
+  texto(ctx, 'peso α', 6, CEL_Y + m.celH / 2 + 4, { font: '11.5px system-ui, sans-serif' });
+  var suma = 0;
+  A.col.forEach(function (c) {
+    var Q = c.celda, a = K.alfa[Q.t], f = fuerza(a, TOPE_ALFA);
+    suma += a;
+    ctx.fillStyle = 'rgba(' + PIZARRA + ',' + (0.06 + 0.84 * f).toFixed(3) + ')';
+    ctx.fillRect(Q.x, Q.y, Q.w, Q.h);
+    var marcada = Q.t === est.sel, bajo = Q.t === est.sobre && !marcada;
+    ctx.strokeStyle = marcada ? 'rgb(140,90,200)' : bajo ? SOBRE : '#c9d0d6'; ctx.lineWidth = marcada ? 3 : bajo ? 2.5 : 1;
+    ctx.strokeRect(Q.x + 0.5, Q.y + 0.5, Q.w - 1, Q.h - 1);
+    var claro = f > 0.5 ? '#ffffff' : '#23282e';
+    if (chica) {
+      ctx.save(); ctx.translate(c.x, Q.y + Q.h / 2); ctx.rotate(-Math.PI / 2);
+      texto(ctx, fmtA(a), 0, 0.5, { color: claro, font: '9.5px system-ui, sans-serif', align: 'center', base: 'middle' });
+      ctx.restore();
+    } else texto(ctx, fmtA(a), c.x, Q.y + Q.h / 2 + 1, { color: claro, font: '600 12.5px system-ui, sans-serif', align: 'center', base: 'middle' });
+    if (!chica || c.t === 0 || (c.t + 1) % 5 === 0)
+      texto(ctx, String(c.t + 1), c.x, Q.y + Q.h + 14, { align: 'center', font: '11px system-ui, sans-serif' });
+  });
+  texto(ctx, 'momento', 6, CEL_Y + m.celH + 14, { font: '11.5px system-ui, sans-serif' });
+  texto(ctx, 'la fila suma ' + suma.toFixed(3), XB + m.celW / 2, CEL_Y + m.celH + 32, { align: 'right', color: '#3a434b' });
+}
+
+/* ── El panel y el pie ─────────────────────────────────────────────────────*/
+function textoPanel(C) {
+  var K = C.K, p = C.p, T = K.T, k = p.k, h = '', otros = 0;
+  for (var t = 0; t < T; t++) if (t !== k) otros += K.alfa[t] * K.v[t];
+  var aporte = K.alfa[k] * K.v[k], acierta = K.dice === K.y, am = K.alfa[k];
+  h += '<div class="bloque"><div class="tit">Lo consultado, r = Σ α<sub>t</sub>·v<sub>t</sub></div>';
+  h += '<div>el marcado pesa e<sup>q</sup> / (e<sup>q</sup> + ' + (T - 1) + ') = ' + fmtA(am) + ': ' +
+       (am > 0.5 ? 'más' : 'menos') + ' de la mitad</div>';
+  h += '<div>y aporta ' + fmtA(am) + ' × (' + fmtS(K.v[k], 3) + ') = ' + fmtS(aporte, 3) + '; los otros ' + (T - 1) + ', juntos, ' + fmtS(otros, 3) + '</div>';
+  h += '<div>r = ' + fmt(K.r, 3) + ', ŷ = σ(4r) = ' + K.yhat.toFixed(2) + ': <span class="' + (K.dice ? 'si' : 'no') + '">' +
+       (K.dice ? 'Sí' : 'No') + '</span>, ' + (acierta ? 'acierta' : 'se equivoca') + '</div></div>';
+  h += '<div class="bloque"><div class="tit">Mal clasificadas, con q = ' + fmt(est.q, 2) + '</div>';
+  h += '<div class="cuenta"><b>' + errores(est.q, TIRAS7) + '</b><span>de las 896 tiras de 7</span></div>';
+  h += '<div class="cuenta"><b>' + errores(est.q, TIRAS40) + '</b><span>de las 40 tiras de 40</span></div></div>';
+  h += '<div class="bloque"><div class="tit">Guardando: la celda de la 12</div>';
+  h += '<div>con b<sub>f</sub> = 6: ' + VERIF.celda.guarda[0] + ' de 896 y ' + VERIF.celda.guarda[1] + ' de 40; con b<sub>f</sub> = 1, que olvida: ' +
+       VERIF.celda.olvida[0] + ' y ' + VERIF.celda.olvida[1] + '.</div>';
+  h += '<div class="tenue">La celda falla por distancia; la consulta, por dilución.</div></div>';
+  h += '<div class="bloque"><div class="tit">La señal de error</div>';
+  h += '<div>∂r/∂v<sub>t</sub> = α<sub>t</sub>: un solo factor por momento, del 1 al ' + T + '. En la 13, un f por cada momento.</div></div>';
+  h += '<div class="bloque"><div class="tit">El momento seleccionado</div>';
+  if (est.sel === null) h += '<div class="tenue">Un clic en una celda del renglón da sus números; no mueve nada.</div>';
+  else {
+    var s = est.sel;
+    h += '<div><span class="sel">momento ' + (s + 1) + (s === k ? ', el marcado' : '') + '</span>: s = q·m = ' + fmt(K.s[s], 2) +
+         ', α = ' + fmtA(K.alfa[s]) + ' = ∂r/∂v</div>';
+    h += '<div>aporta α·v = ' + fmtA(K.alfa[s]) + ' × (' + fmtS(K.v[s], 3) + ') = ' + fmtS(K.alfa[s] * K.v[s], 4) + '</div>';
+  }
+  h += '</div>';
+  return h;
+}
+/* El pie nombra lo que se ve. La regla «acierta si e^q > C − F» se verifica al montar. */
+function textoPie(C) {
+  var K = C.K, p = C.p, T = K.T, am = K.alfa[p.k], ao = K.alfa[p.k === 0 ? 1 : 0], cf = contrarios(p.x, p.k), s;
+  s = 'Con q = ' + fmt(est.q, 2) + ', el marcado pesa ' + fmtA(am) + ' y cada uno de los otros ' + (T - 1) + ', ' + fmtA(ao) + '. ';
+  if (est.q === 0) s += 'Todos pesan lo mismo: la red promedia los valores. ';
+  else if (est.q < 0) s += 'Con q negativo el marcado pesa menos que cualquier otro momento. ';
+  if (am > 0.5) s += 'Pesa más que todos los demás juntos: la salida sigue al píxel marcado en cualquier tira de ' + T + '. ';
+  else s += 'Pesa menos que los demás juntos' + (T === T40 ? ': es la dilución, ' + (T - 1) + ' momentos compiten por el peso' : '') + '. ';
+  s += 'En esta tira hay ' + cf.C + ' píxeles contrarios al marcado y ' + cf.F + ' que coinciden';
+  var d = cf.C - cf.F;
+  if (d >= 1) s += ': acierta si e<sup>q</sup> pasa de ' + d + ', es decir, con q > ln ' + d + ' = ' + Math.log(d).toFixed(2) + '. ';
+  else s += ': acierta con cualquier q. ';
+  s += 'Con este q la salida ' + (K.dice === K.y ? 'acierta.' : 'se equivoca.');
+  return s;
+}
+
+/* ── Montaje ───────────────────────────────────────────────────────────────*/
+var vista = null, nodos = {};
+function redibujar() {
+  var C = calcular();
+  dibujar(vista, C);
+  nodos.panel.innerHTML = textoPanel(C);
+  nodos.pie.innerHTML = textoPie(C);
+  nodos.valQ.textContent = fmt(est.q, 2);
+  nodos.slQ.value = est.q;
+  nodos.largos.forEach(function (lab, j) { var on = j === (est.largo === T7 ? 0 : 1); lab.className = on ? 'puesto' : ''; lab.firstChild.checked = on; });
+  nodos.nota.textContent = est.largo === T7
+    ? 'La tira cargada: un clic en un píxel lo cambia, en la fila de la marca la mueve.'
+    : 'La 28 de la muestra, la más difícil: 27 contrarios; acierta con q > ln 15 = 2.71. No se edita.';
+}
+function aPista(v, ancho) { return 8 + (v - Q_MIN) / (Q_MAX - Q_MIN) * (ancho - 16); }
+function mandoQ() {
+  var W = 280, caja = document.createElement('span'), l6 = Math.log(6), l39 = Math.log(39);
+  caja.className = 'mando';
+  caja.innerHTML =
+    '<span class="cab"><span>la consulta (q)</span><span class="val" id="q-val"></span></span>' +
+    '<span class="pista" style="width:' + W + 'px">' +
+      '<span class="hito hito-cero" style="left:' + (aPista(0, W) - 1) + 'px"></span>' +
+      '<span class="hito hito-ln" style="left:' + (aPista(l6, W) - 1.5) + 'px"></span>' +
+      '<span class="hito hito-ln" style="left:' + (aPista(l39, W) - 1.5) + 'px"></span>' +
+      '<input type="range" id="q" min="' + Q_MIN + '" max="' + Q_MAX + '" step="' + PASO + '" value="' + est.q + '" style="width:' + W + 'px">' +
+    '</span>' +
+    '<span class="pista-pie" style="width:' + W + 'px">' +
+      '<span style="left:' + aPista(Q_MIN, W) + 'px">−6</span><span style="left:' + aPista(0, W) + 'px">0</span>' +
+      '<span class="ln" style="left:' + aPista(l6, W) + 'px">1.79</span><span class="ln" style="left:' + aPista(l39, W) + 'px">3.66</span>' +
+      '<span style="left:' + aPista(Q_MAX, W) + 'px">+6</span></span>' +
+    '<span class="pista-nota">1.79 = ln 6: basta para toda tira de 7<br>3.66 = ln 39: basta para toda tira de 40</span>';
+  return caja;
+}
+function montar() {
+  var raiz = document.getElementById('raiz');
+  var barra = document.createElement('div'); barra.className = 'ctrl';
+  barra.appendChild(mandoQ());
+  var f2 = document.createElement('div'); f2.className = 'fila'; barra.appendChild(f2);
+  var tg = document.createElement('span'); tg.textContent = 'Tira:'; f2.appendChild(tg);
+  nodos.largos = [[T7, 'de 7'], [T40, 'de 40']].map(function (d) {
+    var lab = document.createElement('label'), r = document.createElement('input');
+    r.type = 'radio'; r.name = 'largo';
+    r.addEventListener('change', function () { est.largo = d[0]; est.sel = null; est.sobre = null; redibujar(); });
+    lab.appendChild(r); lab.appendChild(document.createTextNode(d[1])); f2.appendChild(lab);
+    return lab;
+  });
+  var bRe = document.createElement('button'); bRe.type = 'button'; bRe.textContent = 'Reiniciar';
+  f2.appendChild(bRe);
+  nodos.nota = document.createElement('div'); nodos.nota.className = 'pista-nota'; nodos.nota.style.color = '#5c666f';
+  barra.appendChild(nodos.nota);
+
+  var tablero = document.createElement('div'); tablero.className = 'tablero';
+  var cajaD = document.createElement('div'); cajaD.className = 'caja'; cajaD.style.width = (DIAG_W + 34) + 'px';
+  vista = lienzo(DIAG_W, DIAG_H); cajaD.appendChild(vista.el);
+  var ley = document.createElement('div'); ley.className = 'leyenda';
+  ley.innerHTML =
+    '<span class="it"><span class="marca" style="background:rgb(71,85,105)"></span>peso de atención α: se calcula, no es un parámetro; grosor contra el tope 1</span>' +
+    '<span class="it"><span class="marca" style="background:rgb(60,100,210)"></span>el peso 4 de la salida, contra el tope 6</span>' +
+    '<span class="it"><span class="llave" style="background:rgb(80,130,200);border:1px solid rgb(48,78,120)"></span>valor +0.762 (negro)</span>' +
+    '<span class="it"><span class="llave" style="background:#fff;border:1px solid rgb(48,78,120)"></span>valor −0.762 (blanco)</span>' +
+    '<span class="it"><span class="llave" style="background:rgba(140,90,200,0.55)"></span>el momento seleccionado</span>';
+  cajaD.appendChild(ley);
+  nodos.pie = document.createElement('div'); nodos.pie.className = 'pie'; cajaD.appendChild(nodos.pie);
+  tablero.appendChild(cajaD);
+  var cajaP = document.createElement('div'); cajaP.className = 'caja'; cajaP.style.width = '330px';
+  cajaP.appendChild(barra);
+  nodos.panel = document.createElement('div'); nodos.panel.className = 'panel'; cajaP.appendChild(nodos.panel);
+  tablero.appendChild(cajaP);
+  raiz.appendChild(tablero);
+
+  nodos.slQ = document.getElementById('q'); nodos.valQ = document.getElementById('q-val');
+  nodos.slQ.addEventListener('input', function () { est.q = parseFloat(nodos.slQ.value); redibujar(); });
+  bRe.addEventListener('click', function () {
+    est.q = Q_INICIAL; est.x = TIRA_INICIAL.slice(); est.k = MARCA_INICIAL; est.largo = T7; est.sel = null; est.sobre = null;
+    redibujar();
+  });
+  function aLienzo(ev) {
+    var r = vista.el.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * (vista.w / r.width), y: (ev.clientY - r.top) * (vista.h / r.height) };
+  }
+  function celdaEn(P) {
+    var A = ANCLA[est.largo];
+    for (var t = 0; t < A.T; t++) {
+      var Q = A.col[t].celda;
+      if (P.x >= Q.x && P.x < Q.x + Q.w && P.y >= Q.y && P.y < Q.y + Q.h) return Q.t;
+    }
+    return null;
+  }
+  vista.el.addEventListener('click', function (ev) {
+    var P = aLienzo(ev), A = ANCLA[est.largo], c0 = celdaEn(P);
+    if (c0 !== null) { est.sel = est.sel === c0 ? null : c0; redibujar(); return; }
+    if (est.largo === T7) {
+      for (var t = 0; t < T7; t++) {
+        var c = A.col[t];
+        if (P.x >= c.pixel.x && P.x < c.pixel.x + c.pixel.l && P.y >= c.pixel.y && P.y < c.pixel.y + c.pixel.l) { est.x[t] = 1 - est.x[t]; redibujar(); return; }
+        if (P.x >= c.marca.x - 4 && P.x < c.marca.x + c.marca.l + 4 && P.y >= c.marca.y - 3 && P.y < c.marca.y + c.marca.l + 3) { est.k = t; redibujar(); return; }
+      }
+    }
+    if (est.sel !== null) { est.sel = null; redibujar(); }
+  });
+  vista.el.addEventListener('mousemove', function (ev) {
+    var s = celdaEn(aLienzo(ev));
+    vista.el.style.cursor = s !== null ? 'pointer' : 'default';
+    if (s !== est.sobre) { est.sobre = s; dibujar(vista, calcular()); }
+  });
+  vista.el.addEventListener('mouseleave', function () { if (est.sobre !== null) { est.sobre = null; dibujar(vista, calcular()); } });
+  redibujar();
+}
+
+function fallar(err) {
+  var caja = document.createElement('div'); caja.id = 'fallo';
+  caja.textContent = 'La página no arrancó y no se dibujó ningún lienzo.\n\n' + err.message;
+  document.getElementById('raiz').appendChild(caja);
+}
+
+/* Las verificaciones corren ANTES de crear ningún lienzo. */
+try {
+  verificar();
+  montar();
+} catch (err) {
+  fallar(err);
+  throw err;
+}
+
+/* Lo que la página expone para poder verificarse desde fuera. */
+window.EXPL = {
+  VERIF: VERIF, ANCLA: ANCLA, TIRAS7: TIRAS7, TIRAS40: TIRAS40, TABLA: TABLA,
+  consultar: consultar, errores: errores, erroresCelda: erroresCelda, contrarios: contrarios,
+  estado: function () { return JSON.parse(JSON.stringify(est)); },
+  fijar: function (o) { for (var k in o) est[k] = o[k]; redibujar(); },
+  contadores: function () { return [document.querySelectorAll('.cuenta b')[0].textContent, document.querySelectorAll('.cuenta b')[1].textContent]; },
+  calcular: calcular, redibujar: redibujar
+};
+
+})();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 
 Herramientas interactivas en el navegador para las primeras clases de redes neuronales: clasificación binaria con redes densas, convolucionales y recurrentes, y el camino de la señal de gradiente en el tiempo.
 
-Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `binary64`, sin dependencias ni compilación). Diez de los trece no entrenan. En la 1, la 2, la 3, la 8 y la 10 los parámetros se mueven a mano con un deslizador, para ver el efecto directo en la frontera de decisión ($z = 0$, donde $z$ es el logit de la salida) y en la tasa de error. La 5 trae una red ya entrenada y el alumno cambia la entrada. La 7 avanza un momento a la vez con pesos fijos. La 11 elige una matriz de regreso y un empuje. La 12 construye la celda LSTM en cuatro etapas, con un deslizador para el sesgo de olvido o el de salida, y la 13 mueve con deslizadores dos parámetros de esa celda. Entrenan la 4, la 6 y la 9: descenso por gradiente estocástico de a un ejemplo, con un solo hiperparámetro expuesto, la tasa de aprendizaje $\eta$.
+Cada módulo es un archivo HTML autocontenido (Canvas 2D, JavaScript nativo `binary64`, sin dependencias ni compilación). Once de los catorce no entrenan. En la 1, la 2, la 3, la 8 y la 10 los parámetros se mueven a mano con un deslizador, para ver el efecto directo en la frontera de decisión ($z = 0$, donde $z$ es el logit de la salida) y en la tasa de error. La 5 trae una red ya entrenada y el alumno cambia la entrada. La 7 avanza un momento a la vez con pesos fijos. La 11 elige una matriz de regreso y un empuje. La 12 construye la celda LSTM en cuatro etapas, con un deslizador para el sesgo de olvido o el de salida, la 13 mueve con deslizadores dos parámetros de esa celda, y la 14 mueve uno solo, la consulta de la atención. Entrenan la 4, la 6 y la 9: descenso por gradiente estocástico de a un ejemplo, con un solo hiperparámetro expuesto, la tasa de aprendizaje $\eta$.
 
 **Origen de las cifras.** Cada cifra sale de una constante del código, de una verificación que la página hace al montar o de un reporte nombrado, y dice quién la midió: «verificada por la página al montar», «medida por CC con el arnés» (CC es Claude Code), «medida por Claude en el chat», o que la cabecera de la página no registra quién la midió. Las que recalculó CC para este documento dicen cómo.
 
@@ -339,6 +339,37 @@ La teoría de esta página —de un número a una matriz, el radio espectral $\r
   * Medidas por OpenAI en Chromium y reproducidas por Claude en Chrome sin ventana con las funciones de la página (tira 1010010, $b_f = 6$). Con $u_g = 0$ y la marca en 1, la señal del momento 1 entre la del último vale, en la recurrente, $2.77 \times 10^{-6}$ (tira de 7) y $3.53 \times 10^{-56}$ (tira de 40); en la celda, 0.9853 y 0.9080. En la tira de 40 con la marca en el momento 4, el camino directo vale 0.9080 con cualquier $u_g$, y el total vale −0.1898, 0.9080, 1.6857 y 2.2334 con $u_g = -6$, 0, 3 y 6.
   * Las verificaciones al montar, medidas por Claude: $G$ contra diferencias centradas, peor $7.9 \times 10^{-8}$; la recurrente, $6.4 \times 10^{-10}$ en 2240 derivadas; el jacobiano, $4.9 \times 10^{-8}$; el factor de regreso, $3.7 \times 10^{-16}$. CC leyó las mismas cuatro en el `VERIF` de la página con el arnés en Chrome sin ventana, y además los controles: 0.0023 el de la celda, 0.097 el del factor y 256 errores el de $b_f = -2$.
 
+### 14. `14-Consultar.html` — Consultar en lugar de guardar
+
+* **Arquitectura:** la tarea «el marcado» de la 12 y la 13, sin memoria. No hay lazo: ningún momento recibe nada del anterior. Al final, la red mira todos los momentos y toma una mezcla pesada de sus valores. Para cada momento $t$, con la marca $m_t$:
+  $$v_t = \tanh(2x_t - 1), \quad s_t = q\,m_t, \quad \alpha_t = \frac{e^{s_t}}{\sum_j e^{s_j}}, \quad r = \sum_t \alpha_t v_t, \quad \hat{y} = \sigma(4r).$$
+  El valor es el candidato de la 12 sin lazo ($\pm 0.762$); la clave de cada momento es su marca y la consulta es $q$. La clase se decide con $z = 4r \ge 0$. No entrena.
+
+* **Parámetros:** sólo $q$, con deslizador en $[-6, 6]$, paso 0.01, marcas en 0, $\ln 6$ y $\ln 39$; abre en 0 (D52, D53).
+
+* **Ecuaciones:** el marcado pesa $\alpha_m = e^q / (e^q + T - 1)$ y cada uno de los demás $1/(e^q + T - 1)$, dondequiera que esté la marca. Con $C$ píxeles no marcados contrarios al marcado y $F = T - 1 - C$ que coinciden, acierta si $e^q > C - F$; el peor caso, $C = T - 1$, da la garantía $q > \ln(T - 1)$, es decir $\alpha_m > 1/2$: $q > \ln 6 = 1.79$ con $T = 7$ y $q > \ln 39 = 3.66$ con $T = 40$. La señal de error llega con un solo factor: $\partial r / \partial v_t = \alpha_t$. La celda falla por distancia; la consulta, por dilución.
+
+* **Datos:** las 896 tiras de 7 y las 40 tiras de 40 de la 12 (semilla 20261013). La tira cargada abre en 1010010 con la marca en 1 y se edita con clics. La tira de 40 que se dibuja es la 28 de la muestra, la de más contrarios (27, píxel marcado blanco, marca en 33), que acierta con $q > \ln 15 = 2.71$ (D55); no se edita.
+
+* **Dibujo:** el desenrollado, una columna por momento con marca, píxel y valor; de cada valor, una línea de atención a lo consultado $r$, gris pizarra, de grosor $\alpha_t$ contra el tope 1, con raíz; de $r$ a la salida, la línea del peso 4. Debajo, la matriz de atención, que con una sola consulta es un renglón. Un clic en una celda ilumina su momento en violeta y el panel da $s_t$, $\alpha_t$ y $\alpha_t v_t$; no mueve nada. La celda de la 12 no se dibuja: sus errores van en el panel (D54).
+
+* **Al montar:**
+  1. El ancla en las dos tiras: cada columna con su marca, su píxel, su valor, su línea hacia $r$ y su celda, que leen el $\alpha$ de su índice; control con las celdas corridas un lugar. Lo consultado, recalculado desde las celdas, es $r$ bit a bit.
+  2. La muestra: la primera y la última tira, sus marcas, 807 píxeles negros y la tira 28; control con la semilla 20261014.
+  3. Los pesos suman 1 y tienen la forma cerrada, salvo $10^{-12}$, en las 936 tiras con $q \in \{-6, 0, 1.79, 3, 6\}$; con $q = 0$, $r$ es el promedio. Control: con $T$ en lugar de $T - 1$.
+  4. La tabla de abajo, con el control de los 14 errores en $q = 1.79 < \ln 6$; los números escritos; y la regla del pie contra la red, con el control de la regla sin $F$.
+  5. La celda de la 12, sólo hacia adelante: 0 y 0 con $b_f = 6$, 0 y 10 con $b_f = 1$; control: 256 de 896 con $b_f = -2$.
+  6. $\partial r/\partial v_t$ contra diferencias centradas ($H = 10^{-5}$, tolerancia relativa $10^{-8}$) en la tira cargada y la 28, con $q \in \{0, 3\}$; control con el $\alpha$ del momento vecino.
+
+* **Cifras medidas:**
+  * Por Claude en el chat (Node.js) y reproducidas por CC en Node.js y, en los contadores de la página, en Chrome sin ventana. Errores en las 896 tiras de 7 / en las 40 de 40:
+    ```
+    q       0       1      1.5     1.79    1.80    2      2.5    2.70   2.71   3.67
+            308/16  98/14  14/12   14/7    0/7     0/4    0/1    0/1    0/0    0/0
+    ```
+  * La tira cargada da $\hat{y} = 0.393$ con $q = 0$, 0.734 con 1.79 y 0.934 con 4 (Claude en el chat; CC lo reprodujo en Node.js).
+  * Las verificaciones al montar, leídas por CC en el `VERIF` con el arnés en Chrome sin ventana: pesos, peor $3.1 \times 10^{-15}$ (control $0.038$); la señal, peor $1.4 \times 10^{-10}$ en 94 derivadas (el control rechaza 4); la regla del pie sin discrepancias (el control discrepa en 47388 casos). Tardan unos 0.3 s.
+
 ## Especificaciones técnicas
 
 * **Ancla estructural entre diagrama y vector de parámetros:**
@@ -353,7 +384,7 @@ La teoría de esta página —de un número a una matriz, el radio espectral $\r
 
 * **Verificación del gradiente:** las páginas que retropropagan comparan, antes de montar, su gradiente analítico con diferencias centradas de la pérdida, y si falla no crean ningún lienzo.
   * `4-Backprop.html`: los 17 gradientes de $\mathcal{L}_n$ ($h = 10^{-6}$, tolerancia relativa $10^{-6}$) sobre una muestra fija, en las dos activaciones. Con $\text{ReLU}$ se omite la comparación si alguna preactivación cae a menos de $10^{-4}$ del quiebre, donde la derivada no existe y la diferencia centrada promedia las pendientes laterales.
-  * La 6, la 9, la 11 y la 13: como se dice en su sección, cada una con un control que tiene que rechazar.
+  * La 6, la 9, la 11, la 13 y la 14: como se dice en su sección, cada una con un control que tiene que rechazar.
 
   Una animación de retropropagación que no retropropague la derivada de la función objetivo sería peor que su ausencia.
 
@@ -366,4 +397,4 @@ La teoría de esta página —de un número a una matriz, el radio espectral $\r
 
 * **Muestreo pseudoaleatorio:** Generador determinista `splitmix32` con aritmética entera de 32 bits (`Math.imul`) sobre semillas fijas para reproducibilidad entre ejecuciones; ninguna página usa `Math.random`. Cada sección dice sus semillas. En `4-Backprop.html` se usan dos flujos independientes: la semilla base para la inicialización de pesos y una semilla derivada para el sorteo de la muestra de cada iteración, de modo que la secuencia de puntos de una sesión de clase sea repetible.
 
-* **Disposición:** las trece páginas caben sin desplazamiento en una vista de 1196 × 940 y también en una de 1181 × 940, el ancho que deja una barra de desplazamiento; medido por CC con el arnés en Chrome sin ventana. Para la 12 y la 13 lo midió antes Claude, con el mismo resultado. Con 1150 de ancho la mayoría envuelve el tablero y deja de caber. Que nada se diga dos veces viene de esa restricción: en `4-Backprop.html` las coordenadas de la muestra se leen junto a los nodos de entrada y $\hat{y}$ junto al de salida, de modo que los paneles de texto sólo contienen lo que el diagrama no dice.
+* **Disposición:** las catorce páginas caben sin desplazamiento en una vista de 1196 × 940 y también en una de 1181 × 940, el ancho que deja una barra de desplazamiento; medido por CC con el arnés en Chrome sin ventana. Para la 12 y la 13 lo midió antes Claude, con el mismo resultado. Con 1150 de ancho la mayoría envuelve el tablero y deja de caber. Que nada se diga dos veces viene de esa restricción: en `4-Backprop.html` las coordenadas de la muestra se leen junto a los nodos de entrada y $\hat{y}$ junto al de salida, de modo que los paneles de texto sólo contienen lo que el diagrama no dice.

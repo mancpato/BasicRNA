@@ -153,3 +153,8 @@ sí mismo —colores, etiquetas, tamaños— no entra aquí.
 - **D49**, `ESPEC-CeldaLSTM.md` y `ESPEC-13-CaminoGradiente.md` se borran al quedar construidas sus páginas, como dice la regla del proyecto; git las conserva y las sustituyen las cabeceras de la 12 y la 13 (2026-11-27).
 - **D50**, en la 11 el botón «Un paso atrás» pasa a «Regresar un momento» y el contador «Paso n de 39» a «regreso n de 39»; todo «paso» en pantalla que cuente el regreso de la señal pasa a «regreso» (2026-11-27). Aplica D46.
 - **D51**, azul y rojo codifican el signo del peso en las líneas (2026-11-27). La frase de la especificación dice «en las líneas» y ya no dice que esos colores no se usen para nada más.
+- **D52**, la 14 abre con q = 0 (2026-11-27): abre con el promedio, la tira cargada sale mal y el alumno sube q.
+- **D53**, el deslizador de q de la 14 va de −6 a 6, paso 0.01, con marcas en 0, ln 6 y ln 39 (2026-11-27). Con q negativo el marcado pesa menos que cualquier otro momento.
+- **D54**, la 14 no dibuja la celda de la 12 (2026-11-27): sus errores van en el panel y la página los calcula y verifica al montar.
+- **D55**, la tira de 40 que dibuja la 14 es la 28 de la muestra de la semilla 20261013, la de más contrarios (27), con la que se ve el umbral de la muestra, q > ln 15 = 2.71 (2026-11-27). La de la 13 acierta con cualquier q > 0.
+- **D56**, la 14 es `14-Consultar.html`, «Consultar en lugar de guardar», desde `ESPEC-14-Consultar.md`; la especificación de las cuatro flechas pasa a la 15 (2026-11-27). Reemplaza a D48 en el número y el archivo.
