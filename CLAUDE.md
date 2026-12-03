@@ -31,6 +31,7 @@ RNN/12-CeldaLSTM.html     la celda LSTM: cuatro neuronas, de a una, en cuatro et
 RNN/13-CaminoGradiente.html  la señal de error en la memoria: la recurrente de la 8 y la celda de la 12
 ATTN/14-Consultar.html    la atención con una consulta: el marcado sin memoria, contra la celda de la 12
 ATTN/15-ConsultaClave.html  la consulta sale de la tira: flechas como vectores del plano, φ y β; sin entrenar
+ATTN/16-Posicion.html     la posición como vector: siete momentos en un círculo, ψ y β, con y sin posición; sin entrenar
 index.html, img/          el portal; miniaturas 900×600 (1196×797 de arriba, Lanczos); portada; originales/ intactos
 doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra al construir), PLAN-*; teoría
 ```
@@ -43,18 +44,17 @@ doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra
 - Ancla con copias: no permutación; copias exactas por índice y su geometría.
 - Ante la duda no se selecciona (6 px; la de OTRO índice al doble; 2.5 px aparte).
 - θ se ordena i·N_oculta + j; el orden traspuesto rompe el ancla.
-- Grosor contra el tope del deslizador, con raíz; nunca contra el máximo.
-- Azul y rojo son el signo del peso en las líneas (D51).
+- Grosor contra el tope del deslizador, con raíz; nunca contra el máximo. Azul y rojo son el signo del peso en las líneas (D51).
 - Todo sorteo sale de splitmix32 con semilla fija; nunca Math.random.
 - La 4, la 6, la 9, la 11, la 13 y la 14 comparan su gradiente con diferencias centradas al montar.
-- Se proyecta: 1 a 15 caben en 1196×940 sin desplazamiento, y en 1181 de ancho (con barra).
+- Se proyecta: 1 a 16 caben en 1196×940 sin desplazamiento, y en 1181 de ancho (con barra).
 
 ## Conductas verificadas
-- A 1181 px de vista caben las quince; a 1150 la mayoría envuelve el tablero y salta a 1228–1647 px.
+- A 1181 px de vista caben las dieciséis; a 1150 la mayoría envuelve el tablero y salta a 1228–1647 px.
 - Chrome sin ventana: con --dump-dom la vista es H − 87 (940 pide 1027), con --screenshot es H; el tiempo virtual no anima: --force-prefers-reduced-motion.
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- La 15 aligerada (D65 a D67), con las etiquetas del círculo colocadas para quedar enteras y sin cruzarse (h de `prueba-15.js`); las especificaciones viven en el Project de Claude web (`claude/ESPEC-*`); sobre 0ce1ec7.
-- Sigue la revisión a ojo de la 15 proyectada.
+- La 16 construida y en el portal (D68 a D70), con su arnés `../BasicRNA-trabajo/portal/prueba-16.js`; su especificación vive en el Project (`claude/ESPEC-16-Posicion.md`); sobre a108cbd.
+- Sigue la revisión a ojo de la 16; su teoría, `ATTN/doc/Posicion.md`, la escribe Claude web.
 - Abierto: la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Atencion.md`; qué sueltos de `doc/` se borran; el enlace USUARIO del pie del portal.

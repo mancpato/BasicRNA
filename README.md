@@ -1,6 +1,6 @@
 # BasicRNA
 
-Quince páginas HTML para las primeras clases de redes neuronales: una idea por página.
+Dieciséis páginas HTML para las primeras clases de redes neuronales: una idea por página.
 
 ![La portada: una neurona con su recta separadora, la red 2→4→1 con diecisiete deslizadores, la misma red con una activación distinta por neurona, y la animación de un paso de retropropagación](img/portada.png)
 
@@ -8,13 +8,13 @@ Quince páginas HTML para las primeras clases de redes neuronales: una idea por 
 
 Cada página es un solo archivo HTML: se abre con doble clic, sin instalar nada y sin
 conexión. No hay bibliotecas, CDN ni compilación; el dibujo es canvas 2D y la aritmética
-es la nativa de JavaScript. Las quince comprueban sus cuentas antes de dibujar: si una
+es la nativa de JavaScript. Las dieciséis comprueban sus cuentas antes de dibujar: si una
 comprobación falla, la página no crea ningún lienzo y dice por qué.
 
 Para recorrerlas, abre `index.html`, el portal con una miniatura por página. El orden
 importa: cada una deja una pregunta que contesta la siguiente.
 
-## Las quince páginas, en orden
+## Las dieciséis páginas, en orden
 
 1. **`RNA/1-Perceptron.html` — Una neurona: los tres parámetros del perceptrón.** Cada parámetro hace algo que se puede decir en una frase: los dos pesos giran la recta, el sesgo la desplaza.
 2. **`RNA/2-EditParam.html` — Explorador de parámetros, red 2→4→1.** Diecisiete parámetros sobre dos clases que ninguna recta separa, y mover un peso cambia el mapa de un modo que nadie puede anticipar.
@@ -40,6 +40,7 @@ La atención, desde la 14:
 
 14. **`ATTN/14-Consultar.html` — Consultar en lugar de guardar.** La tarea de la 12 sin memoria: al final la red vuelve a mirar todos los momentos y mezcla sus valores con pesos que suman 1. Un solo número, la consulta, decide cuánto pesa el momento marcado; con la tira más larga compiten más momentos y hace falta una consulta mayor.
 15. **`ATTN/15-ConsultaClave.html` — Consulta, clave y valor en el plano.** La consulta sale de la tira: la última flecha pregunta si antes apareció la misma, la girada o la opuesta. Las flechas son vectores del plano; con la mirada repartida la buscada se cancela con su opuesta, y el giro φ elige la tarea.
+16. **`ATTN/16-Posicion.html` — Atención y posición.** La suma no sabe el orden: sin posición la red promedia y barajar no cambia nada. Con un vector de posición por momento, un punto del círculo, la consulta elige el momento girando.
 
 Las páginas van en una carpeta por bloque: `RNA/` (1 a 4), `CNN/` (5 y 6), `RNN/` (7 a 13) y `ATTN/` (desde la 14).
 Todos los documentos van en `doc/`, salvo este `README.md` y `CLAUDE.md`. `doc/Explica.md` documenta el desarrollo de las páginas: las arquitecturas, los datos y las cifras medidas.
