@@ -12,8 +12,7 @@ y ve qué le pasa a la frontera, o ve cómo los mueve el algoritmo, un punto a l
 
 ## Pila y cómo se ejecuta
 
-- HTML y JS nativo (binary64), canvas 2D; sin bibliotecas, CDN ni build.
-- Doble clic en `index.html`. Sin suite: cada página se verifica sola al montar.
+- HTML y JS nativo (binary64), canvas 2D; sin bibliotecas, CDN ni build. Doble clic en `index.html`; sin suite: cada página se verifica sola al montar.
 
 ## Archivos
 ```
@@ -31,6 +30,7 @@ RNN/11-LazoComoMatriz.html  el lazo como matriz: la señal de regreso con dos ne
 RNN/12-CeldaLSTM.html     la celda LSTM: cuatro neuronas, de a una, en cuatro etapas; sin entrenar
 RNN/13-CaminoGradiente.html  la señal de error en la memoria: la recurrente de la 8 y la celda de la 12
 ATTN/14-Consultar.html    la atención con una consulta: el marcado sin memoria, contra la celda de la 12
+ATTN/15-ConsultaClave.html  la consulta sale de la tira: flechas como vectores del plano, φ y β; sin entrenar
 index.html, img/          el portal; miniaturas 900×600 (1196×797 de arriba, Lanczos); portada; originales/ intactos
 doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra al construir), PLAN-*; teoría
 ```
@@ -47,14 +47,14 @@ doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra
 - Azul y rojo son el signo del peso en las líneas (D51).
 - Todo sorteo sale de splitmix32 con semilla fija; nunca Math.random.
 - La 4, la 6, la 9, la 11, la 13 y la 14 comparan su gradiente con diferencias centradas al montar.
-- Se proyecta: 1 a 14 caben en 1196×940 sin desplazamiento, y en 1181 de ancho (con barra).
+- Se proyecta: 1 a 15 caben en 1196×940 sin desplazamiento, y en 1181 de ancho (con barra).
 
 ## Conductas verificadas
-- A 1181 px de vista caben las catorce; a 1150 la mayoría envuelve el tablero y salta a 1228–1647 px.
+- A 1181 px de vista caben las quince; a 1150 la mayoría envuelve el tablero y salta a 1228–1647 px.
 - Chrome sin ventana: con --dump-dom la vista es H − 87 (940 pide 1027), con --screenshot es H; el tiempo virtual no anima: --force-prefers-reduced-motion.
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- Repositorio en carpetas: RNA/, CNN/, RNN/, ATTN/ y los documentos en `doc/` (D57 a D59); la 14 en el portal con su miniatura; arneses en `../BasicRNA-trabajo/portal/`, con `rutas.py`; sobre b9c6dff.
-- Sigue la 15, desde `doc/ESPEC-14-Atencion.md`, que pasa a `ESPEC-15-ConsultaClave.md`.
-- Abierto: la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Consultar.md`, ya en git; qué sueltos de `doc/` se borran; el enlace USUARIO del pie del portal.
+- La 15 construida desde `doc/ESPEC-15-ConsultaClave.md` (D60 a D63), con su arnés `../BasicRNA-trabajo/portal/prueba-15.js`; la nota de la 14 corregida; sobre 4a86777.
+- Sigue la revisión a ojo de la 15; después su teoría, `ATTN/doc/ConsultaClave.md`, y la 15 en el portal (enlace y miniatura).
+- Abierto: la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Atencion.md` y, tras la revisión, `ESPEC-15`; qué sueltos de `doc/` se borran; el enlace USUARIO del pie del portal.
