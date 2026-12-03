@@ -55,6 +55,6 @@ doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- La 15 en el portal con su miniatura, sin el párrafo de simplificaciones (D64) y con la pregunta de la barra en dos renglones; su especificación borrada; sobre 4b0b626.
-- Sigue la revisión a ojo de la 15 por Miguel; su teoría, `ATTN/doc/ConsultaClave.md`, la coloca Miguel.
+- La 15 aligerada: entrada corta (D65), pie de una o dos frases (D66), sin galería (D67); las especificaciones viven en el Project de Claude web (`claude/ESPEC-*`); sobre be8aac1.
+- Sigue la revisión a ojo de la 15 proyectada.
 - Abierto: la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Atencion.md`; qué sueltos de `doc/` se borran; el enlace USUARIO del pie del portal.

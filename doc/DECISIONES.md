@@ -166,3 +166,6 @@ sí mismo —colores, etiquetas, tamaños— no entra aquí.
 - **D62**, «Reiniciar» de la 15 devuelve φ = 0°, β = 0, a = 6, c = −3 y las dos tiras de apertura, y deja la tarea, como en la 8 (2026-12-03).
 - **D63**, el deslizador de β de la 15 lleva marcas en 0.896 = ½ ln 6 y 1.386 = ln 4 y una nota debajo, como el de q en la 14 (2026-12-03); las marcas no llevan número porque quedan a 11 px.
 - **D64**, la teoría de la 15 va en `ATTN/doc/ConsultaClave.md`, que escribe Claude web y coloca Miguel; la página no lleva el párrafo «Lo que se simplifica» (2026-12-03).
+- **D65**, la entrada de la 15 son dos frases y el renglón de fórmulas (2026-12-03): proyectada, el texto competía con el dibujo; la teoría está en `ATTN/doc/ConsultaClave.md`.
+- **D66**, el pie de la 15 son una o dos frases que no repiten cifras del dibujo ni anuncian el límite del orden (2026-12-03): con β = 0, el promedio (y «se cancelan» si hay tantas buscadas como opuestas); con φ fuera de los múltiplos de 90°, que no busca ninguna flecha; si no, cuánto peso se lleva lo buscado o que no está.
+- **D67**, la 15 no dibuja la galería de las 40 tiras de prueba (2026-12-03): el contador de las 40 se queda y la muestra se sigue verificando; la tira de 6 abre en la primera de la muestra y se edita con clics. Reemplaza lo de la galería en D61.

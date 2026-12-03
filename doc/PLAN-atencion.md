@@ -149,7 +149,8 @@ dice arriba).
 cómo se mueve φ y las unidades de su deslizador; el recorrido de β y su sorteo
 inicial; la semilla y el muestreo de las 40 tiras de 6. También el nombre del
 archivo. Sugerencia: renombrar la especificación a
-`ESPEC-15-ConsultaClave.md` y la página a `15-ConsultaClave.html`.
+`ESPEC-15-ConsultaClave.md` y la página a `15-ConsultaClave.html`. (La especificación está
+hoy en el Project de Claude web, en `claude/ESPEC-15-ConsultaClave.md`.)
 
 ## Página 16. Atención y posición
 
@@ -288,7 +289,8 @@ cada par de posiciones distintas).
 
 ## Siguiente trabajo
 
-Escribir `ESPEC-14-Consultar.md` con sus cifras medidas, incluida la que falta
+Escribir la especificación de la 14 (hoy en el Project de Claude web, en
+`claude/ESPEC-14-Consultar.md`) con sus cifras medidas, incluida la que falta
 (los errores en las 40 tiras de 40 con q entre ln 6 y ln 39). Para medirla en
 el chat hace falta el código exacto de splitmix32 de las páginas, o que CC la
 mida con el código del repositorio.
