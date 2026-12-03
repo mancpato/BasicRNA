@@ -788,10 +788,6 @@ function dibujarCirculo(ctx, C, A) {
   for (var d = 0; d < 4; d++) {
     var g = enPlano(EXACTO[d], RAD + 17);
     flecha(ctx, g.x, g.y, EXACTO[d], 13, '#9aa4ac', 1.6);
-    if (quien[d].length) {
-      var nums = quien[d].join(', '), lx = d === 0 ? g.x + 10 : d === 2 ? g.x - 10 : g.x + 10, ly = d === 1 ? g.y - 1 : d === 3 ? g.y + 1 : g.y - 12;
-      texto(ctx, nums, lx, ly, { align: d === 2 ? 'right' : 'left', base: 'middle', color: '#3a434b', font: '11px system-ui, sans-serif' });
-    }
   }
   /* El halo del momento seleccionado, en su punto. */
   if (est.sel !== null && est.sel < n) {
@@ -817,7 +813,6 @@ function dibujarCirculo(ctx, C, A) {
      va del otro lado de la que pregunta, lejos de q. */
   var am = Math.abs(th[I_PHI]) < 56 ? a0 + (th[I_PHI] > 0 ? 1 : -1) * 26 * Math.PI / 180 : (a0 + a1) / 2;
   var rot = enPlano([Math.cos(-am), Math.sin(-am)], 46);
-  texto(ctx, 'φ = ' + fmtG(th[I_PHI]), rot.x, rot.y, { align: 'center', base: 'middle', color: '#23282e', font: '600 11.5px system-ui, sans-serif' });
 
   /* La proyección: de o a su pie sobre q, y r a lo largo de q. */
   var o = enPlano(K.o), pie = enPlano([K.r * q[0], K.r * q[1]]);
@@ -830,20 +825,104 @@ function dibujarCirculo(ctx, C, A) {
   ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(pie.x, pie.y); ctx.stroke(); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(qq.x, qq.y, est.arrastre || est.sobreQ ? 8 : 6, 0, Math.PI * 2);
   ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#23282e'; ctx.lineWidth = 2; ctx.stroke();
-  var lq = enPlano(q, RAD + 34), deLado = Math.abs(q[0]) >= Math.abs(q[1]);
-  texto(ctx, 'q', lq.x, lq.y, { align: 'center', base: 'middle', color: '#23282e', font: 'italic 700 14px system-ui, sans-serif' });
-  /* «consulta», junto a la letra y fuera del círculo: debajo si q apunta de
-     lado, a la derecha si apunta arriba o abajo. */
-  texto(ctx, 'consulta', deLado ? lq.x : lq.x + 9, deLado ? lq.y + 15 : lq.y,
-        { align: deLado ? 'center' : 'left', base: 'middle', color: '#23282e', font: '600 11.5px system-ui, sans-serif' });
-  var lado = q[0] * K.o[1] - q[1] * K.o[0] >= 0 ? 1 : -1;
   /* o, lo encontrado. */
   ctx.beginPath(); ctx.arc(o.x, o.y, 6, 0, Math.PI * 2); ctx.fillStyle = '#23282e'; ctx.fill();
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-  /* Su rótulo, del lado de la línea de q en que queda o, para no taparse con q. */
-  var ro = { x: o.x - lado * 13 * q[1], y: o.y - lado * 13 * q[0] }, der = ro.x >= o.x;
-  texto(ctx, 'o', ro.x, ro.y, { color: '#23282e', font: 'italic 700 13px system-ui, sans-serif', align: 'center', base: 'middle' });
-  texto(ctx, 'encontrado', ro.x + (der ? 7 : -7), ro.y, { color: '#23282e', font: '600 11.5px system-ui, sans-serif', align: der ? 'left' : 'right', base: 'middle' });
+  /* Las etiquetas, encima de todo. */
+  CAJAS = etiquetasCirculo(ctx, K, quien, 'φ = ' + fmtG(th[I_PHI]), rot);
+  CAJAS.forEach(function (c) {
+    c.piezas.forEach(function (p) { texto(ctx, p.s, c.x + p.x, c.y + p.y, { font: p.f, align: p.al, base: 'middle', color: p.color || '#23282e' }); });
+  });
+}
+
+/* ── Las etiquetas del círculo ─────────────────────────────────────────────
+   φ, los números de las anteriores, «q consulta» y «o encontrado». Cada una es
+   un bloque de una o dos piezas de texto con su caja, medida con measureText.
+   φ va en su lugar (la bisectriz del arco) y los números junto al glifo de su
+   dirección, corridos hacia dentro del lienzo si no caben. Las de q y de o
+   prueban lados en orden, en un renglón y después apiladas, hasta dar con una
+   caja entera en el lienzo, abajo del título, que no se cruce con otra
+   etiqueta, ni con los textos de r, ni con el trazo de q (por donde va la
+   barra de r): q primero hacia fuera de su punta; o, si
+   está cerca del borde, primero hacia el centro, y si no, del lado de la línea
+   de q en que queda. Si ninguna sirve queda la primera, y prueba-15.js lo ve:
+   revisa desde fuera las cajas que se dibujaron, que quedan en CAJAS. */
+var F_NUM = '11px system-ui, sans-serif', F_LETRA = 'italic 700 14px system-ui, sans-serif', F_PAL = '600 11.5px system-ui, sans-serif';
+var H_LINEA = 15, MARGEN_ET = 2, TITULO_ABAJO = SEP_Y + 26;
+var CAJAS = [];
+function medir(ctx, s, f) { ctx.font = f; return ctx.measureText(s).width; }
+function bloque(ctx, letra, palabra, apilado) {
+  var wl = medir(ctx, letra, F_LETRA), wp = medir(ctx, palabra, F_PAL), w;
+  if (apilado) {
+    w = Math.max(wl, wp);
+    return { w: w, h: 2 * H_LINEA, piezas: [{ s: letra, f: F_LETRA, x: w / 2, y: H_LINEA / 2, al: 'center' },
+                                            { s: palabra, f: F_PAL, x: w / 2, y: 1.5 * H_LINEA, al: 'center' }] };
+  }
+  return { w: wl + 4 + wp, h: H_LINEA, piezas: [{ s: letra, f: F_LETRA, x: wl / 2, y: H_LINEA / 2, al: 'center' },
+                                               { s: palabra, f: F_PAL, x: wl + 4, y: H_LINEA / 2, al: 'left' }] };
+}
+function cruza(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+function cabe(c) { return c.x >= MARGEN_ET && c.y >= TITULO_ABAJO && c.x + c.w <= DIAG_W - MARGEN_ET && c.y + c.h <= DIAG_H - MARGEN_ET; }
+/* La caja del bloque B puesta del lado u (unitario, en pantalla) del punto P, a sep píxeles. */
+function aLado(P, u, sep, B) {
+  var d = sep + Math.abs(u.x) * B.w / 2 + Math.abs(u.y) * B.h / 2;
+  return { x: P.x + u.x * d - B.w / 2, y: P.y + u.y * d - B.h / 2, w: B.w, h: B.h };
+}
+function girar(u, g) { var a = g * Math.PI / 180; return { x: u.x * Math.cos(a) - u.y * Math.sin(a), y: u.x * Math.sin(a) + u.y * Math.cos(a) }; }
+/* ¿La caja c, con 3 píxeles de holgura, toca el segmento de A a B? Se muestrea
+   cada 2 píxeles: basta para un trazo de q, que mide RAD. */
+function tocaSegmento(c, A, B) {
+  var n = Math.ceil(Math.hypot(B.x - A.x, B.y - A.y) / 2);
+  for (var i = 0; i <= n; i++) {
+    var x = A.x + (B.x - A.x) * i / n, y = A.y + (B.y - A.y) * i / n;
+    if (x > c.x - 3 && x < c.x + c.w + 3 && y > c.y - 3 && y < c.y + c.h + 3) return true;
+  }
+  return false;
+}
+/* Dos pasadas: la primera pide además no tocar el trazo de q; si ningún lado
+   lo logra, la segunda se conforma con caber y no cruzar otra etiqueta. */
+function colocar(ctx, nombre, letra, palabra, P, sep, lados, ocupadas, trazo) {
+  var primera = null;
+  for (var pasada = 0; pasada < 2; pasada++)
+    for (var k = 0; k < lados.length; k++) for (var ap = 0; ap < 2; ap++) {
+      var B = bloque(ctx, letra, palabra, ap === 1), c = aLado(P, lados[k], sep, B);
+      c.nombre = nombre; c.piezas = B.piezas;
+      if (!primera) primera = c;
+      if (cabe(c) && ocupadas.every(function (o) { return !cruza(c, o); }) && (pasada === 1 || !tocaSegmento(c, trazo[0], trazo[1]))) return c;
+    }
+  return primera;
+}
+function ladosQ(u) { return [u, girar(u, 45), girar(u, -45), girar(u, 90), girar(u, -90), girar(u, 135), girar(u, -135)]; }
+function ladosO(lejos, centro, perp) {
+  var otro = { x: -perp.x, y: -perp.y };
+  var resto = [girar(centro, 45), girar(centro, -45), girar(centro, 135), girar(centro, -135), { x: -centro.x, y: -centro.y }];
+  return (lejos ? [centro, perp, otro] : [perp, otro, centro]).concat(resto);
+}
+/* Los textos de r, junto a la salida: las etiquetas del círculo no los pisan. */
+function textosR(K, th) {
+  var u = th[I_A] !== 0 ? -th[I_C] / th[I_A] : null;
+  return [['r = q·o = ' + fmt(K.r, 3), '600 12px system-ui, sans-serif', CY + 38], ['o = ' + fmtV(K.o, 3), '12px system-ui, sans-serif', CY + 55],
+          [u === null ? 'con a = 0 no hay umbral' : 'umbral: r = −c/a = ' + fmt(u, 2) + (Math.abs(u) > 1 ? ', fuera del círculo' : ''), '12px system-ui, sans-serif', CY + 72]];
+}
+function etiquetasCirculo(ctx, K, quien, textoPhi, posPhi) {
+  var cajas = [], obst = [{ x: RX - R_R - 4, y: CY - R_R - 4, w: 2 * R_R + 8, h: 2 * R_R + 8 }], d, w;
+  textosR(K, est.th).forEach(function (t) { var wt = medir(ctx, t[0], t[1]); obst.push({ x: RX - wt / 2, y: t[2] - 11, w: wt, h: 14 }); });
+  w = medir(ctx, textoPhi, F_PAL);
+  cajas.push({ nombre: 'φ', x: posPhi.x - w / 2, y: posPhi.y - 7, w: w, h: 14, piezas: [{ s: textoPhi, f: F_PAL, x: w / 2, y: 7, al: 'center' }] });
+  for (d = 0; d < 4; d++) {
+    if (!quien[d].length) continue;
+    var s = quien[d].join(', '), g = enPlano(EXACTO[d], RAD + 17);
+    w = medir(ctx, s, F_NUM);
+    var x0 = Math.max(MARGEN_ET, Math.min(DIAG_W - MARGEN_ET - w, d === 2 ? g.x - 10 - w : g.x + 10));
+    cajas.push({ nombre: 'momentos ' + s, x: x0, y: (d === 1 || d === 3 ? g.y : g.y - 12) - 6, w: w, h: 12,
+                 piezas: [{ s: s, f: F_NUM, x: 0, y: 6, al: 'left', color: '#3a434b' }] });
+  }
+  var q = K.q, o = enPlano(K.o), no = Math.hypot(K.o[0], K.o[1]), lado = q[0] * K.o[1] - q[1] * K.o[0] >= 0 ? 1 : -1;
+  var trazo = [{ x: CX, y: CY }, enPlano(q)];   /* q y la barra de r: ninguna etiqueta se les encima */
+  cajas.push(colocar(ctx, 'q', 'q', 'consulta', enPlano(q), 12, ladosQ({ x: q[0], y: -q[1] }), cajas.concat(obst), trazo));
+  var perp = { x: -lado * q[1], y: -lado * q[0] }, centro = no > 1e-9 ? { x: -K.o[0] / no, y: K.o[1] / no } : perp;
+  cajas.push(colocar(ctx, 'o', 'o', 'encontrado', o, 9, ladosO(no > 0.5, centro, perp), cajas.concat(obst), trazo));
+  return cajas;
 }
 
 /* r, las líneas de a y c, y la salida. */
@@ -852,11 +931,7 @@ function dibujarSalida(ctx, C, A) {
   ctx.beginPath(); ctx.arc(RX, CY, R_R, 0, Math.PI * 2);
   ctx.fillStyle = '#eef1f4'; ctx.fill(); ctx.strokeStyle = '#6d777f'; ctx.lineWidth = 1.8; ctx.stroke();
   texto(ctx, 'r', RX, CY + 1, { color: '#23282e', font: 'italic 600 14px system-ui, sans-serif', align: 'center', base: 'middle' });
-  texto(ctx, 'r = q·o = ' + fmt(K.r, 3), RX, CY + 38, { align: 'center', color: '#23282e', font: '600 12px system-ui, sans-serif' });
-  texto(ctx, 'o = ' + fmtV(K.o, 3), RX, CY + 55, { align: 'center', color: '#3a434b' });
-  var u = th[I_A] !== 0 ? -th[I_C] / th[I_A] : null;
-  texto(ctx, u === null ? 'con a = 0 no hay umbral' : 'umbral: r = −c/a = ' + fmt(u, 2) + (Math.abs(u) > 1 ? ', fuera del círculo' : ''),
-        RX, CY + 72, { align: 'center', color: '#3a434b' });
+  textosR(K, th).forEach(function (t, i) { texto(ctx, t[0], RX, t[2], { align: 'center', color: i ? '#3a434b' : '#23282e', font: t[1] }); });
   /* Los halos de a y c, debajo. */
   [{ i: est.param, color: VIOLETA, mas: 13 }, { i: est.sobreParam, color: SOBRE, mas: 8 }].forEach(function (h) {
     if (h.i === null) return;
@@ -1122,7 +1197,9 @@ window.EXPL = {
   fijar: function (o) { for (var k in o) est[k] = o[k]; sincronizarMando(); redibujar(); },
   contadores: function () { var b = document.querySelectorAll('.cuenta b'); return [b[0].textContent, b[1].textContent]; },
   salida: function () { var K = calcular().K; return { dice: K.dice ? 'Sí' : 'No', yhat: K.yhat.toFixed(2), o: K.o, r: K.r }; },
-  mostrarSolucion: mostrarSolucion, reiniciar: reiniciar, calcular: calcular, redibujar: redibujar
+  mostrarSolucion: mostrarSolucion, reiniciar: reiniciar, calcular: calcular, redibujar: redibujar,
+  cajas: function () { return CAJAS.map(function (c) { return { nombre: c.nombre, x: c.x, y: c.y, w: c.w, h: c.h }; }); },
+  lienzo: { w: DIAG_W, h: DIAG_H, tituloAbajo: SEP_Y + 24 }
 };
 
 })();
