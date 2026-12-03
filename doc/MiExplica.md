@@ -433,3 +433,488 @@ No explicaría primero toda la arquitectura para después presentar el problema.
 De esta manera, el alumno no aprende cuatro nombres nuevos —olvido, entrada, candidato y salida— para memorizarlos. Entiende por qué necesitamos cada uno.
 
 **El objetivo no es solamente mostrar una LSTM, sino que el estudiante comprenda el problema computacional que su arquitectura intenta resolver.**
+
+# De guardar a consultar: introducción al mecanismo de atención
+
+## Objetivo didáctico
+
+Comprender el cambio de estrategia que representa el mecanismo de atención: en lugar de conservar información relevante mediante una memoria que se actualiza secuencialmente, la red puede consultar los elementos de una secuencia y construir una respuesta mediante una combinación ponderada de sus valores.
+
+Esta página retoma la tarea del píxel marcado que ya habíamos trabajado con la LSTM. La diferencia es fundamental: **ahora no vamos a guardar el píxel marcado en una memoria; vamos a consultarlo cuando necesitemos producir la respuesta.**
+
+---
+
+## 1. Recuperemos el problema anterior
+
+En las páginas 12 y 13 trabajamos con una tira de píxeles:
+
+- Cada píxel puede ser blanco (0) o negro (1).
+- Una marca señala el píxel sobre el que debemos responder.
+- La tarea consiste en determinar si el píxel marcado es negro.
+
+Con la LSTM resolvimos el problema mediante una memoria recurrente.
+
+La celda procesaba los píxeles uno por uno. Cuando encontraba el píxel marcado, la compuerta de entrada permitía incorporarlo a la memoria. Después, los demás elementos de la secuencia debían evitar que esa información se perdiera.
+
+Era una estrategia de almacenamiento:
+
+1. Recibir información.
+2. Identificar el dato relevante.
+3. Guardarlo en la memoria.
+4. Conservarlo mientras llegan los siguientes datos.
+5. Producir una respuesta al final.
+
+Ahora vamos a resolver exactamente el mismo problema de otra manera.
+
+**¿Y si no guardamos nada y, al final, volvemos a consultar todos los elementos de la secuencia?**
+
+Esta es la idea que introduce el mecanismo de atención.
+
+## 2. La nueva estrategia: consultar en lugar de guardar
+
+**Referencia visual: captura de la página «Consultar en lugar de guardar».**
+
+La primera diferencia que debemos observar es que desaparece el ciclo recurrente.
+
+La secuencia se presenta completa y cada posición aporta dos elementos:
+
+- Una clave, determinada por la marca.
+- Un valor, determinado por el píxel.
+
+La red utiliza una consulta \(q\) para asignar un peso a cada posición. Después combina los valores utilizando esos pesos.
+
+El proceso tiene tres elementos fundamentales:
+
+| Elemento | Función en esta página |
+|---|---|
+| Consulta \(q\) | Determina qué posiciones buscamos atender. |
+| Clave \(m_t\) | Describe la marca de cada posición. |
+| Valor \(v_t\) | Contiene la información del píxel. |
+
+Es importante que el alumno distinga estos tres conceptos. La consulta no es el píxel, la clave no es el valor y el peso de atención no es una nueva memoria.
+
+### 2.1. Los valores: ¿qué información aporta cada posición?
+
+Cada píxel se transforma mediante:
+
+\[
+v_t=\tanh(2x_t-1).
+\]
+
+Por tanto:
+
+\[
+v_t=
+\begin{cases}
++0.762 & \text{si el píxel es negro},\\
+-0.762 & \text{si el píxel es blanco}.
+\end{cases}
+\]
+
+La transformación convierte los píxeles en valores numéricos que posteriormente podremos combinar.
+
+Observemos que los valores contienen la información que necesitamos para responder la pregunta: si el píxel es negro o blanco.
+
+### 2.2. Las claves: ¿qué posición está marcada?
+
+La clave de cada momento es su marca:
+
+\[
+m_t\in\{0,1\}.
+\]
+
+Si el píxel está marcado, \(m_t=1\); en caso contrario, \(m_t=0\).
+
+La clave no nos dice si el píxel es negro o blanco. Solamente indica si esa posición tiene la característica que estamos buscando.
+
+Esta distinción es esencial:
+
+- La clave permite identificar dónde buscar.
+- El valor contiene qué información vamos a recuperar.
+
+### 2.3. La consulta: ¿cuánto queremos atender a la marca?
+
+La página introduce una consulta escalar \(q\).
+
+La puntuación de atención de cada posición es:
+
+\[
+s_t=qm_t.
+\]
+
+Después aplicamos la función softmax para obtener los pesos de atención:
+
+\[
+\boxed{
+\alpha_t=
+\frac{e^{qm_t}}
+{\sum_j e^{qm_j}}
+}
+\]
+
+Los pesos cumplen dos propiedades importantes:
+
+\[
+\alpha_t>0
+\]
+
+y
+
+\[
+\sum_t\alpha_t=1.
+\]
+
+Por tanto, constituyen una distribución de pesos sobre las posiciones de la secuencia.
+
+La consulta \(q\) controla cuánto favorecemos a las posiciones marcadas respecto de las no marcadas.
+
+- Si \(q=0\), todas las posiciones reciben el mismo peso.
+- Si \(q>0\), las posiciones marcadas reciben mayor peso.
+- Cuanto mayor sea \(q\), más se concentra la atención en las posiciones marcadas.
+
+Aquí aparece una idea fundamental: la red no necesita recorrer la secuencia y guardar un dato para recuperarlo después. Puede asignar directamente distintos grados de importancia a sus elementos.
+
+---
+
+## 3. Primer experimento: ¿qué sucede cuando q = 0?
+
+**Referencia visual: captura con el deslizador en q = 0.00.**
+
+Esta es probablemente la primera interacción que debe realizar el estudiante.
+
+Cuando \(q=0\):
+
+\[
+e^{qm_t}=e^0=1.
+\]
+
+Por tanto:
+
+\[
+\alpha_t=\frac{1}{7}.
+\]
+
+Todas las posiciones reciben exactamente el mismo peso:
+
+\[
+\alpha_t\approx0.143.
+\]
+
+La atención no distingue entre el píxel marcado y los demás.
+
+La salida consultada se calcula mediante:
+
+\[
+r=\sum_t\alpha_tv_t.
+\]
+
+En la tira mostrada hay tres píxeles negros y cuatro blancos. El píxel marcado es negro.
+
+Por tanto:
+
+\[
+r=\frac{3(0.762)-4(0.762)}{7}
+\]
+
+\[
+r\approx-0.109.
+\]
+
+La red ha promediado los valores de todos los píxeles. El resultado es negativo, aunque el píxel marcado sea negro.
+
+Finalmente, la página calcula:
+
+\[
+\hat y=\sigma(4r).
+\]
+
+Como \(r\approx-0.109\):
+
+\[
+\hat y\approx0.39.
+\]
+
+La predicción es «No», cuando la respuesta correcta es «Sí».
+
+**Interpretación:** si todas las posiciones reciben la misma importancia, la red pierde la información específica que necesitamos. Está respondiendo sobre el promedio de la tira, no sobre el píxel marcado.
+
+Esta es una oportunidad para preguntar al alumno:
+
+¿Por qué no basta con promediar todos los píxeles?
+
+---
+
+## 4. Segundo experimento: aumentar la consulta
+
+Ahora movemos el deslizador hacia valores positivos.
+
+Como la marca vale 1 en la posición relevante y 0 en las demás, tenemos:
+
+\[
+\alpha_{\text{marcado}}=
+\frac{e^q}{e^q+6}.
+\]
+
+Para cualquiera de las otras seis posiciones:
+
+\[
+\alpha_{\text{no marcado}}=
+\frac{1}{e^q+6}.
+\]
+
+Observemos qué sucede:
+
+- La posición marcada recibe un peso cada vez mayor.
+- Las demás posiciones reciben pesos cada vez menores.
+- La suma de todos los pesos permanece igual a 1.
+
+La atención comienza a concentrarse en el píxel que nos interesa.
+
+### Un punto de referencia: q = ln(6)
+
+Cuando:
+
+\[
+q=\ln(6)\approx1.79,
+\]
+
+tenemos:
+
+\[
+\alpha_{\text{marcado}}=
+\frac{6}{6+6}=0.5.
+\]
+
+El píxel marcado recibe la mitad del peso total y los otros seis comparten la otra mitad.
+
+Este valor permite observar cómo se concentra la atención.
+
+### Otro punto de referencia: q = ln(39)
+
+Cuando:
+
+\[
+q=\ln(39)\approx3.66,
+\]
+
+la atención se concentra todavía más.
+
+Este es el valor que permite alcanzar el mismo punto de referencia para una secuencia de 40 posiciones: la posición marcada recibe la mitad del peso total.
+
+Los dos valores señalados en el deslizador no son arbitrarios: corresponden a los logaritmos del número de posiciones no marcadas en cada secuencia.
+
+---
+
+## 5. ¿Cuándo consigue responder correctamente?
+
+La página muestra que, para la tira de siete posiciones presentada, basta con que:
+
+\[
+q>\ln(2)\approx0.69.
+\]
+
+¿Por qué?
+
+Recordemos que el píxel marcado es negro y, por tanto, su valor es \(+0.762\). Los otros dos píxeles negros y los cuatro blancos aportan conjuntamente:
+
+\[
+2(0.762)-4(0.762)=-2(0.762).
+\]
+
+La salida consultada es:
+
+\[
+r=
+\frac{e^q(0.762)-2(0.762)}
+{e^q+6}.
+\]
+
+Factorizando:
+
+\[
+r=
+0.762\frac{e^q-2}{e^q+6}.
+\]
+
+Como el denominador es positivo, el signo de \(r\) depende de:
+
+\[
+e^q-2.
+\]
+
+Para que la predicción sea «Sí», necesitamos \(r>0\). Por tanto:
+
+\[
+e^q>2
+\]
+
+y finalmente:
+
+\[
+\boxed{q>\ln(2)}.
+\]
+
+Este pequeño cálculo es didácticamente interesante: muestra que el comportamiento de la atención no es simplemente una animación visual. Podemos establecer matemáticamente cuándo la consulta produce una respuesta correcta para esta tira particular.
+
+Hay que aclarar que este umbral depende de la composición de la tira mostrada. No es un umbral universal para cualquier secuencia.
+
+---
+
+## 6. La matriz de atención: visualizar los pesos
+
+**Referencia visual: parte inferior de la página.**
+
+Debajo del diagrama principal aparece la matriz de atención.
+
+En este ejemplo hay una sola consulta, por lo que la matriz tiene una sola fila:
+
+\[
+A=
+\begin{pmatrix}
+\alpha_1 & \alpha_2 & \cdots & \alpha_7
+\end{pmatrix}.
+\]
+
+Cada columna corresponde a una posición de la secuencia.
+
+Los valores de las celdas indican cuánto contribuye cada posición a la respuesta final.
+
+Cuando \(q=0\), la matriz presenta pesos uniformes:
+
+\[
+A=
+\begin{pmatrix}
+0.143&0.143&0.143&0.143&0.143&0.143&0.143
+\end{pmatrix}.
+\]
+
+Al aumentar \(q\), la columna correspondiente al píxel marcado adquiere un peso mayor.
+
+Esta representación es importante porque permite introducir una idea que será central en los Transformers: la atención puede entenderse como una matriz de pesos que determina cómo se combinan los valores de distintas posiciones.
+
+En este caso tenemos una sola consulta y, por tanto, un solo renglón. Más adelante veremos arquitecturas en las que hay múltiples consultas y, en consecuencia, múltiples renglones.
+
+---
+
+## 7. Comparación con la LSTM: guardar frente a consultar
+
+Esta es la comparación conceptual más importante de las dos páginas.
+
+| Aspecto | LSTM | Atención |
+|---|---|---|
+| Procesamiento | Secuencial | Los elementos se procesan sin dependencia recurrente entre ellos |
+| Información relevante | Se incorpora a una memoria | Se recupera mediante una consulta |
+| Mecanismo principal | Compuertas | Pesos de atención |
+| Información anterior | Se transmite mediante estados recurrentes | No necesita transmitirse mediante estados recurrentes |
+| Resultado | Se produce a partir del estado de la celda | Se produce mediante una combinación ponderada de valores |
+| Dificultad característica | Conservar información durante muchos pasos | Distribuir la atención entre posiciones relevantes e irrelevantes |
+
+La LSTM tiene que conservar la información a medida que avanza por la secuencia. La atención, en cambio, puede volver a consultar directamente todas las posiciones.
+
+Esto introduce una diferencia importante respecto de las secuencias largas.
+
+En una LSTM, la información puede debilitarse a medida que se transmite por muchos pasos. En la atención, el problema es diferente: si la consulta no distingue suficientemente las posiciones relevantes, la información puede diluirse al combinar muchos valores.
+
+La página permite observar precisamente este fenómeno.
+
+Con \(q=0\), la atención distribuye uniformemente el peso entre todas las posiciones. Al aumentar la longitud de la secuencia, la contribución individual de cada posición disminuye.
+
+La atención necesita aprender a concentrar los pesos en los elementos relevantes.
+
+---
+
+## 8. Un detalle importante: la atención no es todavía un Transformer
+
+Conviene hacer una precisión para evitar una interpretación equivocada.
+
+Esta página introduce un mecanismo de atención muy simplificado. Tiene:
+
+- Una consulta escalar \(q\).
+- Una clave escalar \(m_t\).
+- Un valor escalar \(v_t\).
+- Una función softmax para obtener los pesos.
+- Una suma ponderada para producir el resultado.
+
+Es una excelente primera aproximación, pero todavía no representa toda la arquitectura de atención de un Transformer.
+
+En el mecanismo de atención habitual, las consultas, claves y valores son vectores:
+
+\[
+q,\quad k_t,\quad v_t.
+\]
+
+La puntuación se obtiene mediante un producto escalar:
+
+\[
+s_t=q^\top k_t.
+\]
+
+Y los pesos se calculan mediante softmax:
+
+\[
+\alpha_t=
+\frac{\exp(q^\top k_t)}
+{\sum_j\exp(q^\top k_j)}.
+\]
+
+En la atención escalada de los Transformers aparece además el factor:
+
+\[
+\frac{1}{\sqrt{d_k}},
+\]
+
+donde \(d_k\) es la dimensión de las claves.
+
+Finalmente, la salida sigue siendo una combinación ponderada:
+
+\[
+r=\sum_t\alpha_tv_t.
+\]
+
+La página actual permite comprender la estructura lógica de estas operaciones antes de introducir vectores, matrices y múltiples consultas.
+
+---
+
+## 9. Preguntas para comprobar la comprensión
+
+1. ¿Qué diferencia existe entre la clave y el valor de una posición?
+2. ¿Por qué el píxel marcado tiene una clave distinta, pero no necesariamente un valor distinto de los demás?
+3. ¿Qué significa que todos los pesos de atención sumen 1?
+4. ¿Por qué con \(q=0\) la red calcula el promedio de los valores?
+5. ¿Qué sucede con los pesos de las posiciones no marcadas cuando aumentamos \(q\)?
+6. ¿Por qué la atención no necesita conservar una memoria recurrente para resolver esta tarea?
+7. ¿Qué problema aparece cuando la secuencia es muy larga y la atención se distribuye uniformemente?
+8. ¿Por qué esta página todavía no representa un Transformer completo?
+
+Una pregunta adicional que considero especialmente útil:
+
+**Si la marca cambiara de posición, ¿necesitaríamos modificar los pesos de atención?**
+
+La respuesta permite descubrir que la atención no está asociada permanentemente a una posición determinada. La consulta utiliza las claves para determinar dónde concentrarse.
+
+---
+
+## 10. Recomendación didáctica: cómo presentar el salto
+
+No comenzaría explicando las ecuaciones de atención. Recuperaría primero el problema de la LSTM.
+
+Propongo esta secuencia:
+
+1. Recordar que la LSTM aprendió a guardar el píxel marcado en su memoria.
+2. Preguntar si existe otra manera de recuperar ese dato sin conservarlo durante toda la secuencia.
+3. Presentar la nueva página y señalar que desaparece el ciclo recurrente.
+4. Identificar las tres piezas: consulta, clave y valor.
+5. Colocar \(q=0\) y observar que la red promedia todos los píxeles.
+6. Aumentar \(q\) y observar cómo se concentra la atención en la posición marcada.
+7. Examinar la matriz de atención y relacionarla con el diagrama superior.
+8. Comparar las dos estrategias y discutir sus ventajas y limitaciones.
+
+La idea que debería quedar en el alumno es:
+
+**La LSTM intenta recordar lo que será importante. La atención permite consultar lo que es importante cuando necesitamos producir una respuesta.**
+
+Este cambio de perspectiva es el puente conceptual hacia los Transformers.
+
+Ya no necesitamos imaginar una red que va transportando toda la información mediante una cadena de estados recurrentes. Podemos pensar en un conjunto de representaciones disponibles y en mecanismos que determinan cuáles consultar y cómo combinarlas.
+
+Ese es el salto que conviene que el estudiante comprenda antes de encontrarse con las matrices \(Q\), \(K\) y \(V\) de un Transformer.
