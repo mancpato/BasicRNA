@@ -30,7 +30,11 @@
   }
   .barra .titulo { font-weight: 600; }
   .barra .divisor { width: 1px; align-self: stretch; background: var(--linea); margin: -2px 2px; }
-  .barra .pregunta { margin-left: auto; color: var(--tinta-suave); font-size: 13.5px; }
+  /* La pregunta de la salida va en su propio bloque, de dos renglones, a la
+     derecha: puede encogerse y partirse sin salirse de la barra. */
+  .barra .pregunta { margin-left: auto; flex: 0 1 auto; min-width: 0; text-align: right;
+                     color: var(--tinta-suave); font-size: 13px; line-height: 1.3; overflow-wrap: break-word; }
+  .barra .pregunta b { color: var(--tinta); font-weight: 600; }
   label.op { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--linea); border-radius: 6px; cursor: pointer; background: #fbfcfd; white-space: nowrap; }
   label.op:hover { border-color: #aab4bd; }
   label.op.puesto { border-color: var(--tinta); background: #eef2f6; font-weight: 600; }
@@ -95,7 +99,6 @@
   .cuenta b { font-size: 21px; color: var(--tinta); min-width: 34px; text-align: right; }
   .pie { margin-top: 6px; font-size: 13px; line-height: 1.42; color: var(--tinta);
          border-left: 3px solid var(--linea); padding: 1px 0 1px 10px; }
-  .simple { margin-top: 6px; font-size: 12px; line-height: 1.38; color: var(--tinta-suave); }
 
   #fallo {
     margin: 20px 0; padding: 16px 18px; border-radius: 8px;
@@ -156,7 +159,7 @@ es múltiplo de 90°, salen de una tabla con 0 y ±1 exactos y no de Math.cos y
 Math.sin: con β = 0 muchas tiras dan exactamente el mismo r, y el redondeo de
 cos 90° (6·10⁻¹⁷) separaría empates que en la red no existen. Con φ fuera de
 los múltiplos de 90° la consulta sale de Math.cos y Math.sin.
-Simplificaciones, dichas en la página: sólo la última pregunta (en la 17,
+Simplificaciones, explicadas en ATTN/doc/ConsultaClave.md y no en la página: sólo la última pregunta (en la 17,
 cada momento); φ hace el papel de W_Q·W_Kᵀ en su versión 2×2, una rotación, y
 W_V es la identidad; la salida compara lo encontrado con lo buscado en lugar de
 leerlo con una capa lineal; β multiplica los puntajes donde el transformer los
@@ -936,7 +939,7 @@ function redibujar() {
   nodos.pie.innerHTML = textoPie(C);
   nodos.valPhi.textContent = fmtG(est.th[I_PHI]); nodos.slPhi.value = est.th[I_PHI];
   nodos.valBeta.textContent = fmt(est.th[I_BETA], 2); nodos.slBeta.value = est.th[I_BETA];
-  nodos.pregunta.textContent = 'La salida pregunta: ' + TAREAS[est.tarea].pregunta;
+  nodos.pregunta.innerHTML = 'La salida pregunta:<br><b>' + TAREAS[est.tarea].pregunta + '</b>';
   nodos.tareas.forEach(function (lab, j) { var on = j === est.tarea; lab.className = 'op' + (on ? ' puesto' : ''); lab.firstChild.checked = on; });
   nodos.largos.forEach(function (lab, j) { var on = j === (est.largo === T4 ? 0 : 1); lab.className = 'op' + (on ? ' puesto' : ''); lab.firstChild.checked = on; });
   if (est.param !== null) mando.val.textContent = fmt(est.th[est.param], 2);
@@ -1009,11 +1012,6 @@ function montar() {
     '<span class="it"><span class="llave" style="background:rgba(140,90,200,0.55)"></span><span class="llave" style="background:rgba(90,105,120,0.4)"></span>seleccionado y bajo el ratón</span>';
   cajaD.appendChild(ley);
   nodos.pie = document.createElement('div'); nodos.pie.className = 'pie'; cajaD.appendChild(nodos.pie);
-  var simple = document.createElement('div'); simple.className = 'simple';
-  simple.innerHTML = '<b>Lo que se simplifica:</b> sólo la última pregunta (en la 17, cada momento); las proyecciones no se aprenden: ' +
-    'φ hace el papel de W<sub>Q</sub>·W<sub>K</sub><sup>T</sup>, aquí una rotación 2×2, y W<sub>V</sub> es la identidad; la salida compara lo encontrado ' +
-    'con lo buscado, r = q·o, en lugar de leerlo con una capa lineal; β multiplica los puntajes donde el transformer los divide entre √d<sub>k</sub>.';
-  cajaD.appendChild(simple);
   tablero.appendChild(cajaD);
 
   /* La columna derecha: los mandos, el panel y la galería */

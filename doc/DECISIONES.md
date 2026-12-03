@@ -165,3 +165,4 @@ sí mismo —colores, etiquetas, tamaños— no entra aquí.
 - **D61**, la 15 guarda dos tiras cargadas aparte (2026-12-03): la de 4 abre en → ← ↑ → y la de 6 en la primera de la muestra; cada una conserva sus clics y un clic en la galería reemplaza la de 6.
 - **D62**, «Reiniciar» de la 15 devuelve φ = 0°, β = 0, a = 6, c = −3 y las dos tiras de apertura, y deja la tarea, como en la 8 (2026-12-03).
 - **D63**, el deslizador de β de la 15 lleva marcas en 0.896 = ½ ln 6 y 1.386 = ln 4 y una nota debajo, como el de q en la 14 (2026-12-03); las marcas no llevan número porque quedan a 11 px.
+- **D64**, la teoría de la 15 va en `ATTN/doc/ConsultaClave.md`, que escribe Claude web y coloca Miguel; la página no lleva el párrafo «Lo que se simplifica» (2026-12-03).

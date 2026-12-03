@@ -55,6 +55,6 @@ doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- La 15 construida desde `doc/ESPEC-15-ConsultaClave.md` (D60 a D63), con su arnés `../BasicRNA-trabajo/portal/prueba-15.js`; la nota de la 14 corregida; sobre 4a86777.
-- Sigue la revisión a ojo de la 15; después su teoría, `ATTN/doc/ConsultaClave.md`, y la 15 en el portal (enlace y miniatura).
-- Abierto: la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Atencion.md` y, tras la revisión, `ESPEC-15`; qué sueltos de `doc/` se borran; el enlace USUARIO del pie del portal.
+- La 15 en el portal con su miniatura, sin el párrafo de simplificaciones (D64) y con la pregunta de la barra en dos renglones; su especificación borrada; sobre 4b0b626.
+- Sigue la revisión a ojo de la 15 por Miguel; su teoría, `ATTN/doc/ConsultaClave.md`, la coloca Miguel.
+- Abierto: la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Atencion.md`; qué sueltos de `doc/` se borran; el enlace USUARIO del pie del portal.
