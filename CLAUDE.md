@@ -55,6 +55,6 @@ doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- La 16 construida y en el portal (D68 a D70), con su arnés `../BasicRNA-trabajo/portal/prueba-16.js`; su especificación vive en el Project (`claude/ESPEC-16-Posicion.md`); sobre a108cbd.
+- La 16 construida y en el portal (D68 a D71; ψ en [0°, 360°)), con su arnés `../BasicRNA-trabajo/portal/prueba-16.js`; su especificación vive en el Project (`claude/ESPEC-16-Posicion.md`); sobre 44d0d96.
 - Sigue la revisión a ojo de la 16; su teoría, `ATTN/doc/Posicion.md`, la escribe Claude web.
 - Abierto: la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Atencion.md`; qué sueltos de `doc/` se borran; el enlace USUARIO del pie del portal.

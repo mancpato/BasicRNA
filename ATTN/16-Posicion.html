@@ -149,8 +149,9 @@ Dos parámetros: el ángulo de la consulta ψ y la concentración β. Sin posici
 (el interruptor apagado) las claves son el vector cero: todos los puntajes
 valen 0, los pesos 1/7 y r es el promedio de los valores, sean cuales sean ψ
 y β. Las posiciones y la consulta salen de Math.cos y Math.sin: los ángulos no
-son múltiplos de 90°. ψ se guarda en grados; «Mostrar una solución» lo pone
-exacto en (k − 1)·ω, no redondeado.
+son múltiplos de 90°. ψ se guarda en grados y siempre en [0°, 360°) (D71): el
+arrastre, los botones y EXPL.fijar lo normalizan; «Mostrar una solución» lo
+pone exacto en (k − 1)·ω, no redondeado («El último», 308.57°).
 
 LAS TAREAS Y LOS DATOS
 Tres tareas, con un selector: «El primero», «El cuarto» y «El último»
@@ -166,8 +167,8 @@ La barra: la tarea, «Mostrar una solución» (posición encendida, β = 4 y ψ
 exacto en la posición de la tarea) y «Reiniciar» (posición apagada, ψ = 0°,
 β = 4, la tira 1000100 y el sorteo desde su semilla; la tarea se queda, como en
 la 15). Arriba del dibujo, el interruptor «posición» y «Barajar». ψ: se
-arrastra la flecha de la consulta en el círculo, y un deslizador de −180° a
-180°, paso 1°, con marcas en las 7 posiciones. β: deslizador de 0 a 12, paso
+arrastra la flecha de la consulta en el círculo, y un deslizador de 0° a 359°,
+paso 1°, con marcas en las 7 posiciones, de la 1 a la 7. β: deslizador de 0 a 12, paso
 0.01. Abre en «El primero», posición apagada, ψ = 0°, β = 4, tira 1000100: el
 promedio contesta «No» y se equivoca.
 
@@ -200,7 +201,7 @@ LO QUE SE VERIFICA ANTES DE MONTAR (si algo falla, no se crea ningún lienzo)
    su posición; r, recalculado desde las celdas en su orden, es r bit a bit.
    Control: con las celdas corridas un lugar tiene que rechazar.
 2. Los pesos suman 1 en las 128 tiras, salvo 1e−12, con y sin posición
-   (ψ ∈ {0°, 37°, 154°, −51°}, β ∈ {0, 2, 4, 12}); sin posición valen 1/7.
+   (ψ ∈ {0°, 37°, 154°, 309°}, β ∈ {0, 2, 4, 12}); sin posición valen 1/7.
    Control: con posición y β = 4 se apartan de 1/7.
 3. Sin posición, barajar deja r igual en las 128 tiras y en 20 permutaciones
    de cada una, salvo 1e−12. Control: con posición y β = 4, alguna permutación
@@ -237,7 +238,7 @@ Prof. Miguel Ángel Norzagaray Cosío
 
 /* ── Constantes ────────────────────────────────────────────────────────────*/
 var T = 7, OMEGA = 2 * Math.PI / T, PASO_POS = 360 / T, VAL = Math.tanh(1), V_SAL = 4;
-var PSI_MIN = -180, PSI_MAX = 180, BETA_MAX = 12, BETA_PASO = 0.01, TOL_POS = 0.5;
+var PSI_MIN = 0, PSI_MAX = 359, BETA_MAX = 12, BETA_PASO = 0.01, TOL_POS = 0.5;
 var INICIAL = { pos: false, psi: 0, beta: 4 }, SOL_BETA = 4;
 var TIRA_INICIAL = [1, 0, 0, 0, 1, 0, 0];
 var SEMILLA_BARAJAR = 20261216;
@@ -296,7 +297,9 @@ function errores(psi, beta, conPos, tarea, conj) {
   (conj || TIRAS).forEach(function (x) { if (atender(x, psi, beta, conPos).dice !== correcta(x, tarea)) e++; });
   return e;
 }
-function normalizar(g) { g = ((g % 360) + 360) % 360; return g > 180 ? g - 360 : g; }
+/* ψ vive en [0°, 360°); la diferencia entre dos ángulos, en (−180°, 180°]. */
+function normalizar(g) { return ((g % 360) + 360) % 360; }
+function difAngular(g) { g = normalizar(g); return g > 180 ? g - 360 : g; }
 function psiExacto(tarea) { return normalizar((TAREAS[tarea].k - 1) * PASO_POS); }
 /* La mejor regla ciega al orden: para cada número de negros, la respuesta más frecuente. */
 function reglaCiega(tarea) {
@@ -368,7 +371,7 @@ function verificar() {
   corrida.col.forEach(function (c, t) { c.celda.t = (t + 1) % T; });
   if (!rechaza(function () { verificarAncla(corrida); })) throw new Error('el control del ancla no falló: con las celdas corridas un lugar tendría que rechazar');
   [TIRA_INICIAL, TIRAS[77], TIRAS[13]].forEach(function (x) {
-    [[0, 4, true], [0, 4, false], [37, 2, true], [-51, 12, true]].forEach(function (p) {
+    [[0, 4, true], [0, 4, false], [37, 2, true], [309, 12, true]].forEach(function (p) {
       var K = atender(x, p[0], p[1], p[2]), r = 0;
       ANCLA.col.forEach(function (c) { r += K.alfa[c.celda.t] * K.v[c.celda.t]; });
       if (r !== K.r) throw new Error('ancla: r recalculado desde las celdas no es el r de la red (tira ' + x.join('') + ')');
@@ -379,7 +382,7 @@ function verificar() {
   function revisarPesos(conPos) {
     var peorSuma = 0, peorSeptimo = 0;
     TIRAS.forEach(function (x) {
-      [0, 37, 154, -51].forEach(function (psi) {
+      [0, 37, 154, 309].forEach(function (psi) {
         [0, 2, 4, 12].forEach(function (beta) {
           var K = atender(x, psi, beta, conPos), sm = 0;
           K.alfa.forEach(function (a) { sm += a; peorSeptimo = Math.max(peorSeptimo, Math.abs(a - 1 / T)); });
@@ -453,7 +456,7 @@ function verificar() {
   /* 6. Girar ψ 360° deja todo igual; girarlo 180°, no */
   function revisarGiro(giro) {
     var peor = 0, distintos = 0;
-    [0, 25.71, 154, psiExacto(2), -123].forEach(function (psi) {
+    [0, 25.71, 154, psiExacto(2), 237].forEach(function (psi) {
       [0, 2, 4, 12].forEach(function (beta) {
         TIRAS.forEach(function (x) {
           var K = atender(x, psi, beta, true), L = atender(x, psi + giro, beta, true);
@@ -589,7 +592,7 @@ function dibujarCirculo(ctx, C) {
   var colorQ = on ? '#23282e' : '#b9c2ca';
   if (est.psi !== 0) {
     ctx.strokeStyle = on ? '#3a434b' : '#c4cbd1'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(CX, CY, 32, 0, -ang, est.psi > 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(CX, CY, 32, 0, -ang, true); ctx.stroke();
   }
   /* La consulta, con la punta que se arrastra. */
   var qq = enPlano(ang, RAD - 4);
@@ -599,7 +602,8 @@ function dibujarCirculo(ctx, C) {
   ctx.fillStyle = colorQ; ctx.beginPath(); ctx.arc(CX, CY, 3, 0, Math.PI * 2); ctx.fill();
 
   /* Las etiquetas, encima de todo. */
-  var am = Math.abs(est.psi) < 56 ? (est.psi >= 0 ? -1 : 1) * 24 * Math.PI / 180 : ang / 2;
+  /* La etiqueta de ψ va en la bisectriz del arco; con ψ chico no cabe ahí y va abajo de la posición 1. */
+  var am = est.psi < 56 ? -24 * Math.PI / 180 : ang / 2;
   CAJAS = etiquetasCirculo(ctx, C, 'ψ = ' + fmtG(est.psi), enPlano(am, 50), qq, on);
   CAJAS.forEach(function (c) {
     c.piezas.forEach(function (p) { texto(ctx, p.s, c.x + p.x, c.y + p.y, { font: p.f, align: p.al, base: 'middle', color: p.color }); });
@@ -730,8 +734,8 @@ function textoPie(C) {
   var K = C.K;
   if (!est.pos) return 'Sin posición todas las claves son iguales: la red promedia y no puede saber cuál es ' + TAREAS[est.tarea].nombre + '.';
   if (est.beta === 0) return 'Con β = 0 la consulta no elige: la red promedia.';
-  var u = ((est.psi % 360) + 360) % 360 / PASO_POS, k = Math.round(u) % T;
-  if (Math.abs(normalizar(est.psi - k * PASO_POS)) < TOL_POS)
+  var u = normalizar(est.psi) / PASO_POS, k = Math.round(u) % T;
+  if (Math.abs(difAngular(est.psi - k * PASO_POS)) < TOL_POS)
     return 'La consulta apunta al momento ' + (k + 1) + ' y se lleva el ' + fmtP(K.alfa[k]) + ' del peso; sus dos vecinos, el ' +
            fmtP(K.alfa[(k + T - 1) % T] + K.alfa[(k + 1) % T]) + ' entre los dos.';
   var i = Math.floor(u) % T;
@@ -910,12 +914,13 @@ window.EXPL = {
   VERIF: VERIF, ANCLA: ANCLA, TIRAS: TIRAS, TAREAS: TAREAS, TABLA: TABLA,
   atender: atender, correcta: correcta, errores: errores, reglaCiega: reglaCiega, psiExacto: psiExacto,
   estado: function () { return JSON.parse(JSON.stringify(est)); },
-  fijar: function (o) { for (var k in o) est[k] = o[k]; redibujar(); },
+  fijar: function (o) { for (var k in o) est[k] = o[k]; est.psi = normalizar(est.psi); redibujar(); },
   contador: function () { return document.querySelector('.cuenta b').textContent; },
   salida: function () { var K = calcular().K; return { dice: K.dice ? 'Sí' : 'No', yhat: K.yhat.toFixed(2), r: K.r }; },
   mostrarSolucion: mostrarSolucion, reiniciar: reiniciar, barajar: barajar, calcular: calcular, redibujar: redibujar,
   cajas: function () { return CAJAS.map(function (c) { return { nombre: c.nombre, x: c.x, y: c.y, w: c.w, h: c.h }; }); },
-  lienzo: { w: DIAG_W, h: DIAG_H, tituloAbajo: SEP_Y + 24 }
+  lienzo: { w: DIAG_W, h: DIAG_H, tituloAbajo: SEP_Y + 24 },
+  geom: { cx: CX, cy: CY, punta: RAD - 4 }
 };
 
 })();
