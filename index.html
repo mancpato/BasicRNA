@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BasicRNA — dieciséis páginas para las primeras clases sobre redes neuronales</title>
-<meta name="description" content="Dieciséis páginas interactivas en el navegador para las primeras clases sobre redes neuronales: redes densas, convolucionales y recurrentes, la celda LSTM, el camino de la señal de error en el tiempo y la atención.">
+<title>BasicRNA — diecisiete páginas para las primeras clases sobre redes neuronales</title>
+<meta name="description" content="Diecisiete páginas interactivas en el navegador para las primeras clases sobre redes neuronales: redes densas, convolucionales y recurrentes, la celda LSTM, el camino de la señal de error en el tiempo y la atención.">
 <style>
   /* La paleta y la tipografía son las de las páginas, para que el portal
      se sienta parte del conjunto y no una carátula pegada encima. */
@@ -72,7 +72,7 @@
 
   <h1>BasicRNA</h1>
   <p class="entrada">
-    Dieciséis páginas sueltas para las primeras clases sobre redes neuronales, una
+    Diecisiete páginas sueltas para las primeras clases sobre redes neuronales, una
     idea por página: de una neurona a la red densa, la convolucional, la
     recurrente, la celda LSTM y la atención. Cada una es un archivo HTML único, sin
     dependencias y sin instalación: se abre y dibuja. <strong>Aquí no se
@@ -320,6 +320,22 @@
           elige el momento girando, y la misma tira se contesta bien.
         </p>
         <span class="archivo">ATTN/16-Posicion.html</span>
+      </div>
+    </a>
+
+    <a class="tarjeta" href="ATTN/17-Autoatencion.html">
+      <img src="img/17-Autoatencion.png"
+           alt="Una tira de siete píxeles y, debajo, la matriz de atención de seis filas por siete columnas, con su diagonal oscura; a la derecha de cada fila, su salida, igual o distinto; al lado, el círculo de posiciones con la consulta de una fila.">
+      <div class="cuerpo">
+        <h2>Autoatención</h2>
+        <p>
+          Pregunta cada momento: su consulta es su propia posición girada el
+          mismo ángulo, y la matriz de atención aparece completa, una fila por
+          momento. Con el giro en cero cada momento se mira a sí mismo; un paso
+          atrás corre la diagonal y cada momento compara su píxel con el
+          anterior.
+        </p>
+        <span class="archivo">ATTN/17-Autoatencion.html</span>
       </div>
     </a>
 
