@@ -57,4 +57,4 @@ doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra
 
 - La 17 construida y en el portal (D72, D73), con su arnés `../BasicRNA-trabajo/portal/prueba-17.js` y su medida en `../BasicRNA-trabajo/medida-17/`; sobre 9210658.
 - Sigue la revisión a ojo de la 17; las cuatro teorías del bloque ya están en `ATTN/doc/`.
-- Abierto: los documentos de teoría de `ATTN/doc/` (14 a 17) no están en git; la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Atencion.md`; el enlace USUARIO del pie del portal.
+- Abierto: la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Atencion.md`; el enlace USUARIO del pie del portal.
