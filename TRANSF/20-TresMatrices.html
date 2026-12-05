@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tres matrices desde el mismo vector</title>
+<style>
+  :root {
+    --tinta: #23282e;
+    --tinta-suave: #5c666f;
+    --linea: #d6dbe0;
+    --fondo: #f4f6f8;
+    --papel: #ffffff;
+    --pizarra: #475569;   /* los pesos de atención: se calculan, no son parámetros */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px 14px 14px;
+    background: var(--fondo); color: var(--tinta);
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 2px; letter-spacing: -0.2px; }
+  .entrada { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; max-width: 1150px; }
+
+  /* La barra: el modo, el bloque B_Q, la solución y el reinicio; a la derecha, la pregunta. */
+  .barra {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    margin: 0 0 10px; padding: 6px 12px;
+    background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; font-size: 13.5px;
+  }
+  .barra .sep { width: 1px; align-self: stretch; background: var(--linea); margin: 0 3px; }
+  .barra .rot { color: var(--tinta-suave); font-size: 12.5px; white-space: nowrap; }
+  .barra .grupo { display: inline-flex; align-items: center; gap: 5px; }
+  .barra .grupo.apagado { opacity: 0.45; }
+  .barra .pregunta { margin-left: auto; flex: 0 1 auto; min-width: 0; text-align: right;
+                     color: var(--tinta-suave); font-size: 12.5px; line-height: 1.3; overflow-wrap: break-word; }
+  .barra .pregunta b { color: var(--tinta); font-weight: 600; }
+  label.op { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--linea); border-radius: 6px; cursor: pointer; background: #fbfcfd; white-space: nowrap; }
+  label.op:hover { border-color: #aab4bd; }
+  label.op.puesto { border-color: var(--tinta); background: #eef2f6; font-weight: 600; }
+  label.op input { margin: 0; }
+  button { font: inherit; font-size: 13px; padding: 3px 9px; cursor: pointer; background: #fbfcfd; color: var(--tinta); border: 1px solid #bcc5cd; border-radius: 6px; white-space: nowrap; }
+  button:hover { background: #eef2f6; border-color: #8f9aa3; }
+
+  /* Los deslizadores: β y el mando de a y c. */
+  .ctrl { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
+  .mando { display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
+  .mando .cab { display: flex; gap: 8px; align-items: baseline; }
+  .mando .cab .val { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: auto; }
+  .mando.apagado .pista, .mando.apagado .pista-pie, .mando.apagado .val, .mando.apagado .rot { opacity: 0.5; }
+  .pista { position: relative; height: 22px; }
+  .pista input[type=range] { position: absolute; left: 0; top: 3px; margin: 0; }
+  .hito { position: absolute; top: 0; height: 22px; pointer-events: none; }
+  .hito-cero { width: 2px; background: #4a545d; border-radius: 1px; }
+  .pista-pie { position: relative; height: 15px; font-size: 11.5px; color: #8b959d; }
+  .pista-pie span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 7px; background: #e1e6eb; border: 1px solid #ccd3da; border-radius: 4px; }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px;
+    border-radius: 50%; background: #2f3a44; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #8c97a0; cursor: grab; }
+  input[type=range]:disabled::-webkit-slider-thumb { background: #b9c2ca; cursor: default; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #7aa7d8; }
+  input[type=range]::-moz-range-track {
+    height: 7px; background: #e1e6eb; border: 1px solid #ccd3da; border-radius: 4px; }
+  input[type=range]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%; background: #2f3a44;
+    border: 2px solid #fff; box-shadow: 0 0 0 1px #8c97a0; cursor: grab; }
+  input[type=range]:disabled::-moz-range-thumb { background: #b9c2ca; cursor: default; }
+
+  .tablero { display: flex; flex-wrap: nowrap; gap: 14px; align-items: flex-start; }
+  .caja {
+    background: var(--papel); border: 1px solid var(--linea); border-radius: 8px;
+    padding: 12px 16px 10px;
+  }
+  canvas { display: block; border-radius: 4px; max-width: 100%; }
+  .leyenda { margin-top: 6px; font-size: 12px; line-height: 1.35; color: var(--tinta-suave);
+             display: flex; flex-wrap: wrap; gap: 3px 14px; }
+  .leyenda .it { display: flex; align-items: center; gap: 6px; }
+  .marca { width: 15px; height: 3px; border-radius: 2px; display: inline-block; flex: none; }
+  .llave { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+
+  .panel { font-size: 12.5px; line-height: 1.42; font-variant-numeric: tabular-nums; }
+  .panel .tit { font-weight: 700; font-size: 13.5px; margin: 0 0 1px; }
+  .panel .bloque { margin-bottom: 12px; }
+  .panel .tenue { color: var(--tinta-suave); }
+  .panel .sel { color: #7a4fb4; font-weight: 600; }
+  .cuenta { display: flex; align-items: baseline; gap: 8px; color: var(--tinta-suave); line-height: 1.2; }
+  .cuenta b { font-size: 21px; color: var(--tinta); min-width: 34px; text-align: right; }
+  .pie { margin-top: 6px; font-size: 13px; line-height: 1.42; color: var(--tinta);
+         border-left: 3px solid var(--linea); padding: 1px 0 1px 10px; }
+
+  #fallo {
+    margin: 20px 0; padding: 16px 18px; border-radius: 8px;
+    background: #fdeceb; border: 1px solid #e8a9a3; color: #8f2b22;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+
+<h1>Tres matrices desde el mismo vector</h1>
+<p class="entrada">Cada momento es un <b>solo vector</b>, su palabra y su posición juntas; la consulta, la clave y el valor salen de él con
+<b>tres matrices</b>. Lo que la cabeza busca lo decide W<sub>Q</sub>.<br>
+<span style="white-space:nowrap">q = β·W<sub>Q</sub>·x<sub>5</sub>,&nbsp; k<sub>t</sub> = W<sub>K</sub>·x<sub>t</sub>,&nbsp; v<sub>t</sub> = W<sub>V</sub>·x<sub>t</sub>,&nbsp;
+α<sub>t</sub> = softmax(q·k<sub>t</sub>),&nbsp; ŷ = σ(a·(q̂·o) + c).</span></p>
+
+<div id="raiz"></div>
+
+<script>
+'use strict';
+/*
+Tres matrices desde el mismo vector
+
+Es la VIGÉSIMA página de BasicRNA y la segunda del bloque de transformers. La
+especificación está en el Project de Claude web, en
+claude/ESPEC-20-TresMatrices.md; el plan del bloque, doc/PLAN-transformers.md.
+Construida por Claude Code. No entrena. La teoría, TRANSF/doc/TresMatrices.md,
+la escribe Claude web.
+
+LA IDEA
+En la 14 a la 18 la consulta, la clave y el valor salían de fuentes distintas
+diseñadas a mano. En un transformer cada momento tiene un solo vector x_t, y
+las tres salen de él con tres matrices: q_t = W_Q·x_t, k_t = W_K·x_t,
+v_t = W_V·x_t. Lecciones, en este orden:
+  1. el vector de cada momento junta el plano del símbolo (la tabla de la 19)
+     y el de la posición (el círculo de la 16);
+  2. si W_Q usa la palabra tal cual, el último momento se encuentra a sí mismo
+     y dice «Sí» en todas las tiras que deberían decir «No»;
+  3. W_Q decide qué se busca: reflejar la componente 2 del símbolo convierte
+     «vaca» en una consulta que busca «gato» o «pato»; con eso, 0 errores;
+  4. la misma maquinaria leyendo el plano de la posición es la atención por
+     posición de la 16 y la 17.
+
+EL VECTOR DE CADA MOMENTO (D83)
+Ocho componentes en cuatro planos de R² con nombre: símbolo (1, 2), el renglón
+de E de la 19; posición (3, 4), p_t = (cos((t − 1)·ω), sin((t − 1)·ω)) con
+ω = 72°; lo consultado (5, 6) y la respuesta (7, 8), en cero. La tabla E y el
+vocabulario son los de la 19.
+
+LA TAREA Y LOS DATOS
+¿Apareció antes una palabra del mismo tipo y del otro tamaño que la última?
+Las 8⁵ = 32 768 tiras de 5 palabras (la tira n es n en base 8, la primera
+palabra la cifra más significativa); 22 400 dicen «Sí». La tira cargada abre
+en «melón uva oso coco vaca», que dice «No».
+
+LA RED
+  q = β·W_Q·x_5 (sólo la del último momento); k_t = W_K·x_t; v_t = W_V·x_t
+  α_t = softmax_t(q·k_t); o = Σ_t α_t·v_t
+  z = a·(q̂·o) + c, con q̂ = W_Q·x_5 sin β; ŷ = σ(z); «Sí» con z ≥ 0 (D36)
+Las matrices son de 2 × 8, por bloques de 2 × 2, uno por plano:
+W_Q = [B_Q | P_Q | 0 | 0], W_K = [B_K | P_K | 0 | 0], W_V = [I | 0 | 0 | 0].
+Por contenido: B_K = I, P_Q = P_K = 0, y B_Q es «la palabra misma» (I), «otro
+tamaño» (refleja la componente 2) u «otro tipo» (refleja la componente 1).
+Por posición: B_Q = B_K = 0, P_K = I y P_Q el giro de −ω: la consulta del
+momento 5 apunta a la posición del momento 4. W_V es igual en los dos modos.
+
+LOS CONTROLES
+La barra: el modo, el bloque B_Q (D84: un selector de tres y no un ángulo),
+«Mostrar una solución» (por contenido, «otro tamaño», β = 4, a = 6, c = −4.5)
+y «Reiniciar» (la apertura: «la palabra misma», β = 4, a = 6, c = −4.5, la
+tira cargada; dice «Sí» y se equivoca). β: de 0 a 12, paso 0.01. a y c: un
+clic en su línea la toma el mando, de −6 a 6; ESC la suelta. Un clic en una
+palabra la cambia por la siguiente del vocabulario; con Mayúsculas, por la
+anterior.
+
+EL DIBUJO
+Arriba a la izquierda la tira, con su número de momento y su vector x_t como
+cuatro pares de números (los planos en cero, atenuados); debajo, la fila de
+atención del momento 5, alineada con la tira, en gris pizarra contra el tope 1.
+Un clic en una celda la selecciona: se iluminan la celda, la palabra y su
+vector, y el panel da q·k_t, α_t y α_t·v_t. Arriba a la derecha las tres
+matrices de 2 × 8, con los bloques rotulados por su plano, los bloques en cero
+atenuados y el que elige la consulta marcado. Abajo, la salida: el plano del
+símbolo con las 8 palabras, q̂ y o; el nodo q̂·o, las líneas a y c a la neurona
+(azul o rojo según el signo, grosor contra el tope 6), «Sí» o «No», ŷ y
+«debía decir». En el modo por posición la salida va atenuada y no contesta.
+El pie: una o dos frases según el estado (D75 en la serie), verificadas al
+montar. Todos los textos del lienzo son cajas medidas; los nombres del plano
+de la salida prueban lados hasta caber. Las cajas dibujadas quedan en CAJAS;
+prueba-20.js las revisa.
+
+EL ANCLA
+Un descriptor por momento (su palabra y su vector), por celda de la fila (el
+α que lee), por bloque de las matrices (su matriz y su plano, y sus entradas
+salen del mismo arreglo con que se calcula) y por línea de salida (el
+parámetro que mueve: a sale de q̂·o, c del triángulo).
+
+LO QUE SE VERIFICA ANTES DE MONTAR (si algo falla, no se crea ningún lienzo)
+1. El ancla: celdas, momentos, bloques y líneas; o recalculado desde las
+   celdas es o bit a bit. Control: con las celdas corridas un lugar, rechaza.
+2. Los bloques: q, k y v con las matrices de 2 × 8 son, bit a bit, los
+   calculados bloque por bloque; por contenido q no cambia al alterar la
+   posición, y por posición no cambia al alterar el símbolo. Control: con B_Q
+   puesto en el plano de la posición, q sí cambia.
+3. La fila suma 1 en todas las tiras, salvo 1e−12. Control: sin normalizar,
+   se aparta.
+4. Las cifras de la especificación, incluidas la tira cargada y el modo por
+   posición. Las cuentas sobre las 32 768 tiras van por una ruta rápida
+   (productos por palabra ya calculados), que antes se compara bit a bit con
+   la red en una muestra de tiras. Control: la solución con «la palabra
+   misma» no da 0.
+5. El pie: cada regla dice algo cierto en una rejilla de estados, contado
+   aparte. Control: un pie que dice «0 errores» con «otro tamaño» sin contar
+   se rechaza.
+
+CIFRAS MEDIDAS
+Por Claude en el chat (Python con numpy, binary64) el 4 dic 2026, sobre todas
+las tiras, y otra vez por Claude Code en Node.js el mismo día; esta página las
+vuelve a calcular al montar.
+
+Aritmética nativa de JavaScript, binary64. Un solo archivo, sin dependencias,
+sin build; se abre con doble clic y dibuja con canvas 2D.
+
+Prof. Miguel Ángel Norzagaray Cosío
+*/
+
+(function () {
+
+/* ── Constantes ────────────────────────────────────────────────────────────*/
+var V = 8, T = 5, N_TIRAS = 32768, OMEGA = 2 * Math.PI / T, D = 8;
+var PALABRAS = ['vaca', 'oso', 'gato', 'pato', 'melón', 'coco', 'uva', 'fresa'];
+/* La tabla E de la 19, sin cambio. */
+var E = [[0.80, 0.90], [0.95, 0.70], [0.90, -0.75], [0.70, -0.90],
+         [-0.85, 0.85], [-0.70, 0.95], [-0.90, -0.80], [-0.75, -0.70]];
+function tipo(w) { return w < 4 ? 0 : 1; }          /* animal o fruta */
+function tamano(w) { return (w >> 1) & 1; }         /* grande o chico */
+var PLANOS = ['símbolo', 'posición', 'lo consultado', 'la respuesta'];
+var BQ = { misma: [[1, 0], [0, 1]], tamano: [[1, 0], [0, -1]], tipo: [[-1, 0], [0, 1]] };
+var NOMBRE_BQ = { misma: 'la palabra misma', tamano: 'otro tamaño', tipo: 'otro tipo' };
+var BETA_MAX = 12, BETA_PASO = 0.01, RANGO_MIN = -6, RANGO_MAX = 6, PASO = 0.01;
+var I_A = 0, I_C = 1, NOMBRES = ['a, peso de q̂·o', 'c, sesgo de la salida'];
+var INICIAL = { modo: 'contenido', bq: 'misma', beta: 4, u: [6, -4.5] };
+var SOL = { modo: 'contenido', bq: 'tamano', beta: 4, u: [6, -4.5] };
+var TIRA_INICIAL = [4, 6, 1, 5, 0];                 /* melón uva oso coco vaca */
+var PREGUNTA = '¿Apareció antes una palabra del mismo tipo y del otro tamaño que la última?';
+/* Las cifras de la especificación; la página las recalcula al montar. */
+var CIFRAS = { si: 22400, errores: { misma: 10368, tamano: 0, tipo: 16640 }, maxNo: '0.4125', tiraMaxNo: '1,1,1,1,1', minSi: '1.106',
+               betaMin: 1.63, betaAntes: 1.62, erroresAntes: 108, confianza: '0.883', beta0: 18808,
+               cargada: { misma: { z: '3.985', a5: '0.555' }, tamano: { z: '-4.269', alfa: '0.001,0.313,0.526,0.001,0.159' }, tipo: { z: '4.038' } },
+               posicion: '0.0006,0.0006,0.0559,0.8869,0.0559', alfa4: '0.887' };
+var TOPE_ALFA = 1, TOL_CAPTURA = 6, MARGEN_SEPARACION = 2.5;
+
+/* ── Los datos ─────────────────────────────────────────────────────────────*/
+var TIRAS = [];
+for (var n0 = 0; n0 < N_TIRAS; n0++) { var x0 = [], m0 = n0; for (var i0 = 0; i0 < T; i0++) { x0.unshift(m0 % V); m0 = Math.floor(m0 / V); } TIRAS.push(x0); }
+function correcta(x) { var u = x[T - 1]; for (var t = 0; t < T - 1; t++) if (tipo(x[t]) === tipo(u) && tamano(x[t]) !== tamano(u)) return 1; return 0; }
+
+/* ── El vector de cada momento y las matrices ──────────────────────────────*/
+function posicion(t) { return [Math.cos(t * OMEGA), Math.sin(t * OMEGA)]; }
+function vectorX(w, t) { var p = posicion(t); return [E[w][0], E[w][1], p[0], p[1], 0, 0, 0, 0]; }
+var CERO = [[0, 0], [0, 0]], ID = [[1, 0], [0, 1]];
+var GIRO = [[Math.cos(-OMEGA), -Math.sin(-OMEGA)], [Math.sin(-OMEGA), Math.cos(-OMEGA)]];
+/* Los bloques de 2 × 2 de cada matriz, en el orden de los planos. */
+function bloques(p) {
+  var c = p.modo === 'contenido';
+  return { Q: [c ? BQ[p.bq] : CERO, c ? CERO : GIRO, CERO, CERO],
+           K: [c ? ID : CERO, c ? CERO : ID, CERO, CERO],
+           V: [ID, CERO, CERO, CERO] };
+}
+function componer(bl) { return [0, 1].map(function (r) { var f = []; bl.forEach(function (B) { f.push(B[r][0], B[r][1]); }); return f; }); }
+function matrices(p) { var b = bloques(p); return { Q: componer(b.Q), K: componer(b.K), V: componer(b.V) }; }
+function porVector(W, x) { return W.map(function (f) { var s = 0; for (var j = 0; j < D; j++) s += f[j] * x[j]; return s; }); }
+function punto(a, b) { return a[0] * b[0] + a[1] * b[1]; }
+
+/* ── La red ────────────────────────────────────────────────────────────────
+   Antes de la exponencial se resta el mayor puntaje. p: { modo, bq, beta, u: [a, c] } */
+function sig(z) { return 1 / (1 + Math.exp(-z)); }
+function atender(x, p, M) {
+  M = M || matrices(p);
+  var X = x.map(function (w, t) { return vectorX(w, t); });
+  var qh = porVector(M.Q, X[T - 1]), q = [p.beta * qh[0], p.beta * qh[1]];
+  var k = X.map(function (v) { return porVector(M.K, v); }), v = X.map(function (y) { return porVector(M.V, y); });
+  var s = k.map(function (kk) { return punto(q, kk); }), mayor = -Infinity, Z = 0, t, alfa = [], o = [0, 0];
+  for (t = 0; t < T; t++) if (s[t] > mayor) mayor = s[t];
+  for (t = 0; t < T; t++) { alfa.push(Math.exp(s[t] - mayor)); Z += alfa[t]; }
+  for (t = 0; t < T; t++) { alfa[t] /= Z; o[0] += alfa[t] * v[t][0]; o[1] += alfa[t] * v[t][1]; }
+  var r = punto(qh, o), z = p.u[I_A] * r + p.u[I_C];
+  return { X: X, qh: qh, q: q, k: k, v: v, s: s, alfa: alfa, o: o, r: r, z: z, yhat: sig(z), dice: z >= 0 ? 1 : 0 };
+}
+
+/* ── La ruta rápida ────────────────────────────────────────────────────────
+   Por contenido, k_t y v_t dependen sólo de la palabra y q̂ sólo de la última:
+   se calculan una vez por palabra, con las mismas matrices, y cada tira hace
+   las mismas operaciones que atender() en el mismo orden. Da r para las 32 768
+   tiras; la verificación 4 la compara bit a bit con atender(). */
+function rArreglo(bq, beta) {
+  var p = { modo: 'contenido', bq: bq, beta: beta, u: [0, 0] }, M = matrices(p), Q = [], QH = [], K = [], VV = [], w, t;
+  for (w = 0; w < V; w++) {
+    QH.push(porVector(M.Q, vectorX(w, T - 1))); Q.push([beta * QH[w][0], beta * QH[w][1]]);
+    K.push(porVector(M.K, vectorX(w, 0))); VV.push(porVector(M.V, vectorX(w, 0)));
+  }
+  var R = new Float64Array(N_TIRAS), s = [0, 0, 0, 0, 0], ex = [0, 0, 0, 0, 0];
+  for (var n = 0; n < N_TIRAS; n++) {
+    var x = TIRAS[n], q = Q[x[T - 1]], mayor = -Infinity, Z = 0, o0 = 0, o1 = 0, a;
+    for (t = 0; t < T; t++) { s[t] = q[0] * K[x[t]][0] + q[1] * K[x[t]][1]; if (s[t] > mayor) mayor = s[t]; }
+    for (t = 0; t < T; t++) { ex[t] = Math.exp(s[t] - mayor); Z += ex[t]; }
+    for (t = 0; t < T; t++) { a = ex[t] / Z; o0 += a * VV[x[t]][0]; o1 += a * VV[x[t]][1]; }
+    var qh = QH[x[T - 1]]; R[n] = qh[0] * o0 + qh[1] * o1;
+  }
+  return R;
+}
+var CORRECTA = new Uint8Array(N_TIRAS);
+TIRAS.forEach(function (x, n) { CORRECTA[n] = correcta(x); });
+function contarErrores(R, a, c) { var e = 0; for (var n = 0; n < N_TIRAS; n++) if ((a * R[n] + c >= 0 ? 1 : 0) !== CORRECTA[n]) e++; return e; }
+/* Los arreglos r ya calculados, por bloque y β. */
+var CACHE_R = {};
+function rDe(bq, beta) { var k = bq + ':' + beta; if (!CACHE_R[k]) CACHE_R[k] = rArreglo(bq, beta); return CACHE_R[k]; }
+function errores(p) { return p.modo === 'contenido' ? contarErrores(rDe(p.bq, p.beta), p.u[I_A], p.u[I_C]) : null; }
+
+/* ── Geometría ─────────────────────────────────────────────────────────────*/
+var DIAG_W = 784, DIAG_H = 574;
+var XA = 132, PASO_X = 70, PAL_Y = 34, PAL_W = 62, PAL_H = 24, MOM_Y = 70, VEC_Y = 86, VEC_FILA = 15, VEC_PLANO = 36, VEC_W = 56;
+var FILA_Y = 236, CEL_W = 60, CEL_H = 34;
+var MAT_X = 494, MAT_Y = 58, MCEL = 34, MGAP = 6, MFILA = 17, MSEP = 46;
+var SEP_Y = 292, PCX = 140, PCY = 444, PESC = 88;
+var RX = 336, R_R = 18, OUT_X = 470, OUT_R = 18, CY = 444, TRI_Y = CY + 92, TB = 9;
+function xCol(t) { return XA + t * PASO_X; }
+function yPlano(k) { return VEC_Y + k * VEC_PLANO; }
+function xBloque(k) { return MAT_X + k * (2 * MCEL + MGAP); }
+function yMatriz(m) { return MAT_Y + m * MSEP; }
+
+/* ── EL ANCLA ──────────────────────────────────────────────────────────────*/
+var MATS = ['Q', 'K', 'V'];
+function lineasSalida() {
+  return [{ idx: I_A, ax: RX + R_R + 2, ay: CY, bx: OUT_X - OUT_R - 2, by: CY },
+          { idx: I_C, ax: OUT_X, ay: TRI_Y - TB, bx: OUT_X, by: CY + OUT_R + 2 }];
+}
+function construirAncla() {
+  var cols = [], celdas = [], bls = [];
+  for (var t = 0; t < T; t++) {
+    cols.push({ t: t, x: xCol(t), palabra: { x: xCol(t) - PAL_W / 2, y: PAL_Y - PAL_H / 2, w: PAL_W, h: PAL_H },
+                vector: { x: xCol(t) - VEC_W / 2, y: VEC_Y - 9, w: VEC_W, h: 4 * VEC_PLANO - 6 } });
+    celdas.push({ t: t, x: xCol(t) - CEL_W / 2, y: FILA_Y, w: CEL_W, h: CEL_H });
+  }
+  MATS.forEach(function (m, mi) { for (var k = 0; k < 4; k++) bls.push({ m: m, plano: k, x: xBloque(k), y: yMatriz(mi), w: 2 * MCEL, h: 2 * MFILA }); });
+  return { cols: cols, celdas: celdas, bloques: bls, lineas: lineasSalida() };
+}
+/* La entrada (r, c) de un bloque dibujado, leída del arreglo con que se calcula. */
+function entrada(M, b, r, c) { return M[b.m][r][2 * b.plano + c]; }
+function distanciaPuntoSegmento(px, py, ax, ay, bx, by) {
+  var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, t = L2 === 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / L2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+/* La regla de la página 2: ante la duda no se selecciona nada. */
+function lineaEn(lineas, px, py) {
+  var d = lineas.map(function (l) { return { idx: l.idx, d: distanciaPuntoSegmento(px, py, l.ax, l.ay, l.bx, l.by) }; })
+                .sort(function (a, b) { return a.d - b.d; });
+  if (d[0].d > TOL_CAPTURA || d[1].d < 2 * d[0].d || d[1].d - d[0].d < MARGEN_SEPARACION) return null;
+  return d[0].idx;
+}
+function verificarAncla(a) {
+  if (a.cols.length !== T || a.celdas.length !== T || a.bloques.length !== 12 || a.lineas.length !== 2) throw new Error('ancla: faltan piezas');
+  a.cols.forEach(function (c, t) {
+    if (c.t !== t || c.x !== xCol(t)) throw new Error('ancla: la columna ' + (t + 1) + ' no es la del momento ' + (t + 1));
+    if (Math.abs(c.palabra.x + c.palabra.w / 2 - c.x) > 1e-9 || Math.abs(c.vector.x + c.vector.w / 2 - c.x) > 1e-9) throw new Error('ancla: la palabra o el vector del momento ' + (t + 1) + ' no están en su columna');
+  });
+  a.celdas.forEach(function (c, t) {
+    if (c.t !== t) throw new Error('ancla: la celda ' + (t + 1) + ' no lee el α del momento ' + (t + 1));
+    if (Math.abs(c.x + c.w / 2 - a.cols[t].x) > 1e-9) throw new Error('ancla: la celda ' + (t + 1) + ' no está bajo su palabra');
+    if (t > 0 && !(a.celdas[t - 1].x + a.celdas[t - 1].w < c.x)) throw new Error('ancla: las celdas ' + t + ' y ' + (t + 1) + ' se tocan');
+  });
+  a.bloques.forEach(function (b, i) {
+    var mi = Math.floor(i / 4), k = i % 4;
+    if (b.m !== MATS[mi] || b.plano !== k || b.x !== xBloque(k) || b.y !== yMatriz(mi)) throw new Error('ancla: el bloque ' + (k + 1) + ' de W_' + MATS[mi] + ' no es el del plano «' + PLANOS[k] + '»');
+  });
+  /* Cada bloque dibujado lee de la matriz con que se calcula, y es el bloque de su plano. */
+  [INICIAL, SOL, { modo: 'contenido', bq: 'tipo' }, { modo: 'posicion', bq: 'misma' }].forEach(function (p) {
+    var M = matrices(p), B = bloques(p);
+    a.bloques.forEach(function (b) {
+      for (var r = 0; r < 2; r++) for (var c = 0; c < 2; c++)
+        if (entrada(M, b, r, c) !== B[b.m][b.plano][r][c]) throw new Error('ancla: el bloque «' + PLANOS[b.plano] + '» de W_' + b.m + ' no lee sus entradas');
+    });
+  });
+  var L = {}; a.lineas.forEach(function (l) { L[l.idx] = l; });
+  if (!L[I_A] || L[I_A].ax !== RX + R_R + 2 || L[I_A].ay !== CY) throw new Error('ancla: la línea de a no sale de q̂·o');
+  if (!L[I_C] || L[I_C].ay !== TRI_Y - TB || L[I_C].ax !== OUT_X) throw new Error('ancla: la línea de c no sale del triángulo');
+  a.lineas.forEach(function (l) {
+    if (lineaEn(a.lineas, (l.ax + l.bx) / 2, (l.ay + l.by) / 2) !== l.idx) throw new Error('ancla: el punto medio de la línea ' + NOMBRES[l.idx] + ' no la selecciona');
+  });
+  if (lineaEn(a.lineas, OUT_X, CY) !== null) throw new Error('ancla: en el centro de la salida, donde llegan las líneas, se selecciona algo');
+  return a;
+}
+var ANCLA = null;
+
+/* ── El pie ────────────────────────────────────────────────────────────────
+   Una o dos frases según el estado (D75 en la serie). Reglas, en este orden:
+   por posición (con β = 0, promedia); β = 0; «la palabra misma»; «otro tipo»;
+   «otro tamaño» con 0 errores y con errores. Con «la palabra misma», la frase
+   de la especificación sólo cuando la salida dice «Sí» en todas las tiras
+   «No» (D85); si no, cuántos errores. Cada una se verifica al montar (5). */
+var PIE = {
+  promedia: 'Con β = 0 la consulta no elige: promedia la tira.',
+  posicion: 'W_Q y W_K leen la posición: la consulta del último momento mira al anterior, como en la 17.',
+  misma: 'La consulta es la última palabra tal cual: se encuentra a sí misma y contesta «Sí» aunque no haya nada antes.',
+  tipo: 'W_Q refleja la componente 1: busca el mismo tamaño y el otro tipo, que no es lo que se pregunta.',
+  tamano: 'W_Q refleja la componente 2: la consulta busca el mismo tipo y el otro tamaño, y ya no se encuentra a sí misma.'
+};
+function tiras(n) { return n === 1 ? '1 tira' : n + ' tiras'; }
+function textoPie(p, e, siEnTodasNo) {
+  if (p.modo === 'posicion') return p.beta === 0 ? PIE.promedia : PIE.posicion;
+  if (p.beta === 0) return PIE.promedia;
+  if (p.bq === 'misma') return siEnTodasNo ? PIE.misma : 'La consulta es la última palabra tal cual: busca su misma palabra, y con estos β, a y c la salida se equivoca en ' + tiras(e) + '.';
+  if (p.bq === 'tipo') return PIE.tipo;
+  return e === 0 ? PIE.tamano : 'W_Q busca lo que se pregunta, pero con estos β, a y c la salida se equivoca en ' + tiras(e) + '.';
+}
+/* ¿La salida dice «Sí» en todas las tiras «No»? */
+function siEnTodasNo(R, a, c) { for (var n = 0; n < N_TIRAS; n++) if (!CORRECTA[n] && !(a * R[n] + c >= 0)) return false; return true; }
+
+/* ── Las verificaciones ────────────────────────────────────────────────────*/
+var VERIF = {};
+function rechaza(fn) { try { fn(); return false; } catch (e) { return true; } }
+function copiaP(p, cambios) { var q = { modo: p.modo, bq: p.bq, beta: p.beta, u: p.u.slice() }; for (var k in cambios) q[k] = cambios[k]; return q; }
+function mul2(B, v) { return [B[0][0] * v[0] + B[0][1] * v[1], B[1][0] * v[0] + B[1][1] * v[1]]; }
+function suma2(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
+/* La palabra del vocabulario más compatible con q̂(w), por la fórmula explícita. */
+function buscada(bq, w) {
+  var qh = mul2(BQ[bq], E[w]), mejor = -1, mv = -Infinity;
+  for (var j = 0; j < V; j++) { var s = qh[0] * E[j][0] + qh[1] * E[j][1]; if (s > mv) { mv = s; mejor = j; } }
+  return mejor;
+}
+function verificar() {
+  var t0 = performance.now(), i, n, t;
+  var MUESTRA = [TIRA_INICIAL]; for (n = 0; n < N_TIRAS; n += 97) MUESTRA.push(TIRAS[n]);
+  var ESTADOS = [INICIAL, SOL, copiaP(SOL, { bq: 'tipo' }), copiaP(SOL, { modo: 'posicion' }), copiaP(SOL, { beta: 0 }), copiaP(SOL, { beta: 12, u: [-3, 2] })];
+
+  /* 1. El ancla, y su control con las celdas corridas */
+  ANCLA = verificarAncla(construirAncla());
+  var corrida = construirAncla(); corrida.celdas.forEach(function (c) { c.t = (c.t + 1) % T; });
+  if (!rechaza(function () { verificarAncla(corrida); })) throw new Error('el control del ancla no falló: con las celdas corridas un lugar tendría que rechazar');
+  ESTADOS.forEach(function (p) {
+    MUESTRA.slice(0, 40).forEach(function (x) {
+      var K = atender(x, p), o = [0, 0];
+      ANCLA.celdas.forEach(function (c) { o[0] += K.alfa[c.t] * K.v[c.t][0]; o[1] += K.alfa[c.t] * K.v[c.t][1]; });
+      if (o[0] !== K.o[0] || o[1] !== K.o[1]) throw new Error('ancla: o recalculado desde las celdas no es o');
+    });
+  });
+  VERIF.ancla = { control: true };
+
+  /* 2. Los bloques: la matriz de 2 × 8 contra bloque por bloque; lo que no lee no cambia q */
+  function porBloques(Bl, x) { return suma2(mul2(Bl[0], [x[0], x[1]]), mul2(Bl[1], [x[2], x[3]])); }
+  function qDe(W, x) { return porVector(W, x); }
+  var difiereC = 0;
+  ESTADOS.forEach(function (p) {
+    var M = matrices(p), B = bloques(p);
+    MUESTRA.forEach(function (x) {
+      for (t = 0; t < T; t++) {
+        var X = vectorX(x[t], t);
+        [['Q', M.Q, B.Q], ['K', M.K, B.K], ['V', M.V, B.V]].forEach(function (m) {
+          var a = porVector(m[1], X), b = porBloques(m[2], X);
+          if (a[0] !== b[0] || a[1] !== b[1]) throw new Error('los bloques: ' + m[0].toLowerCase() + ' con la matriz de 2 × 8 no es ' + m[0].toLowerCase() + ' bloque por bloque');
+        });
+        var Y = X.slice();
+        if (p.modo === 'contenido') { Y[2] = 0.3 - Y[2]; Y[3] = -0.7 + Y[3]; } else { Y[0] = 0.4 - Y[0]; Y[1] = 0.2 + Y[1]; }
+        var q1 = qDe(M.Q, X), q2 = qDe(M.Q, Y);
+        if (q1[0] !== q2[0] || q1[1] !== q2[1]) throw new Error('los bloques: en el modo ' + p.modo + ' q cambia al alterar el plano que no lee');
+        if (p.modo === 'contenido') {
+          var mal = componer([CERO, BQ[p.bq], CERO, CERO]), Z = X.slice(); Z[2] = 0.3 - Z[2]; Z[3] = -0.7 + Z[3];
+          var c1 = qDe(mal, X), c2 = qDe(mal, Z);
+          if (c1[0] !== c2[0] || c1[1] !== c2[1]) difiereC++;
+        }
+      }
+    });
+  });
+  if (!difiereC) throw new Error('el control de los bloques no falló: con B_Q en el plano de la posición, q tendría que cambiar al alterar la posición');
+  VERIF.bloques = { control: difiereC };
+
+  /* 3. La fila suma 1 en todas las tiras; el control, sin normalizar */
+  var peor = 0, peorC = 0;
+  [copiaP(SOL, { beta: 12 }), copiaP(SOL, { modo: 'posicion', beta: 12 })].forEach(function (p) {
+    var M = matrices(p);
+    TIRAS.forEach(function (x) {
+      var K = atender(x, p, M), sm = 0, smC = 0, mayor = Math.max.apply(null, K.s);
+      K.alfa.forEach(function (a) { sm += a; });
+      K.s.forEach(function (s) { smC += Math.exp(s - mayor); });
+      peor = Math.max(peor, Math.abs(sm - 1)); peorC = Math.max(peorC, Math.abs(smC - 1));
+    });
+  });
+  if (!(peor <= 1e-12)) throw new Error('la fila no suma 1: se aparta ' + peor);
+  if (!(peorC > 1e-12)) throw new Error('el control de la fila no falló: sin normalizar tendría que apartarse de 1');
+  VERIF.fila = { suma: peor, control: peorC };
+
+  /* 4. Las cifras. Primero, la ruta rápida contra la red, bit a bit. */
+  ['misma', 'tamano', 'tipo'].forEach(function (bq) {
+    [0, 1.62, 4, 12].forEach(function (beta) {
+      var R = rDe(bq, beta), p = { modo: 'contenido', bq: bq, beta: beta, u: [0, 0] }, M = matrices(p);
+      for (n = 0; n < N_TIRAS; n += 97) if (atender(TIRAS[n], p, M).r !== R[n]) throw new Error('las cifras: la ruta rápida no da el r de la red en la tira ' + n);
+    });
+  });
+  var si = 0; for (n = 0; n < N_TIRAS; n++) si += CORRECTA[n];
+  if (si !== CIFRAS.si) throw new Error('las cifras: ' + si + ' tiras dicen «Sí», y el texto dice 22 400');
+  var eB = {};
+  ['misma', 'tamano', 'tipo'].forEach(function (bq) {
+    eB[bq] = contarErrores(rDe(bq, 4), 6, -4.5);
+    if (eB[bq] !== CIFRAS.errores[bq]) throw new Error('las cifras: con «' + NOMBRE_BQ[bq] + '», β = 4, a = 6, c = −4.5 da ' + eB[bq] + ' errores, y el texto dice ' + CIFRAS.errores[bq]);
+  });
+  var R4 = rDe('tamano', 4), maxNo = -Infinity, nMax = -1, minSi = Infinity;
+  for (n = 0; n < N_TIRAS; n++) { if (CORRECTA[n]) minSi = Math.min(minSi, R4[n]); else if (R4[n] > maxNo) { maxNo = R4[n]; nMax = n; } }
+  if (maxNo.toFixed(4) !== CIFRAS.maxNo || TIRAS[nMax].join() !== CIFRAS.tiraMaxNo || minSi.toFixed(3) !== CIFRAS.minSi)
+    throw new Error('las cifras: en las «No» q̂·o llega a ' + maxNo + ' (tira ' + TIRAS[nMax].join() + ') y en las «Sí» baja a ' + minSi);
+  for (var b100 = 100; b100 <= 1200; b100 += 50) {
+    var Rb = rDe('tamano', b100 / 100), mx = -Infinity, mn = Infinity;
+    for (n = 0; n < N_TIRAS; n++) { if (CORRECTA[n]) mn = Math.min(mn, Rb[n]); else mx = Math.max(mx, Rb[n]); }
+    if (!(mx < mn)) throw new Error('las cifras: con «otro tamaño», β = ' + b100 / 100 + ' y el mejor umbral no da 0 errores');
+  }
+  var eMin = contarErrores(rDe('tamano', CIFRAS.betaMin), 6, -4.5), eAntes = contarErrores(rDe('tamano', CIFRAS.betaAntes), 6, -4.5);
+  if (eMin !== 0 || eAntes !== CIFRAS.erroresAntes) throw new Error('las cifras: con el umbral 0.75, β = 1.63 da ' + eMin + ' y β = 1.62 da ' + eAntes);
+  var conf = 1;
+  for (n = 0; n < N_TIRAS; n++) { var y = sig(6 * R4[n] - 4.5); conf = Math.min(conf, CORRECTA[n] ? y : 1 - y); }
+  if (conf.toFixed(3) !== CIFRAS.confianza) throw new Error('las cifras: la confianza mínima de la solución es ' + conf);
+  var e0 = contarErrores(rDe('tamano', 0), 1, -0.5);
+  if (e0 !== CIFRAS.beta0) throw new Error('las cifras: con β = 0 y el umbral 0.5 da ' + e0 + ' errores');
+  var Kc = {};
+  ['misma', 'tamano', 'tipo'].forEach(function (bq) { Kc[bq] = atender(TIRA_INICIAL, copiaP(SOL, { bq: bq })); });
+  var f3 = function (v) { return v.toFixed(3); };
+  if (correcta(TIRA_INICIAL) !== 0 || Kc.misma.z.toFixed(3) !== CIFRAS.cargada.misma.z || Kc.misma.alfa[4].toFixed(3) !== CIFRAS.cargada.misma.a5 || Kc.misma.dice !== 1 ||
+      Kc.tamano.z.toFixed(3) !== CIFRAS.cargada.tamano.z || Kc.tamano.alfa.map(f3).join() !== CIFRAS.cargada.tamano.alfa || Kc.tamano.dice !== 0 ||
+      Kc.tipo.z.toFixed(3) !== CIFRAS.cargada.tipo.z || Kc.tipo.dice !== 1)
+    throw new Error('las cifras: la tira cargada no da lo que dice el texto');
+  var Kp = atender(TIRA_INICIAL, copiaP(SOL, { modo: 'posicion' }));
+  if (Kp.alfa.map(function (v) { return v.toFixed(4); }).join() !== CIFRAS.posicion || Kp.alfa[3].toFixed(3) !== CIFRAS.alfa4) throw new Error('las cifras: el modo por posición da α = ' + Kp.alfa.join(', '));
+  if (!(eB.misma > 0)) throw new Error('el control de las cifras no falló: la solución con «la palabra misma» tendría que equivocarse');
+  VERIF.cifras = { errores: eB, maxNo: maxNo, minSi: minSi, betaMin: eMin, betaAntes: eAntes, confianza: conf, beta0: e0,
+                   cargada: { misma: Kc.misma.z, tamano: Kc.tamano.z, tipo: Kc.tipo.z }, posicion: Kp.alfa, control: eB.misma };
+
+  /* 5. El pie, en una rejilla: modo, bloque, β, a y c (y en el modo por posición,
+     varias tiras). Lo que dice cada frase se cuenta aparte. */
+  var malos = 0, rechazos = 0, estados = 0, vistos = {};
+  /* Lo que se cuenta aparte, una vez por estado: errores, y cuántas «No» dicen «Sí». */
+  function cuentas(p) {
+    if (p.modo !== 'contenido' || p.beta === 0) return null;
+    var R = rDe(p.bq, p.beta), e = 0, siNo = 0, nNo = 0;
+    for (n = 0; n < N_TIRAS; n++) { var d = p.u[I_A] * R[n] + p.u[I_C] >= 0 ? 1 : 0; if (d !== CORRECTA[n]) e++; if (!CORRECTA[n]) { nNo++; if (d) siNo++; } }
+    return { e: e, siNo: siNo, nNo: nNo };
+  }
+  function pieCierto(p, x, texto, cu) {
+    var K = atender(x, p), m;
+    if (texto === PIE.promedia) return p.beta === 0 && K.alfa.every(function (a) { return Math.abs(a - 1 / T) < 1e-12; });
+    if (texto === PIE.posicion) {
+      var s = [], mayor = 0; for (t = 0; t < T; t++) { s.push(Math.cos((t - (T - 2)) * OMEGA)); if (s[t] > s[mayor]) mayor = t; }
+      return p.modo === 'posicion' && p.beta > 0 && mayor === T - 2 && K.alfa.every(function (a, tt) { return tt === T - 2 || a < K.alfa[T - 2]; });
+    }
+    if (!cu) return false;
+    var e = cu.e, siNo = cu.siNo, nNo = cu.nNo;
+    var todos = function (f) { for (var w = 0; w < V; w++) if (!f(buscada(p.bq, w), w)) return false; return true; };
+    if (texto === PIE.misma) return p.bq === 'misma' && siNo === nNo;
+    if (texto === PIE.tipo) return p.bq === 'tipo' && todos(function (j, w) { return tipo(j) !== tipo(w) && tamano(j) === tamano(w); });
+    if (texto === PIE.tamano) return p.bq === 'tamano' && e === 0 && todos(function (j, w) { return tipo(j) === tipo(w) && tamano(j) !== tamano(w); });
+    if ((m = /se equivoca en (\d+) tiras?\.$/.exec(texto))) {
+      if (Number(m[1]) !== e || e === 0) return false;
+      if (/^La consulta es la última palabra tal cual: busca su misma palabra/.test(texto)) return p.bq === 'misma' && siNo < nNo;
+      return p.bq === 'tamano';
+    }
+    return false;
+  }
+  function pieMal(p, e, sn) { return p.modo === 'contenido' && p.beta !== 0 && p.bq === 'tamano' ? PIE.tamano : textoPie(p, e, sn); }
+  ['misma', 'tamano', 'tipo'].forEach(function (bq) {
+    [0, 0.5, 1, 1.62, 1.63, 4, 12].forEach(function (beta) {
+      var R = rDe(bq, beta);
+      [-6, -3, 0, 3, 6].forEach(function (a) {
+        [-6, -4.5, -3, 0, 3, 6].forEach(function (c) {
+          var p = { modo: 'contenido', bq: bq, beta: beta, u: [a, c] }, e = contarErrores(R, a, c), sn = siEnTodasNo(R, a, c);
+          var cu = cuentas(p);
+          estados++; vistos[textoPie(p, e, sn).slice(0, 30)] = true;
+          if (!pieCierto(p, TIRA_INICIAL, textoPie(p, e, sn), cu)) malos++;
+          if (!pieCierto(p, TIRA_INICIAL, pieMal(p, e, sn), cu)) rechazos++;
+        });
+      });
+    });
+  });
+  [0, 0.5, 4, 12].forEach(function (beta) {
+    [TIRA_INICIAL, TIRAS[0], TIRAS[12345], TIRAS[32767]].forEach(function (x) {
+      var p = { modo: 'posicion', bq: 'misma', beta: beta, u: [6, -4.5] };
+      estados++; vistos[textoPie(p, null, false).slice(0, 30)] = true;
+      if (!pieCierto(p, x, textoPie(p, null, false), null)) malos++;
+    });
+  });
+  if (malos) throw new Error('el pie: en ' + malos + ' estados de la rejilla dice algo que no es cierto');
+  if (!rechazos) throw new Error('el control del pie no falló: decir «0 errores» con «otro tamaño» sin contar tendría que rechazarse');
+  VERIF.pie = { estados: estados, frases: Object.keys(vistos).length, control: rechazos };
+
+  VERIF.ms = performance.now() - t0;
+}
+
+/* ── El estado ─────────────────────────────────────────────────────────────*/
+var est = { modo: INICIAL.modo, bq: INICIAL.bq, beta: INICIAL.beta, u: INICIAL.u.slice(), x: TIRA_INICIAL.slice(),
+            sel: null, sobre: null, param: null, sobreParam: null };
+function calcular() { return { x: est.x, K: atender(est.x, est), M: matrices(est), y: correcta(est.x) }; }
+function esSolucion() { return est.modo === SOL.modo && est.bq === SOL.bq && est.beta === SOL.beta && est.u.join() === SOL.u.join(); }
+
+/* ── Formato ───────────────────────────────────────────────────────────────*/
+var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+function fmt(v, d) { var t = Math.abs(v).toFixed(d); return (v < 0 && Number(t) !== 0 ? '−' : '') + t; }
+function fmtS(v, d) { var t = Math.abs(v).toFixed(d); return (Number(t) === 0 ? '' : v < 0 ? '−' : '+') + t; }
+/* Una entrada de matriz o de vector: entero tal cual, si no con dos decimales. */
+function fmtE(v) { return Math.abs(v - Math.round(v)) < 1e-12 ? fmt(Math.round(v), 0) : fmt(v, 2); }
+function fmtA(a) {
+  if (a > 0 && a < 5e-4) {
+    var e = Math.floor(Math.log10(a)), m = a / Math.pow(10, e);
+    if (m >= 9.95) { m /= 10; e++; }
+    return m.toFixed(1) + '·10' + String(e).split('').map(function (c) { return SUP[c]; }).join('');
+  }
+  return (a > 0.99 || a < 0.01) ? a.toFixed(4) : a.toFixed(3);
+}
+function fmtMiles(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+/* ── Dibujo ────────────────────────────────────────────────────────────────*/
+var COLOR_CLASE = ['#4b8bbe', '#e8825a'], BORDE_CLASE = ['#2f6590', '#b35a36'];
+var PIZARRA = '71,85,105', VIOLETA = 'rgba(140,90,200,0.55)', VIOLETA_SUAVE = 'rgba(140,90,200,0.16)', VIOLETA_FUERTE = 'rgb(140,90,200)', SOBRE = 'rgba(90,105,120,0.4)';
+var APAGADO = '#b9c2ca';
+function lienzo(ancho, alto) {
+  var c = document.createElement('canvas'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = Math.round(ancho * dpr); c.height = Math.round(alto * dpr);
+  c.style.width = ancho + 'px'; c.style.height = alto + 'px';
+  var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+  return { el: c, ctx: ctx, w: ancho, h: alto };
+}
+function fuerza(v, tope) { return Math.sqrt(Math.min(Math.abs(v) / tope, 1)); }
+function colorPeso(v, op) { return (v >= 0 ? 'rgba(60,100,210,' : 'rgba(210,60,60,') + op.toFixed(3) + ')'; }
+function flechaRecta(ctx, ax, ay, bx, by, color, ancho) {
+  var dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, P = 9;
+  if (!(L > 1)) return;
+  ctx.strokeStyle = color; ctx.lineWidth = ancho; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+  ctx.moveTo(bx - P * (ux * 0.8 - uy * 0.6), by - P * (uy * 0.8 + ux * 0.6)); ctx.lineTo(bx, by);
+  ctx.lineTo(bx - P * (ux * 0.8 + uy * 0.6), by - P * (uy * 0.8 - ux * 0.6));
+  ctx.stroke();
+}
+function triangulo(ctx, x, y, apag) {
+  ctx.fillStyle = apag ? '#f6f1d6' : 'rgb(255,220,50)'; ctx.strokeStyle = apag ? '#d8cf9c' : 'rgb(180,150,0)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x, y - TB); ctx.lineTo(x - TB, y + TB); ctx.lineTo(x + TB, y + TB); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+
+/* ── Las cajas de texto ────────────────────────────────────────────────────
+   Todo texto del lienzo es una caja medida con measureText, con sus piezas, y
+   se dibuja desde la caja. Las fijas van en su lugar; los nombres del plano de
+   la salida (las 8 palabras, q̂ y o) prueban, de la distancia menor a la
+   mayor, ocho lados hasta dar con una caja entera en el plano que no se cruce
+   con otra caja ni con un punto. CAJAS guarda las dibujadas y PUNTOS los
+   cuadros de los puntos; prueba-20.js los revisa. */
+var F_NUM = '600 12px system-ui, sans-serif', F_VEC = '11.5px system-ui, sans-serif', F_PAL = '600 11.5px system-ui, sans-serif',
+    F_ROT = '11.5px system-ui, sans-serif', F_TIT = '600 13px system-ui, sans-serif', F_BLO = '10.5px system-ui, sans-serif';
+var CAJAS = [], PUNTOS = [];
+function medir(ctx, s, f) { ctx.font = f; return ctx.measureText(s).width; }
+function cajaTexto(ctx, nombre, s, f, x, y, al, h, color) {
+  var w = medir(ctx, s, f), x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+  return { nombre: nombre, s: s, x: x0, y: y - h / 2, w: w, h: h, piezas: [{ s: s, f: f, x: al === 'center' ? w / 2 : al === 'right' ? w : 0, y: h / 2, al: al, color: color }] };
+}
+/* «W» con su letra abajo, como W_Q. */
+function cajaW(ctx, nombre, letra, x, y, color) {
+  var w1 = medir(ctx, 'W', '600 14px system-ui, sans-serif'), w2 = medir(ctx, letra, '600 10px system-ui, sans-serif');
+  return { nombre: nombre, s: 'W' + letra, x: x, y: y - 9, w: w1 + w2 + 1, h: 20,
+           piezas: [{ s: 'W', f: '600 14px system-ui, sans-serif', x: 0, y: 8, al: 'left', color: color }, { s: letra, f: '600 10px system-ui, sans-serif', x: w1 + 1, y: 14, al: 'left', color: color }] };
+}
+function dibujarCajas(ctx, cajas) {
+  cajas.forEach(function (c) {
+    if (c.fondo) { ctx.fillStyle = c.fondo; ctx.fillRect(c.x - 3, c.y, c.w + 6, c.h); }
+    c.piezas.forEach(function (p) {
+      ctx.fillStyle = p.color || '#23282e'; ctx.font = p.f; ctx.textAlign = p.al; ctx.textBaseline = 'middle';
+      ctx.fillText(p.s, c.x + p.x, c.y + p.y);
+    });
+  });
+}
+function cruza(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+var DG = Math.SQRT1_2;
+var LADOS = [{ x: 1, y: 0 }, { x: 0, y: -1 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: DG, y: -DG }, { x: -DG, y: -DG }, { x: DG, y: DG }, { x: -DG, y: DG }];
+var DISTANCIAS = [6, 16, 26, 36];
+function ladosNombre() { return LADOS; }
+function aLado(P, u, sep, w, h) {
+  var d = sep + Math.abs(u.x) * w / 2 + Math.abs(u.y) * h / 2;
+  return { x: P.x + u.x * d - w / 2, y: P.y + u.y * d - h / 2, w: w, h: h };
+}
+var REGION_PLANO = { x0: 2, y0: SEP_Y + 26, x1: 262, y1: DIAG_H - 2 };
+function colocar(ctx, nombre, s, f, P, ocupadas, puntos, color) {
+  var w = medir(ctx, s, f), primera = null, lados = ladosNombre();
+  for (var a = 0; a < DISTANCIAS.length; a++) for (var k = 0; k < lados.length; k++) {
+    var c = aLado(P, lados[k], DISTANCIAS[a], w, 14);
+    c.nombre = nombre; c.s = s; c.piezas = [{ s: s, f: f, x: 0, y: 7, al: 'left', color: color }];
+    if (!primera) primera = c;
+    var dentro = c.x >= REGION_PLANO.x0 && c.y >= REGION_PLANO.y0 && c.x + c.w <= REGION_PLANO.x1 && c.y + c.h <= REGION_PLANO.y1;
+    if (dentro && ocupadas.every(function (o) { return !cruza(c, o); }) && puntos.every(function (q) { return !cruza(c, q); })) return c;
+  }
+  return primera;
+}
+
+function dibujar(vista, C) {
+  var ctx = vista.ctx, cajas = [];
+  ctx.clearRect(0, 0, vista.w, vista.h); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, vista.w, vista.h);
+  cajas.push(cajaTexto(ctx, 'título de la tira', 'La tira de 5 y el vector de cada momento', F_TIT, 6, 12, 'left', 16, '#3a434b'));
+  cajas.push(cajaTexto(ctx, 'título de las matrices', 'Las tres matrices, de 2 × 8', F_TIT, MAT_X - 38, 12, 'left', 16, '#3a434b'));
+  dibujarTira(ctx, C, cajas);
+  dibujarMatrices(ctx, C, cajas);
+  ctx.strokeStyle = '#e1e6eb'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(4, SEP_Y + 0.5); ctx.lineTo(vista.w - 4, SEP_Y + 0.5); ctx.stroke();
+  cajas.push(cajaTexto(ctx, 'título de la salida', est.modo === 'contenido' ? 'Lo encontrado y la salida' : 'Lo encontrado; la salida no contesta: la consulta lee la posición', F_TIT, 6, SEP_Y + 14, 'left', 16, '#3a434b'));
+  dibujarSalida(ctx, C, cajas);
+  dibujarPlano(ctx, C, cajas);
+  dibujarCajas(ctx, cajas);
+  CAJAS = cajas;
+}
+
+/* La tira: la palabra, el momento y el vector x_t por planos; debajo, la fila de atención. */
+function dibujarTira(ctx, C, cajas) {
+  var A = ANCLA, K = C.K, sel = est.sel;
+  cajas.push(cajaTexto(ctx, 'rótulo palabra', 'palabra', F_ROT, 6, PAL_Y, 'left', 14, '#5c666f'));
+  cajas.push(cajaTexto(ctx, 'rótulo momento', 'momento', F_ROT, 6, MOM_Y, 'left', 14, '#5c666f'));
+  PLANOS.forEach(function (nom, k) {
+    cajas.push(cajaTexto(ctx, 'plano ' + nom, nom, F_ROT, 6, yPlano(k) + VEC_FILA / 2, 'left', 14, k < 2 ? '#3a434b' : APAGADO));
+  });
+  A.cols.forEach(function (c) {
+    var elegido = sel === c.t, sobre = est.sobre && est.sobre.tipo === 'palabra' && est.sobre.t === c.t;
+    if (elegido) { ctx.fillStyle = VIOLETA_SUAVE; ctx.fillRect(c.vector.x, c.vector.y, c.vector.w, c.vector.h); }
+    var P = c.palabra;
+    ctx.fillStyle = elegido ? VIOLETA : '#eef2f6'; ctx.fillRect(P.x, P.y, P.w, P.h);
+    ctx.strokeStyle = sobre ? '#5c666f' : '#aab4bd'; ctx.lineWidth = sobre ? 2 : 1; ctx.strokeRect(P.x + 0.5, P.y + 0.5, P.w - 1, P.h - 1);
+    cajas.push(cajaTexto(ctx, 'palabra ' + (c.t + 1), PALABRAS[C.x[c.t]], F_PAL, c.x, PAL_Y + 1, 'center', 14, elegido ? '#ffffff' : '#23282e'));
+    cajas.push(cajaTexto(ctx, 'momento ' + (c.t + 1), String(c.t + 1), '700 13px system-ui, sans-serif', c.x, MOM_Y, 'center', 16, elegido ? '#5a2f96' : '#23282e'));
+    var X = K.X[c.t];
+    for (var k = 0; k < 4; k++) {
+      var y0 = yPlano(k);
+      ctx.strokeStyle = k < 2 ? '#c9d0d6' : '#e4e8ec'; ctx.lineWidth = 1;
+      ctx.strokeRect(c.vector.x + 0.5, y0 - 8.5, c.vector.w - 1, 2 * VEC_FILA + 2);
+      for (var r = 0; r < 2; r++)
+        cajas.push(cajaTexto(ctx, 'x ' + (c.t + 1) + ', ' + (2 * k + r + 1), fmtE(X[2 * k + r]), F_VEC, c.x, y0 + r * VEC_FILA, 'center', 13, k < 2 ? '#23282e' : APAGADO));
+    }
+  });
+  /* La fila de atención del momento 5. */
+  cajas.push(cajaTexto(ctx, 'rótulo fila', 'α, consulta', F_PAL, 6, FILA_Y + 10, 'left', 14, '#23282e'));
+  cajas.push(cajaTexto(ctx, 'rótulo fila 2', 'del momento 5', F_ROT, 6, FILA_Y + 25, 'left', 14, '#5c666f'));
+  A.celdas.forEach(function (c) {
+    var a = K.alfa[c.t], f = fuerza(a, TOPE_ALFA), marcada = sel === c.t, bajo = est.sobre && est.sobre.tipo === 'celda' && est.sobre.t === c.t && !marcada;
+    ctx.fillStyle = 'rgba(' + PIZARRA + ',' + (0.06 + 0.84 * f).toFixed(3) + ')'; ctx.fillRect(c.x, c.y, c.w, c.h);
+    ctx.strokeStyle = marcada ? VIOLETA_FUERTE : bajo ? SOBRE : '#c9d0d6'; ctx.lineWidth = marcada ? 3 : bajo ? 2.5 : 1;
+    ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+    cajas.push(cajaTexto(ctx, 'α ' + (c.t + 1), fmtA(a), F_NUM, c.x + c.w / 2, c.y + c.h / 2 + 1, 'center', 14, f > 0.5 ? '#ffffff' : '#23282e'));
+  });
+}
+
+/* Las tres matrices: bloques rotulados por su plano; los de cero atenuados y
+   el que elige la consulta marcado. */
+function dibujarMatrices(ctx, C, cajas) {
+  var A = ANCLA, M = C.M, B = bloques(est), marcado = est.modo === 'contenido' ? 0 : 1;
+  PLANOS.forEach(function (nom, k) {
+    cajas.push(cajaTexto(ctx, 'cabeza ' + nom, nom, F_BLO, xBloque(k) + MCEL, MAT_Y - 14, 'center', 13, k < 2 ? '#3a434b' : APAGADO));
+  });
+  MATS.forEach(function (m, mi) { cajas.push(cajaW(ctx, 'W' + m, m, MAT_X - 34, yMatriz(mi) + MFILA, '#23282e')); });
+  A.bloques.forEach(function (b) {
+    var cero = B[b.m][b.plano].every(function (f) { return f[0] === 0 && f[1] === 0; });
+    ctx.fillStyle = cero ? '#fafbfc' : '#eef2f6'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    var esMarcado = b.m === 'Q' && b.plano === marcado;
+    ctx.strokeStyle = esMarcado ? '#23282e' : cero ? '#e4e8ec' : '#aab4bd'; ctx.lineWidth = esMarcado ? 2.5 : 1;
+    ctx.strokeRect(b.x + (esMarcado ? 1.25 : 0.5), b.y + (esMarcado ? 1.25 : 0.5), b.w - (esMarcado ? 2.5 : 1), b.h - (esMarcado ? 2.5 : 1));
+    for (var r = 0; r < 2; r++) for (var c = 0; c < 2; c++)
+      cajas.push(cajaTexto(ctx, 'W' + b.m + ' ' + (r + 1) + ',' + (2 * b.plano + c + 1), fmtE(entrada(M, b, r, c)), F_VEC, b.x + MCEL * (c + 0.5), b.y + MFILA * (r + 0.5) + 0.5, 'center', 13, cero ? APAGADO : '#23282e'));
+  });
+  var y = yMatriz(2) + 2 * MFILA + 14, nota = est.modo === 'contenido' ? 'marcado: el bloque que elige la consulta' : 'marcado: el bloque que elige la consulta, un giro';
+  cajas.push(cajaTexto(ctx, 'nota de las matrices', nota, F_ROT, MAT_X - 34, y, 'left', 14, '#5c666f'));
+  var q = C.K.qh, o = C.K.o;
+  cajas.push(cajaTexto(ctx, 'q̂', 'q̂ = (' + fmt(q[0], 2) + ', ' + fmt(q[1], 2) + '),  y la consulta es q = β·q̂', F_ROT, MAT_X - 34, y + 20, 'left', 14, '#23282e'));
+  cajas.push(cajaTexto(ctx, 'o', 'o = Σ αₜ·vₜ = (' + fmt(o[0], 2) + ', ' + fmt(o[1], 2) + ')', F_ROT, MAT_X - 34, y + 38, 'left', 14, '#23282e'));
+}
+
+/* El plano del símbolo: las 8 palabras, q̂ (por contenido) y o. */
+function aPlano(v) { return { x: PCX + PESC * v[0], y: PCY - PESC * v[1] }; }
+function cuadro(P, r) { return { x: P.x - r, y: P.y - r, w: 2 * r, h: 2 * r }; }
+function dibujarPlano(ctx, C, cajas) {
+  var cont = est.modo === 'contenido', K = C.K, enTira = {};
+  C.x.forEach(function (w) { enTira[w] = true; });
+  ctx.strokeStyle = '#e1e6eb'; ctx.lineWidth = 1; ctx.strokeRect(PCX - PESC + 0.5, PCY - PESC + 0.5, 2 * PESC, 2 * PESC);
+  ctx.strokeStyle = '#c9d0d6'; ctx.beginPath(); ctx.moveTo(PCX - PESC, PCY + 0.5); ctx.lineTo(PCX + PESC, PCY + 0.5); ctx.moveTo(PCX + 0.5, PCY - PESC); ctx.lineTo(PCX + 0.5, PCY + PESC); ctx.stroke();
+  cajas.push(cajaTexto(ctx, 'rótulo plano', 'el plano del símbolo', F_ROT, PCX, PCY + PESC + 12, 'center', 14, '#5c666f'));
+  var P = [], puntos = [], selW = est.sel !== null ? C.x[est.sel] : null;
+  for (var w = 0; w < V; w++) { P.push(aPlano(E[w])); puntos.push(cuadro(P[w], 5)); }
+  var pO = aPlano(K.o), pQ = cont ? aPlano(K.qh) : null;
+  puntos.push(cuadro(pO, 7));
+  /* La flecha q̂ y su punta como obstáculo para los nombres. */
+  if (cont) { flechaRecta(ctx, PCX, PCY, pQ.x, pQ.y, '#3a434b', 2.2); puntos.push(cuadro(pQ, 5)); }
+  for (w = 0; w < V; w++) {
+    if (w === selW) { ctx.fillStyle = VIOLETA; ctx.beginPath(); ctx.arc(P[w].x, P[w].y, 9, 0, Math.PI * 2); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(P[w].x, P[w].y, 3.5, 0, Math.PI * 2); ctx.fillStyle = enTira[w] ? '#23282e' : '#b9c2ca'; ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(pO.x, pO.y, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.strokeStyle = cont ? '#23282e' : '#5c666f'; ctx.lineWidth = 2.2; ctx.stroke();
+  PUNTOS = puntos.map(function (q, i) { return { nombre: i < V ? 'punto ' + PALABRAS[i] : i === V ? 'punto o' : 'punta q̂', x: q.x, y: q.y, w: q.w, h: q.h }; });
+  var ocupadas = cajas.slice();
+  function poner(c) { cajas.push(c); ocupadas.push(c); }
+  poner(colocar(ctx, 'nombre o', 'o', 'italic 700 13px system-ui, sans-serif', pO, ocupadas, puntos, '#23282e'));
+  if (cont) poner(colocar(ctx, 'nombre q̂', 'q̂', 'italic 700 13px system-ui, sans-serif', pQ, ocupadas, puntos, '#23282e'));
+  for (w = 0; w < V; w++) poner(colocar(ctx, 'nombre ' + PALABRAS[w], PALABRAS[w], F_BLO, P[w], ocupadas, puntos, w === selW ? '#5a2f96' : enTira[w] ? '#23282e' : '#9aa4ac'));
+}
+
+/* q̂·o, las líneas a y c, y la salida. En el modo por posición, atenuada. */
+function dibujarSalida(ctx, C, cajas) {
+  var K = C.K, A = ANCLA, apag = est.modo !== 'contenido', valores = [est.u[I_A], est.u[I_C]];
+  if (!apag) [{ i: est.param, color: VIOLETA, mas: 13 }, { i: est.sobreParam, color: SOBRE, mas: 8 }].forEach(function (hl) {
+    if (hl.i === null) return;
+    A.lineas.forEach(function (l) {
+      if (l.idx !== hl.i) return;
+      ctx.strokeStyle = hl.color; ctx.lineWidth = 1 + fuerza(valores[l.idx], RANGO_MAX) * 9 + hl.mas; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(l.ax, l.ay); ctx.lineTo(l.bx, l.by); ctx.stroke();
+    });
+  });
+  A.lineas.forEach(function (l) {
+    var v = valores[l.idx], f = fuerza(v, RANGO_MAX);
+    ctx.strokeStyle = apag ? 'rgba(180,188,196,0.5)' : colorPeso(v, 0.28 + f * 0.7); ctx.lineWidth = apag ? 1.5 : 1 + f * 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(l.ax, l.ay); ctx.lineTo(l.bx, l.by); ctx.stroke();
+  });
+  ctx.beginPath(); ctx.arc(RX, CY, R_R, 0, Math.PI * 2);
+  ctx.fillStyle = apag ? '#f6f7f8' : '#eef1f4'; ctx.fill(); ctx.strokeStyle = apag ? '#cfd5da' : '#6d777f'; ctx.lineWidth = 1.8; ctx.stroke();
+  cajas.push(cajaTexto(ctx, 'nodo q̂·o', 'q̂·o', 'italic 600 12px system-ui, sans-serif', RX, CY + 1, 'center', 14, apag ? APAGADO : '#23282e'));
+  cajas.push(cajaTexto(ctx, 'valor q̂·o', 'q̂·o = ' + (apag ? '—' : fmt(K.r, 3)), '12px system-ui, sans-serif', RX, CY + R_R + 13, 'center', 14, apag ? APAGADO : '#23282e'));
+  triangulo(ctx, OUT_X, TRI_Y, apag);
+  ctx.beginPath(); ctx.arc(OUT_X, CY, OUT_R, 0, Math.PI * 2);
+  if (apag) { ctx.fillStyle = '#f1f3f5'; ctx.fill(); ctx.strokeStyle = '#cfd5da'; }
+  else { ctx.fillStyle = COLOR_CLASE[K.dice]; ctx.fill(); ctx.strokeStyle = BORDE_CLASE[K.dice]; }
+  ctx.lineWidth = 2; ctx.stroke();
+  if (!apag) cajas.push(cajaTexto(ctx, 'neurona', K.dice ? 'Sí' : 'No', '700 12px system-ui, sans-serif', OUT_X, CY + 1, 'center', 14, '#ffffff'));
+  var L = A.lineas, m1 = { x: (L[0].ax + L[0].bx) / 2, y: (L[0].ay + L[0].by) / 2 };
+  var c1 = cajaTexto(ctx, 'a', 'a = ' + fmt(valores[0], 2), F_PAL, m1.x, m1.y - 16, 'center', 14, apag ? APAGADO : est.param === I_A ? '#5a2f96' : '#3a434b');
+  var c2 = cajaTexto(ctx, 'c', 'c = ' + fmt(valores[1], 2), F_PAL, OUT_X + 12, (TRI_Y + CY + OUT_R) / 2 + 6, 'left', 14, apag ? APAGADO : est.param === I_C ? '#5a2f96' : '#3a434b');
+  cajas.push(c1, c2);
+  var X = OUT_X + 30, partes = ['¿Apareció antes una palabra del', 'mismo tipo y del otro tamaño', 'que la última?'], gris = apag ? APAGADO : '#3a434b';
+  partes.forEach(function (s, i) { cajas.push(cajaTexto(ctx, 'pregunta ' + (i + 1), s, '12px system-ui, sans-serif', X, CY - 58 + 15 * i, 'left', 14, gris)); });
+  if (apag) { cajas.push(cajaTexto(ctx, 'clase', '—', '700 19px system-ui, sans-serif', X, CY + 7, 'left', 22, APAGADO)); return; }
+  cajas.push(cajaTexto(ctx, 'clase', K.dice ? 'Sí' : 'No', '700 19px system-ui, sans-serif', X, CY + 7, 'left', 22, BORDE_CLASE[K.dice]));
+  cajas.push(cajaTexto(ctx, 'ŷ', 'ŷ = σ(z) = ' + K.yhat.toFixed(2), '12px system-ui, sans-serif', X, CY + 28, 'left', 14, '#5c666f'));
+  cajas.push(cajaTexto(ctx, 'debía decir', 'debía decir ' + (C.y ? 'Sí' : 'No') + ': ' + (K.dice === C.y ? 'acierta' : 'se equivoca'), '12px system-ui, sans-serif', X, CY + 44, 'left', 14, '#5c666f'));
+}
+
+/* ── El panel y el pie ─────────────────────────────────────────────────────*/
+function textoPanel(C, e) {
+  var K = C.K, h = '';
+  h += '<div class="bloque"><div class="tit">Mal clasificadas</div>';
+  h += '<div class="cuenta"><b>' + (e === null ? '—' : fmtMiles(e)) + '</b><span>de las 32 768 tiras de 5</span></div>';
+  if (e === null) {
+    var mayor = 0; for (var t = 1; t < T; t++) if (K.alfa[t] > K.alfa[mayor]) mayor = t;
+    h += '<div class="tenue">La consulta lee la posición y no contesta la pregunta. La cabeza trae sobre todo <b>' + PALABRAS[C.x[mayor]] + '</b>, la palabra del momento ' + (mayor + 1) + ' (α = ' + fmtA(K.alfa[mayor]) + ').</div>';
+  } else if (esSolucion()) h += '<div class="tenue">Es la solución: confianza mínima ' + VERIF.cifras.confianza.toFixed(3) + ' en la clase correcta.</div>';
+  h += '</div><div class="bloque"><div class="tit">Lo seleccionado</div>';
+  if (est.sel === null) h += '<div class="tenue">Un clic en una celda de la fila da sus números; en una palabra, la cambia (con Mayúsculas, a la anterior); en la línea de a o c, la toma el mando. ESC suelta.</div>';
+  else {
+    var s = est.sel, a = K.alfa[s];
+    h += '<div><span class="sel">momento ' + (s + 1) + ', ' + PALABRAS[C.x[s]] + '</span></div>';
+    h += '<div>q·k<sub>' + (s + 1) + '</sub> = ' + fmt(K.s[s], 3) + ',&nbsp; α<sub>' + (s + 1) + '</sub> = ' + fmtA(a) + '</div>';
+    h += '<div>α<sub>' + (s + 1) + '</sub>·v<sub>' + (s + 1) + '</sub> = ' + fmtA(a) + ' × (' + fmt(K.v[s][0], 2) + ', ' + fmt(K.v[s][1], 2) + ') = (' + fmt(a * K.v[s][0], 3) + ', ' + fmt(a * K.v[s][1], 3) + ')</div>';
+  }
+  h += '</div>';
+  return h;
+}
+
+/* ── Montaje ───────────────────────────────────────────────────────────────*/
+var vista = null, nodos = {}, mando = {};
+function redibujar() {
+  var C = calcular(), e = errores(est), sn = est.modo === 'contenido' ? siEnTodasNo(rDe(est.bq, est.beta), est.u[I_A], est.u[I_C]) : false;
+  dibujar(vista, C);
+  nodos.panel.innerHTML = textoPanel(C, e);
+  nodos.pie.innerHTML = textoPie(est, e, sn).replace(/W_([QK])/g, 'W<sub>$1</sub>');
+  nodos.valBeta.textContent = fmt(est.beta, 2); nodos.slBeta.value = est.beta;
+  nodos.modos.forEach(function (m) { m.lab.className = 'op' + (m.v === est.modo ? ' puesto' : ''); m.radio.checked = m.v === est.modo; });
+  nodos.bqs.forEach(function (m) { m.lab.className = 'op' + (m.v === est.bq ? ' puesto' : ''); m.radio.checked = m.v === est.bq; m.radio.disabled = est.modo !== 'contenido'; });
+  nodos.grupoBq.className = 'grupo' + (est.modo === 'contenido' ? '' : ' apagado');
+  if (est.param !== null) mando.val.textContent = fmt(est.u[est.param], 2);
+}
+function sincronizarMando() {
+  if (est.param === null || est.modo !== 'contenido') {
+    est.param = null;
+    mando.caja.className = 'mando apagado'; mando.slider.disabled = true; mando.slider.value = 0;
+    mando.rot.textContent = 'a y c: un clic en su línea, junto a la salida'; mando.val.textContent = '—';
+    return;
+  }
+  mando.caja.className = 'mando'; mando.slider.disabled = false; mando.slider.value = est.u[est.param];
+  mando.rot.textContent = NOMBRES[est.param]; mando.val.textContent = fmt(est.u[est.param], 2);
+}
+function aPista(v, min, max, ancho) { return 8 + (v - min) / (max - min) * (ancho - 16); }
+function deslizador(id, rotulo, min, max, paso, valor, ancho, hitos, pie) {
+  var caja = document.createElement('div'), h = '';
+  caja.className = 'mando';
+  h += '<span class="cab"><span class="rot">' + rotulo + '</span><span class="val" id="' + id + '-val"></span></span>';
+  h += '<span class="pista" style="width:' + ancho + 'px">';
+  hitos.forEach(function (m) { h += '<span class="hito hito-cero" style="left:' + (aPista(m, min, max, ancho) - 1) + 'px"></span>'; });
+  h += '<input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + paso + '" value="' + valor + '" style="width:' + ancho + 'px"></span>';
+  h += '<span class="pista-pie" style="width:' + ancho + 'px">';
+  /* Las etiquetas de los extremos se alinean hacia dentro, para no salirse de la pista. */
+  pie.forEach(function (m) {
+    var pos = m[0] === min ? 'left:0;transform:none' : m[0] === max ? 'right:0;transform:none' : 'left:' + aPista(m[0], min, max, ancho) + 'px';
+    h += '<span style="' + pos + '">' + m[1] + '</span>';
+  });
+  h += '</span>';
+  caja.innerHTML = h;
+  return caja;
+}
+function fijarEstado(p) { est.modo = p.modo; est.bq = p.bq; est.beta = p.beta; est.u = p.u.slice(); }
+function mostrarSolucion() { fijarEstado(SOL); sincronizarMando(); redibujar(); }
+function reiniciar() { fijarEstado(INICIAL); est.x = TIRA_INICIAL.slice(); est.sel = null; est.sobre = null; est.param = null; est.sobreParam = null; sincronizarMando(); redibujar(); }
+function radios(barra, nombre, opciones, alCambiar) {
+  var lista = [];
+  opciones.forEach(function (d) {
+    var lab = document.createElement('label'), r = document.createElement('input');
+    r.type = 'radio'; r.name = nombre; r.value = d[0];
+    r.addEventListener('change', function () { if (r.checked) alCambiar(d[0]); });
+    lab.appendChild(r); lab.appendChild(document.createTextNode(d[1])); barra.appendChild(lab);
+    lista.push({ v: d[0], lab: lab, radio: r });
+  });
+  return lista;
+}
+function montar() {
+  var raiz = document.getElementById('raiz'), W = 276;
+  var barra = document.createElement('div'); barra.className = 'barra';
+  nodos.modos = radios(barra, 'modo', [['contenido', 'por contenido'], ['posicion', 'por posición']], function (v) { est.modo = v; sincronizarMando(); redibujar(); });
+  var s1 = document.createElement('span'); s1.className = 'sep'; barra.appendChild(s1);
+  nodos.grupoBq = document.createElement('span'); nodos.grupoBq.className = 'grupo';
+  var rq = document.createElement('span'); rq.className = 'rot'; rq.innerHTML = 'B<sub>Q</sub>:'; nodos.grupoBq.appendChild(rq);
+  nodos.bqs = radios(nodos.grupoBq, 'bq', [['misma', 'la palabra misma'], ['tamano', 'otro tamaño'], ['tipo', 'otro tipo']], function (v) { est.bq = v; redibujar(); });
+  barra.appendChild(nodos.grupoBq);
+  var s2 = document.createElement('span'); s2.className = 'sep'; barra.appendChild(s2);
+  [['Mostrar una solución', mostrarSolucion], ['Reiniciar', reiniciar]].forEach(function (d) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = d[0]; b.addEventListener('click', d[1]); barra.appendChild(b);
+  });
+  var preg = document.createElement('span'); preg.className = 'pregunta'; preg.innerHTML = 'La salida pregunta: <b>' + PREGUNTA + '</b>';
+  barra.appendChild(preg);
+  raiz.appendChild(barra);
+
+  var tablero = document.createElement('div'); tablero.className = 'tablero';
+  var cajaD = document.createElement('div'); cajaD.className = 'caja'; cajaD.style.width = (DIAG_W + 34) + 'px';
+  vista = lienzo(DIAG_W, DIAG_H); cajaD.appendChild(vista.el);
+  var ley = document.createElement('div'); ley.className = 'leyenda';
+  ley.innerHTML =
+    '<span class="it">clic en una palabra: la siguiente (con Mayúsculas, la anterior); en una celda: la selecciona; en la línea de a o c: la toma el mando; ESC suelta</span>' +
+    '<span class="it"><span class="marca" style="background:rgb(71,85,105)"></span>peso de atención α, calculado; tono contra el tope 1</span>' +
+    '<span class="it"><span class="marca" style="background:rgb(60,100,210)"></span><span class="marca" style="background:rgb(210,60,60)"></span>signo de a y c; tope 6</span>' +
+    '<span class="it"><span class="llave" style="background:rgba(140,90,200,0.55)"></span><span class="llave" style="background:rgba(90,105,120,0.4)"></span>seleccionado y bajo el ratón</span>';
+  cajaD.appendChild(ley);
+  nodos.pie = document.createElement('div'); nodos.pie.className = 'pie'; cajaD.appendChild(nodos.pie);
+  tablero.appendChild(cajaD);
+
+  var cajaP = document.createElement('div'); cajaP.className = 'caja'; cajaP.style.width = '310px';
+  var ctrl = document.createElement('div'); ctrl.className = 'ctrl';
+  ctrl.appendChild(deslizador('beta', 'la concentración (β)', 0, BETA_MAX, BETA_PASO, est.beta, W, [], [[0, '0'], [6, '6'], [12, '12']]));
+  var mm = deslizador('mando', '', RANGO_MIN, RANGO_MAX, PASO, 0, W, [0], [[-6, '−6'], [0, '0'], [6, '+6']]);
+  ctrl.appendChild(mm);
+  cajaP.appendChild(ctrl);
+  nodos.panel = document.createElement('div'); nodos.panel.className = 'panel'; cajaP.appendChild(nodos.panel);
+  tablero.appendChild(cajaP);
+  raiz.appendChild(tablero);
+
+  nodos.slBeta = document.getElementById('beta'); nodos.valBeta = document.getElementById('beta-val');
+  mando.caja = mm; mando.slider = document.getElementById('mando'); mando.val = document.getElementById('mando-val'); mando.rot = mm.querySelector('.rot');
+  nodos.slBeta.addEventListener('input', function () { est.beta = parseFloat(nodos.slBeta.value); redibujar(); });
+  mando.slider.addEventListener('input', function () { if (est.param === null) return; est.u[est.param] = parseFloat(mando.slider.value); redibujar(); });
+
+  function aLienzo(ev) {
+    var r = vista.el.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * (vista.w / r.width), y: (ev.clientY - r.top) * (vista.h / r.height) };
+  }
+  function dentro(P, b) { return P.x >= b.x && P.x < b.x + b.w && P.y >= b.y && P.y < b.y + b.h; }
+  function celdaEn(P) { for (var t = 0; t < T; t++) if (dentro(P, ANCLA.celdas[t])) return t; return null; }
+  function palabraEn(P) { for (var t = 0; t < T; t++) if (dentro(P, ANCLA.cols[t].palabra)) return t; return null; }
+  function lineaBajo(P) { return est.modo === 'contenido' ? lineaEn(ANCLA.lineas, P.x, P.y) : null; }
+  vista.el.addEventListener('click', function (ev) {
+    var P = aLienzo(ev), t = palabraEn(P);
+    if (t !== null) { est.x[t] = (est.x[t] + (ev.shiftKey ? V - 1 : 1)) % V; redibujar(); return; }
+    var c = celdaEn(P);
+    if (c !== null) { est.sel = est.sel === c ? null : c; redibujar(); return; }
+    var l = lineaBajo(P);
+    if (l !== null) { est.param = l; sincronizarMando(); redibujar(); }
+  });
+  vista.el.addEventListener('pointermove', function (ev) {
+    var P = aLienzo(ev), t = palabraEn(P), c = t === null ? celdaEn(P) : null, l = t === null && c === null ? lineaBajo(P) : null;
+    vista.el.style.cursor = t !== null || c !== null || l !== null ? 'pointer' : 'default';
+    var s = t !== null ? { tipo: 'palabra', t: t } : c !== null ? { tipo: 'celda', t: c } : null;
+    if (JSON.stringify(s) !== JSON.stringify(est.sobre) || l !== est.sobreParam) { est.sobre = s; est.sobreParam = l; dibujar(vista, calcular()); }
+  });
+  vista.el.addEventListener('pointerleave', function () {
+    if (est.sobre || est.sobreParam !== null) { est.sobre = null; est.sobreParam = null; dibujar(vista, calcular()); }
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { est.param = null; est.sel = null; sincronizarMando(); redibujar(); } });
+  sincronizarMando();
+  redibujar();
+}
+
+function fallar(err) {
+  var caja = document.createElement('div'); caja.id = 'fallo';
+  caja.textContent = 'La página no arrancó y no se dibujó ningún lienzo.\n\n' + err.message;
+  document.getElementById('raiz').appendChild(caja);
+}
+
+/* Las verificaciones corren ANTES de crear ningún lienzo. */
+try {
+  verificar();
+  montar();
+} catch (err) {
+  fallar(err);
+  throw err;
+}
+
+/* Lo que la página expone para poder verificarse desde fuera. */
+window.EXPL = {
+  VERIF: VERIF, ANCLA: ANCLA, CIFRAS: CIFRAS, SOL: SOL, INICIAL: INICIAL, PALABRAS: PALABRAS,
+  atender: atender, correcta: correcta, errores: errores,
+  estado: function () { return JSON.parse(JSON.stringify({ modo: est.modo, bq: est.bq, beta: est.beta, u: est.u, x: est.x, sel: est.sel })); },
+  fijar: function (o) { for (var k in o) est[k] = o[k]; sincronizarMando(); redibujar(); },
+  contador: function () { return document.querySelector('.cuenta b').textContent; },
+  salida: function () { var C = calcular(); return { dice: C.K.dice ? 'Sí' : 'No', bien: C.K.dice === C.y, z: C.K.z }; },
+  mostrarSolucion: mostrarSolucion, reiniciar: reiniciar, redibujar: redibujar,
+  cajas: function () { return CAJAS.map(function (c) { return { nombre: c.nombre, s: c.s, x: c.x, y: c.y, w: c.w, h: c.h }; }); },
+  puntos: function () { return PUNTOS.slice(); },
+  lienzo: { w: DIAG_W, h: DIAG_H }
+};
+
+})();
+</script>
+</body>
+</html>

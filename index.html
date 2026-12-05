@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BasicRNA — diecinueve páginas para las primeras clases sobre redes neuronales</title>
-<meta name="description" content="Diecinueve páginas interactivas en el navegador para las primeras clases sobre redes neuronales: redes densas, convolucionales y recurrentes, la celda LSTM, el camino de la señal de error en el tiempo, la atención y el transformer.">
+<title>BasicRNA — veinte páginas para las primeras clases sobre redes neuronales</title>
+<meta name="description" content="Veinte páginas interactivas en el navegador para las primeras clases sobre redes neuronales: redes densas, convolucionales y recurrentes, la celda LSTM, el camino de la señal de error en el tiempo, la atención y el transformer.">
 <style>
   /* La paleta y la tipografía son las de las páginas, para que el portal
      se sienta parte del conjunto y no una carátula pegada encima. */
@@ -72,7 +72,7 @@
 
   <h1>BasicRNA</h1>
   <p class="entrada">
-    Diecinueve páginas sueltas para las primeras clases sobre redes neuronales, una
+    Veinte páginas sueltas para las primeras clases sobre redes neuronales, una
     idea por página: de una neurona a la red densa, la convolucional, la
     recurrente, la celda LSTM, la atención y el transformer. Cada una es un archivo HTML único, sin
     dependencias y sin instalación: se abre y dibuja. <strong>Aquí no se
@@ -366,6 +366,22 @@
           palabra las 8 encuentran a su pareja; con uno, a lo más 4.
         </p>
         <span class="archivo">TRANSF/19-Embedding.html</span>
+      </div>
+    </a>
+
+    <a class="tarjeta" href="TRANSF/20-TresMatrices.html">
+      <img src="img/20-TresMatrices.png"
+           alt="Una tira de cinco palabras con el vector de cada momento en cuatro planos, la fila de atención del último momento y las tres matrices W_Q, W_K y W_V de 2 por 8; abajo, el plano del símbolo con la consulta y lo encontrado, y la neurona de salida.">
+      <div class="cuerpo">
+        <h2>Tres matrices desde el mismo vector</h2>
+        <p>
+          Cada momento es un solo vector, su palabra y su posición juntas, y
+          la consulta, la clave y el valor salen de él con tres matrices. Con
+          la palabra tal cual, el último momento se encuentra a sí mismo;
+          reflejada, busca lo que se pregunta. Leyendo la posición, es la
+          atención de la 16 y la 17.
+        </p>
+        <span class="archivo">TRANSF/20-TresMatrices.html</span>
       </div>
     </a>
 

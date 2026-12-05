@@ -184,3 +184,7 @@ sí mismo —colores, etiquetas, tamaños— no entra aquí.
 - **D80**, la normalización del bloque de transformers es Pre-LN con RMSNorm, sin restar la media, porque restarla mezclaría los planos (2026-12-04).
 - **D81**, el pie de la 19 con k = 1 dice «sólo 1 de las 8 encuentra» y con k = 0 «ninguna de las 8 encuentra», por concordancia; con k de 2 a 7 es la frase de la especificación (2026-12-04).
 - **D82**, la 19 abre en el modo de dos números con la tabla inicial; la especificación no fijaba con qué modo abre (2026-12-04).
+- **D83**, el vector de cada momento del bloque de transformers tiene 8 componentes en cuatro planos: símbolo, posición, lo consultado y la respuesta (2026-12-04). Fija la dimensión que D79 dejó para la 20.
+- **D84**, en la 20 W_Q se elige con un selector de tres bloques (la palabra misma, otro tamaño, otro tipo) y no con un deslizador de ángulo: un giro no realiza «mismo tipo, otro tamaño» en los cuatro cuadrantes (2026-12-04).
+- **D85**, el pie de la 20 con «la palabra misma» dice la frase de la especificación sólo cuando la salida dice «Sí» en todas las tiras «No»; si no, «busca su misma palabra, y con estos β, a y c la salida se equivoca en n tiras» (2026-12-04). La especificación pide reescribir la regla que resulte falsa.
+- **D86**, en la 20 las tiras son de 5 palabras (las 32 768) y la posición usa ω = 72° (2026-12-04).
