@@ -34,6 +34,7 @@ ATTN/15-ConsultaClave.html  la consulta sale de la tira: flechas como vectores d
 ATTN/16-Posicion.html     la posición como vector: siete momentos en un círculo, ψ y β, con y sin posición; sin entrenar
 ATTN/17-Autoatencion.html  pregunta cada momento: la matriz de atención 6×7, un giro φ común y β; sin entrenar
 ATTN/18-VariasCabezas.html  una cabeza no basta y dos sí: ψ₁, ψ₂, β, u₁, u₂ y c; sin entrenar
+TRANSF/19-Embedding.html  la tabla de palabras: buscar es multiplicar por un one-hot; compatibilidad; uno o dos números
 index.html, img/          el portal; miniaturas 900×600 (1196×797 de arriba, Lanczos); portada; originales/ intactos
 doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra al construir), PLAN-*; teoría
 ```
@@ -41,20 +42,19 @@ doc/                      Explica, DECISIONES, PROGRESO, TODO, ESPEC-* (se borra
 ## Fronteras
 - No se configura: momento, lote, épocas e inicialización son de TalleRNA. Una página que entrena expone sólo lo que su animación vuelve visible.
 - Un HTML autocontenido por página; ninguna importa código de otra. Una carpeta por bloque (D57).
-- Descriptores verificados antes de crear lienzos; si fallan, no monta. Ancla con copias: no permutación; copias exactas por índice y su geometría.
+- Descriptores verificados antes de crear lienzos; si fallan, no monta. Ancla con copias: no permutación; copias exactas por índice y su geometría. θ se ordena i·N_oculta + j; el orden traspuesto rompe el ancla.
 - Ante la duda no se selecciona (6 px; la de OTRO índice al doble; 2.5 px aparte).
-- θ se ordena i·N_oculta + j; el orden traspuesto rompe el ancla.
 - Grosor contra el tope del deslizador, con raíz; nunca contra el máximo. Azul y rojo son el signo del peso en las líneas (D51).
 - Todo sorteo sale de splitmix32 con semilla fija; nunca Math.random.
 - La 4, la 6, la 9, la 11, la 13 y la 14 comparan su gradiente con diferencias centradas al montar.
-- Se proyecta: 1 a 18 caben en 1196×940 sin desplazamiento, y en 1181 de ancho (con barra).
+- Se proyecta: 1 a 19 caben en 1196×940 sin desplazamiento, y en 1181 de ancho (con barra).
 
 ## Conductas verificadas
-- A 1181 px de vista caben las dieciocho; a 1150 la mayoría envuelve el tablero y salta a 1228–1647 px.
+- A 1181 px de vista caben las diecinueve; a 1150 la mayoría envuelve el tablero y salta a 1228–1647 px.
 - Chrome sin ventana: con --dump-dom la vista es H − 87 (940 pide 1027), con --screenshot es H; el tiempo virtual no anima: --force-prefers-reduced-motion.
 
 ## Dónde estamos (tres líneas; se reescribe entera)
 
-- El bloque de atención completo: la 18 construida y en el portal (D75, D76), con su arnés `../BasicRNA-trabajo/portal/prueba-18.js` y su medida en `../BasicRNA-trabajo/medida-18/`; sobre 289d503.
-- Sigue la revisión a ojo de la 18; su teoría, `ATTN/doc/VariasCabezas.md`, la escribe Claude web.
+- Empieza el bloque de transformers: la 19 construida y en el portal (D77 a D82), con su arnés `../BasicRNA-trabajo/portal/prueba-19.js`; sobre fa36fc1.
+- Sigue la revisión a ojo de la 19; su teoría, `TRANSF/doc/Embedding.md`, la escribe Claude web, y la especificación de la 20.
 - Abierto: la leyenda de la 4 y D36; borrar `doc/ESPEC-14-Atencion.md`; el enlace USUARIO del pie del portal.

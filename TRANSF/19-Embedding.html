@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Del símbolo al vector</title>
+<style>
+  :root {
+    --tinta: #23282e;
+    --tinta-suave: #5c666f;
+    --linea: #d6dbe0;
+    --fondo: #f4f6f8;
+    --papel: #ffffff;
+    --pizarra: #475569;   /* las compatibilidades: se calculan, no son parámetros */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px 14px 14px;
+    background: var(--fondo); color: var(--tinta);
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 2px; letter-spacing: -0.2px; }
+  .entrada { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; max-width: 1150px; }
+
+  /* La barra: el interruptor de un número o dos por palabra, y la tabla inicial. */
+  .barra {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    margin: 0 0 10px; padding: 6px 12px;
+    background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; font-size: 14px;
+  }
+  .barra .sep { width: 1px; align-self: stretch; background: var(--linea); margin: 0 4px; }
+  label.op { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--linea); border-radius: 6px; cursor: pointer; background: #fbfcfd; white-space: nowrap; }
+  label.op:hover { border-color: #aab4bd; }
+  label.op.puesto { border-color: var(--tinta); background: #eef2f6; font-weight: 600; }
+  button { font: inherit; font-size: 13.5px; padding: 4px 10px; cursor: pointer; background: #fbfcfd; color: var(--tinta); border: 1px solid #bcc5cd; border-radius: 6px; }
+  button:hover { background: #eef2f6; border-color: #8f9aa3; }
+
+  .tablero { display: flex; flex-wrap: nowrap; gap: 14px; align-items: flex-start; }
+  .caja {
+    background: var(--papel); border: 1px solid var(--linea); border-radius: 8px;
+    padding: 12px 16px 10px;
+  }
+  canvas { display: block; border-radius: 4px; max-width: 100%; touch-action: none; }
+  .leyenda { margin-top: 6px; font-size: 12px; line-height: 1.35; color: var(--tinta-suave);
+             display: flex; flex-wrap: wrap; gap: 3px 14px; }
+  .leyenda .it { display: flex; align-items: center; gap: 6px; }
+  .marca { width: 15px; height: 3px; border-radius: 2px; display: inline-block; flex: none; }
+  .llave { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+  .llave.rayada { border: 1px solid #9aa4ac;
+                  background: repeating-linear-gradient(135deg, #ffffff 0 3px, #5c666f 3px 4.2px); }
+
+  .panel { font-size: 12.5px; line-height: 1.42; font-variant-numeric: tabular-nums; }
+  .panel .tit { font-weight: 700; font-size: 13.5px; margin: 0 0 1px; }
+  .panel .bloque { margin-bottom: 12px; }
+  .panel .tenue { color: var(--tinta-suave); }
+  .panel .sel { color: #7a4fb4; font-weight: 600; }
+  .cuenta { display: flex; align-items: baseline; gap: 8px; color: var(--tinta-suave); line-height: 1.2; }
+  .cuenta b { font-size: 21px; color: var(--tinta); min-width: 34px; text-align: right; }
+  .pie { margin-top: 6px; font-size: 13px; line-height: 1.42; color: var(--tinta);
+         border-left: 3px solid var(--linea); padding: 1px 0 1px 10px; }
+
+  /* Los arreglos del panel: el one-hot, la tabla E y el renglón que da. */
+  .fila { display: flex; align-items: center; gap: 6px; margin: 5px 0; flex-wrap: wrap; }
+  .fila .dim { color: var(--tinta-suave); font-size: 11.5px; }
+  .arr { display: inline-table; border-collapse: separate; border-spacing: 0; line-height: 17px;
+         border-left: 1.5px solid #5c666f; border-right: 1.5px solid #5c666f; border-radius: 3px; }
+  .arr td { padding: 0 4px; text-align: right; }
+  .arr td.uno, .arr tr.marcado td { color: #5a2f96; font-weight: 700; background: rgba(140,90,200,0.16); }
+  .etqs { display: inline-flex; flex-direction: column; text-align: right; line-height: 17px; color: var(--tinta-suave); }
+  .etqs .marcado { color: #5a2f96; font-weight: 700; }
+
+  #fallo {
+    margin: 20px 0; padding: 16px 18px; border-radius: 8px;
+    background: #fdeceb; border: 1px solid #e8a9a3; color: #8f2b22;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+
+<h1>Del símbolo al vector</h1>
+<p class="entrada">Cada palabra es un renglón de una <b>tabla</b>, un punto del plano, colocado aquí a mano como quedaría uno aprendido;
+buscar en la tabla es multiplicar por un vector de ceros con un 1. El producto punto de dos renglones es su <b>compatibilidad</b>,
+la cantidad que la atención usa para elegir.<br>
+<span style="white-space:nowrap">e<sub>i</sub> = o<sub>i</sub>·E, con o<sub>i</sub> el one-hot de la palabra i;&nbsp;
+compatibilidad(i, j) = e<sub>i</sub>·e<sub>j</sub>.</span></p>
+
+<div id="raiz"></div>
+
+<script>
+'use strict';
+/*
+Del símbolo al vector
+
+Es la DECIMONOVENA página de BasicRNA y la primera del bloque de transformers.
+La especificación está en el Project de Claude web, en
+claude/ESPEC-19-Embedding.md; el plan del bloque, doc/PLAN-transformers.md.
+Construida por Claude Code. No entrena. La teoría, TRANSF/doc/Embedding.md, la
+escribe Claude web.
+
+LA IDEA
+Hasta la 18 cada momento llevaba un número, el píxel. Un transformer trabaja
+con palabras, y cada palabra se vuelve un vector buscándolo en una tabla, el
+embedding: una matriz E con un renglón por palabra. Lecciones, en este orden:
+  1. cada palabra es un renglón de la tabla: un punto del plano;
+  2. buscar en la tabla es multiplicar: el one-hot de la palabra (un 1 en su
+     lugar y 0 en los demás) por E da su renglón; es una capa lineal sin sesgo;
+  3. el producto punto de dos renglones es su compatibilidad, la misma cantidad
+     que la consulta y la clave de la 14 a la 18;
+  4. con un número por palabra sólo cabe un rasgo; con dos, caben dos.
+La tabla está colocada a mano y la página no dice que se aprendió. No lleva
+tira ni posición: la suma con la posición es de la 20. En el resto del bloque
+este plano es el plano «símbolo» del vector de cada momento.
+
+EL VOCABULARIO Y LA TABLA
+Ocho palabras en cuatro parejas, en este orden (la pareja de i es i XOR 1):
+vaca y oso (animal, grande), gato y pato (animal, chico), melón y coco (fruta,
+grande), uva y fresa (fruta, chica). Es el vocabulario de todo el bloque. E es
+de 8 × 2 (TABLA_INICIAL); los ejes se rotulan «componente 1» y «componente 2»,
+sin nombre de rasgo. En el modo de un número E es de 8 × 1 y abre con la
+componente 1 de cada renglón (la apertura). Cada modo conserva su tabla.
+
+LA MEDIDA
+Una palabra encuentra a su pareja si su producto con la pareja es mayor que
+con cualquier palabra de otra pareja (sin contarse a sí misma). El contador
+dice cuántas de las 8 la encuentran.
+
+LOS CONTROLES
+La barra: el interruptor «un número por palabra / dos números por palabra» y
+«Tabla inicial», que restituye la tabla del modo actual. Un punto se arrastra
+dentro de [−1, 1]² (en el modo de un número, sólo a lo largo de la recta), con
+paso 0.01. Un clic en un punto o en el nombre de un renglón selecciona la
+palabra; en una celda, el par. ESC suelta. Ante la duda no se selecciona nada
+(regla de la 2). Abre en el modo de dos números con la tabla inicial.
+
+EL DIBUJO
+A la izquierda el plano de la tabla, de −1 a 1, con un punto por palabra y su
+nombre; a la derecha la matriz de compatibilidades 8 × 8, gris pizarra según
+|eᵢ·eⱼ| contra el mayor del estado (con raíz, como los α de la 18), rayada si es
+negativa, con su número y una línea entre parejas. La palabra seleccionada se
+ilumina en violeta en su punto, su renglón y su columna; el par, en su celda y
+sus dos puntos. El panel da el contador y lo seleccionado: la búsqueda escrita
+como arreglos, o la cuenta del producto. El pie: una o dos frases según el
+estado, verificadas al montar.
+Todos los textos del lienzo son cajas medidas con measureText; los nombres de
+los puntos prueban lados y distancias hasta caber sin cruzar otra caja ni un
+punto, y si quedan lejos llevan una guía. Las cajas dibujadas quedan en
+CAJAS y los puntos en PUNTOS; prueba-19.js los revisa.
+
+EL ANCLA
+Un descriptor por punto, por renglón, por columna y por celda, que declara la
+palabra que lee. El punto se dibuja donde dice o_i·E, la búsqueda por
+multiplicación, y la celda (i, j) lee la compatibilidad (i, j) de la misma
+matriz con que se cuenta.
+
+LO QUE SE VERIFICA ANTES DE MONTAR (si algo falla, no se crea ningún lienzo)
+1. El ancla: cada pieza en su lugar con su palabra, y o_i·E es el renglón i de
+   E bit a bit, en los dos modos. Controles: con el 1 del one-hot corrido un
+   lugar, el renglón no coincide; con los renglones corridos, rechaza.
+2. La matriz: la celda (i, j) es la suma de productos de los renglones i y j,
+   calculada por otra ruta (la fórmula explícita). Control: con un índice
+   corrido, no coincide.
+3. Las cifras: con la tabla inicial k = 8 y el menor margen 0.975 (gato: 1.305
+   contra 0.330), y los productos con la pareja van de 1.235 a 1.4025; con la
+   apertura de un número, k = 2 (vaca y fresa). Control: con vaca y gato
+   intercambiados, k < 8.
+4. La cota de un número: ninguna de N_COTA tablas de un número (splitmix32,
+   semilla SEMILLA, valores en la rejilla de 0.01) pasa de 4. Control: la tabla
+   de dos números llega a 8.
+5. El pie: cada regla, en una rejilla de tablas de uno y de dos números, dice
+   algo cierto, contado por otra ruta. Control: un pie que dice la regla de las
+   8 desde k = 7 tiene que rechazarse en la rejilla.
+
+CIFRAS MEDIDAS
+Por Claude en el chat (Python, binary64) el 4 dic 2026, y otra vez por Claude
+Code en Node.js el mismo día; esta página las vuelve a calcular al montar. La
+demostración de que con un número a lo más 4 de 8 encuentran a su pareja:
+Claude. Una búsqueda de Claude con 200 000 tablas al azar no pasó de 4.
+
+Aritmética nativa de JavaScript, binary64. Un solo archivo, sin dependencias,
+sin build; se abre con doble clic y dibuja con canvas 2D.
+
+Prof. Miguel Ángel Norzagaray Cosío
+*/
+
+(function () {
+
+/* ── Constantes ────────────────────────────────────────────────────────────*/
+var V = 8;
+var PALABRAS = ['vaca', 'oso', 'gato', 'pato', 'melón', 'coco', 'uva', 'fresa'];
+var TABLA_INICIAL = [[0.80, 0.90], [0.95, 0.70], [0.90, -0.75], [0.70, -0.90],
+                     [-0.85, 0.85], [-0.70, 0.95], [-0.90, -0.80], [-0.75, -0.70]];
+var APERTURA_UNO = TABLA_INICIAL.map(function (r) { return [r[0]]; });
+var INICIAL = { 1: APERTURA_UNO, 2: TABLA_INICIAL };
+/* Las cifras de la especificación; la página las recalcula al montar. */
+var CIFRAS = { k: 8, margen: '0.975', palabraMargen: 'gato', conPareja: '1.305', conOtra: '0.330',
+               parejaMin: 1.235, parejaMax: 1.4025, kUno: 2, encuentranUno: 'vaca,fresa', cotaUno: 4 };
+var N_COTA = 20000, SEMILLA = 20261204;
+var PASO = 0.01, TOL_CAPTURA = 6, MARGEN_SEPARACION = 2.5, UMBRAL_ARRASTRE = 3;
+function pareja(i) { return i ^ 1; }
+
+/* ── Splitmix32: el sorteo de las rejillas, con semilla fija ───────────────*/
+function Sorteador(semilla) { this.s = (semilla >>> 0) || 1; }
+Sorteador.prototype.next = function () {
+  this.s = (this.s + 0x9e3779b9) >>> 0;
+  var z = this.s;
+  z = Math.imul(z ^ (z >>> 16), 0x21f0aaad) >>> 0;
+  z = Math.imul(z ^ (z >>> 15), 0x735a2d97) >>> 0;
+  z = (z ^ (z >>> 15)) >>> 0;
+  return z / 4294967296;
+};
+/* Un valor de [−1, 1] en la rejilla de 0.01, como los que deja el arrastre. */
+function enRejilla(v) { var r = Math.round(Math.max(-1, Math.min(1, v)) / PASO) / 100; return r === 0 ? 0 : r; }
+function tablaAlAzar(sort, d) { var E = []; for (var i = 0; i < V; i++) { var r = []; for (var k = 0; k < d; k++) r.push(enRejilla(2 * sort.next() - 1)); E.push(r); } return E; }
+
+/* ── La tabla y la búsqueda ────────────────────────────────────────────────
+   Buscar la palabra i es multiplicar su one-hot (un renglón de 8) por E. Con
+   ceros y un 1 la suma da el renglón i exacto: 0·x es ±0 y x + ±0 es x. */
+function unoCaliente(i) { var o = []; for (var j = 0; j < V; j++) o.push(j === i ? 1 : 0); return o; }
+function porMatriz(o, E) {
+  var d = E[0].length, r = [];
+  for (var k = 0; k < d; k++) { var s = 0; for (var j = 0; j < V; j++) s += o[j] * E[j][k]; r.push(s); }
+  return r;
+}
+function buscar(i, E) { return porMatriz(unoCaliente(i), E); }
+function producto(a, b) { var s = 0; for (var k = 0; k < a.length; k++) s += a[k] * b[k]; return s; }
+/* La matriz de compatibilidades, desde los renglones que da la búsqueda. */
+function compatibilidades(E) {
+  var R = []; for (var i = 0; i < V; i++) R.push(buscar(i, E));
+  return R.map(function (a) { return R.map(function (b) { return producto(a, b); }); });
+}
+/* Cuántas encuentran a su pareja, y el margen de cada una: el producto con la
+   pareja menos el mayor producto con una palabra de otra pareja. */
+function medir(M) {
+  var k = 0, enc = [], margen = [], otra = [], peor = 0;
+  for (var i = 0; i < V; i++) {
+    var p = pareja(i), mayor = -Infinity;
+    for (var j = 0; j < V; j++) if (j !== i && j !== p && M[i][j] > mayor) mayor = M[i][j];
+    enc.push(M[i][p] > mayor); otra.push(mayor); margen.push(M[i][p] - mayor);
+    if (enc[i]) k++;
+    if (margen[i] < margen[peor]) peor = i;
+  }
+  return { k: k, encuentran: enc, margen: margen, otra: otra, peor: peor };
+}
+function copiaTabla(E) { return E.map(function (r) { return r.slice(); }); }
+
+/* ── Geometría ─────────────────────────────────────────────────────────────*/
+var DIAG_W = 770, DIAG_H = 426;
+var CX = 186, CY = 216, ESC = 150, R_P = 5.5, PLANO_DER = 372, SEP_X = 378;
+var MX0 = 422, MY0 = 68, CEL = 43, REN_X0 = 382;
+function aPantalla(e) { return { x: CX + ESC * e[0], y: e.length > 1 ? CY - ESC * e[1] : CY }; }
+function xCol(j) { return MX0 + j * CEL; }
+function yRen(i) { return MY0 + i * CEL; }
+
+/* ── EL ANCLA ──────────────────────────────────────────────────────────────
+   Un descriptor por punto, renglón, columna y celda, cada uno con la palabra
+   que lee. El punto no guarda posición: se dibuja donde dice o_i·E. */
+function construirAncla() {
+  var puntos = [], renglones = [], columnas = [], celdas = [];
+  for (var i = 0; i < V; i++) {
+    puntos.push({ i: i, palabra: PALABRAS[i] });
+    renglones.push({ i: i, palabra: PALABRAS[i], x: REN_X0, y: yRen(i), w: MX0 - 2 - REN_X0, h: CEL });
+    columnas.push({ j: i, palabra: PALABRAS[i], x: xCol(i) + CEL / 2 });
+  }
+  for (i = 0; i < V; i++) for (var j = 0; j < V; j++) celdas.push({ i: i, j: j, x: xCol(j), y: yRen(i), w: CEL, h: CEL });
+  return { puntos: puntos, renglones: renglones, columnas: columnas, celdas: celdas };
+}
+/* Revisa el ancla contra una tabla y una forma de construir el one-hot: cada
+   punto, con su palabra, cae en el renglón de E que le toca, bit a bit. */
+function verificarAncla(a, caliente, tablas) {
+  if (a.puntos.length !== V || a.renglones.length !== V || a.columnas.length !== V || a.celdas.length !== V * V) throw new Error('ancla: faltan piezas');
+  a.puntos.forEach(function (p, k) {
+    if (p.i !== k || p.palabra !== PALABRAS[k]) throw new Error('ancla: el punto ' + (k + 1) + ' no lee la palabra ' + PALABRAS[k]);
+    tablas.forEach(function (E) {
+      var e = porMatriz(caliente(p.i), E);
+      for (var c = 0; c < E[0].length; c++) if (e[c] !== E[k][c]) throw new Error('ancla: o·E de ' + PALABRAS[k] + ' no es su renglón de E (' + E[0].length + ' columna' + (E[0].length > 1 ? 's' : '') + ')');
+      var P = aPantalla(e), Q = aPantalla(E[k]);
+      if (P.x !== Q.x || P.y !== Q.y) throw new Error('ancla: el punto de ' + PALABRAS[k] + ' no se dibuja en su renglón');
+    });
+  });
+  a.renglones.forEach(function (r, k) {
+    if (r.i !== k || r.palabra !== PALABRAS[k] || r.y !== yRen(k)) throw new Error('ancla: el renglón ' + (k + 1) + ' no es el de ' + PALABRAS[k]);
+  });
+  a.columnas.forEach(function (c, k) {
+    if (c.j !== k || c.palabra !== PALABRAS[k] || c.x !== xCol(k) + CEL / 2) throw new Error('ancla: la columna ' + (k + 1) + ' no es la de ' + PALABRAS[k]);
+  });
+  a.celdas.forEach(function (c, n) {
+    var i = Math.floor(n / V), j = n % V;
+    if (c.i !== i || c.j !== j || c.x !== xCol(j) || c.y !== yRen(i)) throw new Error('ancla: la celda (' + PALABRAS[i] + ', ' + PALABRAS[j] + ') no está en su renglón y su columna');
+  });
+  return a;
+}
+var ANCLA = null;
+
+/* ── El pie ────────────────────────────────────────────────────────────────
+   Una o dos frases según el estado (D75 en la serie). Reglas, en orden: el
+   modo de un número; dos números con las 8; dos números con menos. Cada una
+   se verifica al montar (5). Con k = 1 y k = 0 cambia la concordancia. */
+var REGLA_UNO = 'Con un número por palabra el producto sólo dice si dos palabras caen del mismo lado: a lo más 4 de las 8 encuentran a su pareja.';
+var REGLA_OCHO = 'Con dos números caben los dos rasgos: cada palabra es más compatible con su pareja que con cualquier otra.';
+function reglaMenos(k) {
+  return 'Con dos números caben los dos rasgos, pero así acomodada la tabla ' +
+         (k === 0 ? 'ninguna de las 8 encuentra' : k === 1 ? 'sólo 1 de las 8 encuentra' : 'sólo ' + k + ' de las 8 encuentran') + ' a su pareja.';
+}
+function textoPie(modo, k) {
+  if (modo === 1) return REGLA_UNO;
+  if (k === 8) return REGLA_OCHO;
+  return reglaMenos(k);
+}
+
+/* ── Las verificaciones ────────────────────────────────────────────────────*/
+var VERIF = {};
+function rechaza(fn) { try { fn(); return false; } catch (e) { return true; } }
+/* La otra ruta: el producto escrito con la fórmula explícita, a·c + b·d. */
+function explicito(a, b) { return a.length > 1 ? a[0] * b[0] + a[1] * b[1] : a[0] * b[0]; }
+/* La otra ruta del conteo, sin medir(): cuántas son más compatibles con su
+   pareja que con cada palabra de otra pareja. */
+function contarAparte(E) {
+  var k = 0;
+  for (var i = 0; i < V; i++) {
+    var c = explicito(E[i], E[pareja(i)]), bien = true;
+    for (var j = 0; j < V; j++) if (j !== i && j !== pareja(i) && !(c > explicito(E[i], E[j]))) bien = false;
+    if (bien) k++;
+  }
+  return k;
+}
+/* Lo que dice un pie es cierto para su modo y su tabla, contado aparte. */
+function pieCierto(modo, E, texto) {
+  var k = contarAparte(E), m;
+  if (modo === 1) return texto === REGLA_UNO && k <= 4;
+  if (texto === REGLA_OCHO) return k === 8;
+  if ((m = /sólo (\d) de las 8 encuentran? a su pareja\.$/.exec(texto))) return Number(m[1]) === k && k < 8;
+  if (/ninguna de las 8 encuentra a su pareja\.$/.test(texto)) return k === 0;
+  return false;
+}
+function verificar() {
+  var t0 = performance.now(), sort = new Sorteador(SEMILLA), i, j;
+  var CANJE = copiaTabla(TABLA_INICIAL); CANJE[0] = TABLA_INICIAL[2].slice(); CANJE[2] = TABLA_INICIAL[0].slice();
+  var prueba = [TABLA_INICIAL, APERTURA_UNO, CANJE, tablaAlAzar(sort, 2), tablaAlAzar(sort, 1)];
+
+  /* 1. El ancla; controles: el one-hot corrido un lugar y los renglones corridos */
+  ANCLA = verificarAncla(construirAncla(), unoCaliente, prueba);
+  var corrido = function (k) { return unoCaliente((k + 1) % V); };
+  if (!rechaza(function () { verificarAncla(construirAncla(), corrido, prueba); })) throw new Error('el control del ancla no falló: con el 1 del one-hot corrido un lugar el renglón tendría que no coincidir');
+  var mal = construirAncla(); mal.renglones.forEach(function (r) { r.i = (r.i + 1) % V; });
+  if (!rechaza(function () { verificarAncla(mal, unoCaliente, prueba); })) throw new Error('el control del ancla no falló: con los renglones corridos tendría que rechazar');
+  VERIF.ancla = { tablas: prueba.length, control: true };
+
+  /* 2. La matriz contra la fórmula explícita; control: un índice corrido */
+  var difiere = 0;
+  prueba.forEach(function (E) {
+    var M = compatibilidades(E);
+    ANCLA.celdas.forEach(function (c) {
+      if (M[c.i][c.j] !== explicito(E[c.i], E[c.j])) throw new Error('la matriz: la celda (' + PALABRAS[c.i] + ', ' + PALABRAS[c.j] + ') no es la suma de productos de sus renglones');
+      if (M[c.i][c.j] !== explicito(E[c.i], E[(c.j + 1) % V])) difiere++;
+    });
+  });
+  if (difiere === 0) throw new Error('el control de la matriz no falló: con un índice corrido tendría que no coincidir');
+  VERIF.matriz = { control: difiere };
+
+  /* 3. Las cifras; control: vaca y gato intercambiados */
+  var M0 = compatibilidades(TABLA_INICIAL), m0 = medir(M0), pm = Infinity, pM = -Infinity;
+  for (i = 0; i < V; i++) { pm = Math.min(pm, M0[i][pareja(i)]); pM = Math.max(pM, M0[i][pareja(i)]); }
+  var g = m0.peor;
+  if (m0.k !== CIFRAS.k || m0.margen[g].toFixed(3) !== CIFRAS.margen || PALABRAS[g] !== CIFRAS.palabraMargen ||
+      M0[g][pareja(g)].toFixed(3) !== CIFRAS.conPareja || m0.otra[g].toFixed(3) !== CIFRAS.conOtra)
+    throw new Error('las cifras: con la tabla inicial k = ' + m0.k + ' y el menor margen es ' + m0.margen[g] + ' (' + PALABRAS[g] + '); el texto dice 8 y 0.975 (gato)');
+  if (!(Math.abs(pm - CIFRAS.parejaMin) < 1e-12) || !(Math.abs(pM - CIFRAS.parejaMax) < 1e-12)) throw new Error('las cifras: los productos con la pareja van de ' + pm + ' a ' + pM);
+  var m1 = medir(compatibilidades(APERTURA_UNO)), quienes = [];
+  for (i = 0; i < V; i++) if (m1.encuentran[i]) quienes.push(PALABRAS[i]);
+  if (m1.k !== CIFRAS.kUno || quienes.join() !== CIFRAS.encuentranUno) throw new Error('las cifras: con la apertura de un número k = ' + m1.k + ' (' + quienes.join(', ') + '); el texto dice 2 (vaca y fresa)');
+  var kCanje = medir(compatibilidades(CANJE)).k;
+  if (!(kCanje < 8)) throw new Error('el control de las cifras no falló: con vaca y gato intercambiados tendría que bajar de 8');
+  VERIF.cifras = { k: m0.k, margen: m0.margen[g], palabra: PALABRAS[g], parejaMin: pm, parejaMax: pM, kUno: m1.k, uno: quienes, control: kCanje };
+
+  /* 4. La cota de un número; control: la tabla de dos números llega a 8 */
+  var cota = 0, hist = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (var n = 0; n < N_COTA; n++) { var kk = medir(compatibilidades(tablaAlAzar(sort, 1))).k; hist[kk]++; if (kk > cota) cota = kk; }
+  if (cota > CIFRAS.cotaUno) throw new Error('la cota: una tabla de un número llega a ' + cota + ', y el texto dice que a lo más 4');
+  if (!(m0.k > CIFRAS.cotaUno)) throw new Error('el control de la cota no falló: la tabla de dos números tendría que pasar de 4');
+  VERIF.cota = { tablas: N_COTA, maximo: cota, histograma: hist, control: m0.k };
+
+  /* 5. El pie, en una rejilla: tablas al azar de uno y de dos números, y la
+     inicial con cada palabra llevada a una rejilla de lugares. Control: un pie
+     que dice la regla de las 8 desde k = 7 se rechaza. */
+  var rejilla = [[1, APERTURA_UNO], [2, TABLA_INICIAL], [2, CANJE]];
+  for (n = 0; n < 1500; n++) { rejilla.push([1, tablaAlAzar(sort, 1)]); rejilla.push([2, tablaAlAzar(sort, 2)]); }
+  for (i = 0; i < V; i++) for (var a = -4; a <= 4; a++) {
+    var U = copiaTabla(APERTURA_UNO); U[i] = [a / 4]; rejilla.push([1, U]);
+    for (var b = -4; b <= 4; b++) { var T2 = copiaTabla(TABLA_INICIAL); T2[i] = [a / 4, b / 4]; rejilla.push([2, T2]); }
+  }
+  var vistos = {}, malos = 0, rechazados = 0;
+  function pieMal(modo, k) { return modo === 2 && k >= 7 ? REGLA_OCHO : textoPie(modo, k); }
+  rejilla.forEach(function (e) {
+    var k = medir(compatibilidades(e[1])).k, t = textoPie(e[0], k);
+    vistos[e[0] + ':' + k] = true;
+    if (!pieCierto(e[0], e[1], t)) malos++;
+    if (!pieCierto(e[0], e[1], pieMal(e[0], k))) rechazados++;
+  });
+  if (malos) throw new Error('el pie: en ' + malos + ' estados de la rejilla dice algo que no es cierto');
+  if (!rechazados) throw new Error('el control del pie no falló: decir la regla de las 8 con k = 7 tendría que rechazarse');
+  VERIF.pie = { estados: rejilla.length, vistos: Object.keys(vistos).sort(), control: rechazados };
+
+  VERIF.ms = performance.now() - t0;
+}
+
+/* ── El estado ─────────────────────────────────────────────────────────────
+   sel: null, { tipo: 'palabra', i } o { tipo: 'par', i, j }. */
+var est = { modo: 2, tablas: { 1: copiaTabla(APERTURA_UNO), 2: copiaTabla(TABLA_INICIAL) },
+            sel: null, sobre: null, arrastre: null };
+function tabla() { return est.tablas[est.modo]; }
+function calcular() {
+  var E = tabla(), M = compatibilidades(E);
+  return { E: E, M: M, med: medir(M) };
+}
+
+/* ── Formato ───────────────────────────────────────────────────────────────*/
+function fmt(v, d) { var t = Math.abs(v).toFixed(d); return (v < 0 && Number(t) !== 0 ? '−' : '') + t; }
+/* Un producto de dos valores de la rejilla de 0.01 tiene a lo más 4 decimales:
+   se escribe exacto, con al menos 2. */
+function fmtExacto(v) { var t = fmt(v, 4); while (/\.\d\d\d*0$/.test(t) && t.split('.')[1].length > 2) t = t.slice(0, -1); return t; }
+function parentesis(t) { return t.charAt(0) === '−' ? '(' + t + ')' : t; }
+
+/* ── Dibujo ────────────────────────────────────────────────────────────────*/
+var PIZARRA = [71, 85, 105], VIOLETA = 'rgba(140,90,200,0.55)', VIOLETA_FUERTE = 'rgb(140,90,200)', SOBRE = 'rgba(90,105,120,0.4)';
+function lienzo(ancho, alto) {
+  var c = document.createElement('canvas'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = Math.round(ancho * dpr); c.height = Math.round(alto * dpr);
+  c.style.width = ancho + 'px'; c.style.height = alto + 'px';
+  var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+  return { el: c, ctx: ctx, w: ancho, h: alto };
+}
+function fuerza(v, tope) { return Math.sqrt(Math.min(Math.abs(v) / tope, 1)); }
+/* El gris de una celda, ya mezclado con el blanco, para que el número de una
+   celda rayada lleve detrás su mismo color. */
+function grisCelda(f) {
+  var a = 0.06 + 0.84 * f;
+  return 'rgb(' + PIZARRA.map(function (c) { return Math.round(255 - a * (255 - c)); }).join(',') + ')';
+}
+/* Rayado fino para un valor negativo, como en la 6: claro sobre tinta oscura,
+   oscuro sobre tinta clara. */
+function rayarRect(ctx, x, y, w, h, claro) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.strokeStyle = claro ? 'rgba(255,255,255,0.85)' : 'rgba(35,40,46,0.6)'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (var d = -h; d < w; d += 6) { ctx.moveTo(x + d, y + h); ctx.lineTo(x + d + h, y); }
+  ctx.stroke(); ctx.restore();
+}
+
+/* ── Las cajas de texto ────────────────────────────────────────────────────
+   Todo texto del lienzo es una caja medida con measureText y se dibuja desde
+   la caja. Las fijas van en su lugar; el nombre de cada punto prueba, de la
+   distancia menor a la mayor, ocho lados (en el modo de un número, arriba y
+   abajo) hasta dar con una caja entera en la mitad del plano que no se cruce
+   con otra caja ni con un punto; si queda lejos del punto lleva una guía. Si
+   ninguna lo logra, se queda con la primera. CAJAS guarda las dibujadas y
+   PUNTOS los cuadros de los puntos; prueba-19.js los revisa. */
+var F_NUM = '600 12px system-ui, sans-serif', F_PAL = '600 11.5px system-ui, sans-serif', F_ROT = '11.5px system-ui, sans-serif', F_TIT = '600 13px system-ui, sans-serif';
+var H_ET = 14, ARRIBA_PLANO = 24;
+var CAJAS = [], PUNTOS = [];
+function medirTexto(ctx, s, f) { ctx.font = f; return ctx.measureText(s).width; }
+function cajaTexto(ctx, nombre, s, f, x, y, al, h, color) {
+  var w = medirTexto(ctx, s, f), x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+  return { nombre: nombre, s: s, x: x0, y: y - h / 2, w: w, h: h, piezas: [{ s: s, f: f, x: al === 'center' ? w / 2 : al === 'right' ? w : 0, y: h / 2, al: al, color: color }] };
+}
+function dibujarCajas(ctx, cajas) {
+  cajas.forEach(function (c) {
+    if (c.fondo) { ctx.fillStyle = c.fondo; ctx.fillRect(c.x - 2, c.y, c.w + 4, c.h); }
+    c.piezas.forEach(function (p) {
+      ctx.fillStyle = p.color || '#23282e'; ctx.font = p.f; ctx.textAlign = p.al; ctx.textBaseline = 'middle';
+      ctx.fillText(p.s, c.x + p.x, c.y + p.y);
+    });
+  });
+}
+function cruza(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+function cuadroPunto(P) { var r = R_P + 2; return { x: P.x - r, y: P.y - r, w: 2 * r, h: 2 * r }; }
+var D = Math.SQRT1_2;
+var LADOS_DOS = [{ x: 1, y: 0 }, { x: 0, y: -1 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: D, y: -D }, { x: -D, y: -D }, { x: D, y: D }, { x: -D, y: D }];
+var LADOS_UNO = [{ x: 0, y: -1 }, { x: 0, y: 1 }];
+function ladosEtiqueta() { return est.modo === 2 ? LADOS_DOS : LADOS_UNO; }
+function distanciasEtiqueta() { return est.modo === 2 ? [8, 20, 32, 44] : [9, 25, 41, 57, 73, 89]; }
+function aLado(P, u, sep, w, h) {
+  var d = sep + Math.abs(u.x) * w / 2 + Math.abs(u.y) * h / 2;
+  return { x: P.x + u.x * d - w / 2, y: P.y + u.y * d - h / 2, w: w, h: h };
+}
+function colocarNombre(ctx, i, P, ocupadas, puntos, color) {
+  var s = PALABRAS[i], w = medirTexto(ctx, s, F_PAL), dist = distanciasEtiqueta(), lados = ladosEtiqueta(), primera = null;
+  for (var a = 0; a < dist.length; a++) for (var k = 0; k < lados.length; k++) {
+    var c = aLado(P, lados[k], dist[a], w, H_ET);
+    c.nombre = 'nombre ' + s; c.s = s; c.guia = a > 0 ? P : null;
+    c.piezas = [{ s: s, f: F_PAL, x: 0, y: H_ET / 2, al: 'left', color: color }];
+    if (!primera) primera = c;
+    var dentro = c.x >= 2 && c.y >= ARRIBA_PLANO && c.x + c.w <= PLANO_DER && c.y + c.h <= DIAG_H - 2;
+    if (dentro && ocupadas.every(function (o) { return !cruza(c, o); }) && puntos.every(function (q) { return !cruza(c, q); })) return c;
+  }
+  return primera;
+}
+/* La guía del nombre al punto: del borde del punto al punto más cercano de la caja. */
+function guia(ctx, c) {
+  var P = c.guia, qx = Math.max(c.x, Math.min(P.x, c.x + c.w)), qy = Math.max(c.y, Math.min(P.y, c.y + c.h)), L = Math.hypot(qx - P.x, qy - P.y);
+  if (L < R_P + 3) return;
+  ctx.strokeStyle = '#aab4bd'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(P.x + (qx - P.x) * (R_P + 1) / L, P.y + (qy - P.y) * (R_P + 1) / L); ctx.lineTo(qx, qy); ctx.stroke();
+}
+
+function seleccionadas() {
+  var s = est.sel;
+  if (!s) return [];
+  return s.tipo === 'palabra' ? [s.i] : s.i === s.j ? [s.i] : [s.i, s.j];
+}
+function dibujar(vista, C) {
+  var ctx = vista.ctx, cajas = [];
+  ctx.clearRect(0, 0, vista.w, vista.h); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, vista.w, vista.h);
+  cajas.push(cajaTexto(ctx, 'título del plano', est.modo === 2 ? 'La tabla E: cada renglón es un punto del plano' : 'La tabla E: cada renglón es un número', F_TIT, 6, 12, 'left', 16, '#3a434b'));
+  cajas.push(cajaTexto(ctx, 'título de la matriz', 'Las compatibilidades eᵢ·eⱼ', F_TIT, SEP_X + 10, 12, 'left', 16, '#3a434b'));
+  ctx.strokeStyle = '#e1e6eb'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(SEP_X + 0.5, 4); ctx.lineTo(SEP_X + 0.5, vista.h - 4); ctx.stroke();
+  dibujarPlano(ctx, C, cajas);
+  dibujarMatriz(ctx, C, cajas);
+  dibujarCajas(ctx, cajas);
+  CAJAS = cajas;
+}
+
+/* El plano: el marco de [−1, 1]², los ejes, las marcas y un punto por palabra.
+   En el modo de un número, sólo la recta. */
+function dibujarPlano(ctx, C, cajas) {
+  var gris = '#5c666f', marcas = [-1, -0.5, 0, 0.5, 1];
+  if (est.modo === 2) {
+    ctx.strokeStyle = '#e1e6eb'; ctx.lineWidth = 1;
+    marcas.forEach(function (m) {
+      ctx.beginPath(); ctx.moveTo(CX + ESC * m + 0.5, CY - ESC); ctx.lineTo(CX + ESC * m + 0.5, CY + ESC); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(CX - ESC, CY - ESC * m + 0.5); ctx.lineTo(CX + ESC, CY - ESC * m + 0.5); ctx.stroke();
+    });
+    ctx.strokeStyle = '#9aa4ac'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(CX - ESC, CY + 0.5); ctx.lineTo(CX + ESC, CY + 0.5); ctx.moveTo(CX + 0.5, CY - ESC); ctx.lineTo(CX + 0.5, CY + ESC); ctx.stroke();
+    [-1, 0, 1].forEach(function (m) {
+      cajas.push(cajaTexto(ctx, 'marca x ' + m, fmt(m, 0), F_ROT, CX + ESC * m, CY + ESC + 15, 'center', 14, gris));
+      cajas.push(cajaTexto(ctx, 'marca y ' + m, fmt(m, 0), F_ROT, CX - ESC - 11, CY - ESC * m, 'right', 14, gris));
+    });
+    cajas.push(cajaTexto(ctx, 'eje 1', 'componente 1 →', F_ROT, CX, CY + ESC + 32, 'center', 14, gris));
+    cajas.push(cajaTexto(ctx, 'eje 2', '↑ componente 2', F_ROT, CX, CY - ESC - 17, 'center', 14, gris));
+  } else {
+    ctx.strokeStyle = '#9aa4ac'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(CX - ESC, CY + 0.5); ctx.lineTo(CX + ESC, CY + 0.5); ctx.stroke();
+    marcas.forEach(function (m) { ctx.beginPath(); ctx.moveTo(CX + ESC * m + 0.5, CY - 4); ctx.lineTo(CX + ESC * m + 0.5, CY + 4); ctx.stroke(); });
+    [-1, 0, 1].forEach(function (m) { cajas.push(cajaTexto(ctx, 'marca x ' + m, fmt(m, 0), F_ROT, CX + ESC * m, CY + 15, 'center', 14, gris)); });
+    cajas.push(cajaTexto(ctx, 'eje 1', 'componente 1 →', F_ROT, CX, CY + 32, 'center', 14, gris));
+    cajas.push(cajaTexto(ctx, 'sin eje 2', 'la componente 2 no existe: E es de 8 × 1', F_ROT, CX, CY - ESC - 17, 'center', 14, gris));
+  }
+  /* Los puntos, donde dice la búsqueda o_i·E. */
+  var sel = seleccionadas(), sobre = est.sobre && est.sobre.tipo === 'punto' ? est.sobre.i : null, P = [];
+  ANCLA.puntos.forEach(function (p) { P[p.i] = aPantalla(buscar(p.i, C.E)); });
+  PUNTOS = P.map(function (q, i) { var c = cuadroPunto(q); c.nombre = 'punto ' + PALABRAS[i]; return c; });
+  ANCLA.puntos.forEach(function (p) {
+    var q = P[p.i], elegido = sel.indexOf(p.i) >= 0;
+    if (elegido || sobre === p.i || (est.arrastre && est.arrastre.i === p.i)) {
+      ctx.fillStyle = elegido ? VIOLETA : SOBRE; ctx.beginPath(); ctx.arc(q.x, q.y, elegido ? 11 : 9.5, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+  ANCLA.puntos.forEach(function (p) {
+    var q = P[p.i];
+    ctx.beginPath(); ctx.arc(q.x, q.y, R_P, 0, Math.PI * 2); ctx.fillStyle = '#23282e'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+  });
+  ANCLA.puntos.forEach(function (p) {
+    var c = colocarNombre(ctx, p.i, P[p.i], cajas.slice(), PUNTOS, sel.indexOf(p.i) >= 0 ? '#5a2f96' : '#23282e');
+    if (c.guia) guia(ctx, c);
+    cajas.push(c);
+  });
+}
+
+/* La matriz 8 × 8: el gris contra el mayor |eᵢ·eⱼ| del estado, rayada si es
+   negativa, con su número; una línea entre parejas; la selección en violeta. */
+function dibujarMatriz(ctx, C, cajas) {
+  var M = C.M, tope = 0, sel = est.sel, so = est.sobre;
+  ANCLA.celdas.forEach(function (c) { tope = Math.max(tope, Math.abs(M[c.i][c.j])); });
+  if (!(tope > 0)) tope = 1;
+  var marcadas = seleccionadas();
+  ANCLA.columnas.forEach(function (c) {
+    cajas.push(cajaTexto(ctx, 'columna ' + c.palabra, c.palabra, F_PAL, c.x, MY0 - 10, 'center', 14, marcadas.indexOf(c.j) >= 0 ? '#5a2f96' : '#23282e'));
+  });
+  ANCLA.renglones.forEach(function (r) {
+    cajas.push(cajaTexto(ctx, 'renglón ' + r.palabra, r.palabra, F_PAL, MX0 - 6, r.y + r.h / 2, 'right', 14, marcadas.indexOf(r.i) >= 0 ? '#5a2f96' : '#23282e'));
+  });
+  ANCLA.celdas.forEach(function (c) {
+    var v = M[c.i][c.j], f = fuerza(v, tope), color = grisCelda(f);
+    ctx.fillStyle = color; ctx.fillRect(c.x, c.y, c.w, c.h);
+    if (v < 0) rayarRect(ctx, c.x, c.y, c.w, c.h, f > 0.5);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+    var t = cajaTexto(ctx, 'celda ' + PALABRAS[c.i] + ', ' + PALABRAS[c.j], fmt(v, 2), F_NUM, c.x + c.w / 2, c.y + c.h / 2 + 1, 'center', 13, f > 0.5 ? '#ffffff' : '#23282e');
+    if (v < 0) t.fondo = color;
+    cajas.push(t);
+  });
+  /* Las líneas entre parejas. */
+  ctx.strokeStyle = '#4a545d'; ctx.lineWidth = 1.5;
+  for (var k = 2; k < V; k += 2) {
+    ctx.beginPath(); ctx.moveTo(xCol(k), MY0 - 2); ctx.lineTo(xCol(k), yRen(V) + 2); ctx.moveTo(xCol(0) - 2, yRen(k)); ctx.lineTo(xCol(V) + 2, yRen(k)); ctx.stroke();
+  }
+  ctx.strokeStyle = '#9aa4ac'; ctx.lineWidth = 1; ctx.strokeRect(xCol(0) + 0.5, yRen(0) + 0.5, V * CEL - 1, V * CEL - 1);
+  /* Bajo el ratón y lo seleccionado. */
+  function banda(x, y, w, h, color, ancho) { ctx.strokeStyle = color; ctx.lineWidth = ancho; ctx.strokeRect(x + ancho / 2, y + ancho / 2, w - ancho, h - ancho); }
+  if (so && so.tipo === 'renglon') banda(xCol(0), yRen(so.i), V * CEL, CEL, SOBRE, 2.5);
+  if (so && so.tipo === 'celda') banda(xCol(so.j), yRen(so.i), CEL, CEL, SOBRE, 2.5);
+  if (sel && sel.tipo === 'palabra') { banda(xCol(0), yRen(sel.i), V * CEL, CEL, VIOLETA_FUERTE, 2.5); banda(xCol(sel.i), yRen(0), CEL, V * CEL, VIOLETA_FUERTE, 2.5); }
+  if (sel && sel.tipo === 'par') banda(xCol(sel.j), yRen(sel.i), CEL, CEL, VIOLETA_FUERTE, 3);
+}
+
+/* ── El panel ──────────────────────────────────────────────────────────────*/
+function arreglo(filas, marcado) {
+  return '<table class="arr">' + filas.map(function (f, r) {
+    return '<tr' + (r === marcado ? ' class="marcado"' : '') + '>' + f.map(function (v) { return '<td' + (v.uno ? ' class="uno"' : '') + '>' + v.s + '</td>'; }).join('') + '</tr>';
+  }).join('') + '</table>';
+}
+function textoPanel(C) {
+  var h = '', d = C.E[0].length;
+  h += '<div class="bloque"><div class="tit">Encuentran a su pareja</div>';
+  h += '<div class="cuenta"><b>' + C.med.k + '</b><span>de 8</span></div></div>';
+  h += '<div class="bloque"><div class="tit">Lo seleccionado</div>';
+  var s = est.sel;
+  if (!s) h += '<div class="tenue">Un clic en un punto o en el nombre de un renglón selecciona la palabra: el panel escribe su búsqueda en la tabla. En una celda, el par: el panel da la cuenta. ESC suelta.</div>';
+  else if (s.tipo === 'palabra') {
+    var w = PALABRAS[s.i], o = unoCaliente(s.i), e = buscar(s.i, C.E);
+    h += '<div><span class="sel">' + w + '</span>: buscar en la tabla es multiplicar.</div>';
+    h += '<div class="fila"><span>o<sub>' + w + '</sub> =</span>' + arreglo([o.map(function (v) { return { s: String(v), uno: v === 1 }; })], -1) + '<span class="dim">1 × 8</span></div>';
+    h += '<div class="fila"><span>E =</span><span class="etqs">' + PALABRAS.map(function (p, i) { return '<span' + (i === s.i ? ' class="marcado"' : '') + '>' + p + '</span>'; }).join('') + '</span>' +
+         arreglo(C.E.map(function (r) { return r.map(function (v) { return { s: fmt(v, 2) }; }); }), s.i) + '<span class="dim">8 × ' + d + '</span></div>';
+    h += '<div class="fila"><span>o<sub>' + w + '</sub>·E = e<sub>' + w + '</sub> =</span>' + arreglo([e.map(function (v) { return { s: fmt(v, 2) }; })], -1) + '<span class="dim">1 × ' + d + '</span></div>';
+  } else {
+    var a = C.E[s.i], b = C.E[s.j], wi = PALABRAS[s.i], wj = PALABRAS[s.j], terminos = [], partes = [];
+    for (var k = 0; k < d; k++) { terminos.push(fmt(a[k], 2) + ' × ' + parentesis(fmt(b[k], 2))); partes.push(fmtExacto(a[k] * b[k])); }
+    h += '<div><span class="sel">' + (s.i === s.j ? wi + ' consigo misma' : wi + ' y ' + wj) + '</span>: su compatibilidad.</div>';
+    h += '<div>e<sub>' + wi + '</sub>·e<sub>' + wj + '</sub> = ' + terminos.join(' + ') + '</div>';
+    h += '<div>= ' + (d > 1 ? partes[0] + ' + ' + parentesis(partes[1]) + ' = ' : '') + '<b>' + fmtExacto(C.M[s.i][s.j]) + '</b></div>';
+  }
+  h += '</div>';
+  return h;
+}
+
+/* ── Montaje ───────────────────────────────────────────────────────────────*/
+var vista = null, nodos = {};
+function redibujar() {
+  var C = calcular();
+  dibujar(vista, C);
+  nodos.panel.innerHTML = textoPanel(C);
+  nodos.pie.textContent = textoPie(est.modo, C.med.k);
+  nodos.modos.forEach(function (m) { m.lab.className = 'op' + (m.modo === est.modo ? ' puesto' : ''); m.radio.checked = m.modo === est.modo; });
+}
+function tablaInicial() { est.tablas[est.modo] = copiaTabla(INICIAL[est.modo]); est.arrastre = null; redibujar(); }
+function reiniciar() { est.modo = 2; est.tablas = { 1: copiaTabla(APERTURA_UNO), 2: copiaTabla(TABLA_INICIAL) }; est.sel = null; est.sobre = null; est.arrastre = null; redibujar(); }
+function montar() {
+  var raiz = document.getElementById('raiz');
+  var barra = document.createElement('div'); barra.className = 'barra';
+  nodos.modos = [];
+  [[1, 'un número por palabra'], [2, 'dos números por palabra']].forEach(function (d) {
+    var lab = document.createElement('label'), r = document.createElement('input');
+    r.type = 'radio'; r.name = 'modo'; r.value = d[0];
+    r.addEventListener('change', function () { if (r.checked) { est.modo = d[0]; est.arrastre = null; est.sobre = null; redibujar(); } });
+    lab.appendChild(r); lab.appendChild(document.createTextNode(d[1])); barra.appendChild(lab);
+    nodos.modos.push({ modo: d[0], lab: lab, radio: r });
+  });
+  var sep = document.createElement('span'); sep.className = 'sep'; barra.appendChild(sep);
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Tabla inicial'; b.addEventListener('click', tablaInicial); barra.appendChild(b);
+  raiz.appendChild(barra);
+
+  var tablero = document.createElement('div'); tablero.className = 'tablero';
+  var cajaD = document.createElement('div'); cajaD.className = 'caja'; cajaD.style.width = (DIAG_W + 34) + 'px';
+  vista = lienzo(DIAG_W, DIAG_H); cajaD.appendChild(vista.el);
+  var ley = document.createElement('div'); ley.className = 'leyenda';
+  ley.innerHTML =
+    '<span class="it">arrastra un punto para moverlo; clic en un punto o en el nombre de un renglón: la palabra; en una celda: el par; ESC suelta</span>' +
+    '<span class="it"><span class="marca" style="background:rgb(71,85,105)"></span>|eᵢ·eⱼ|, calculada; tono contra la mayor del estado</span>' +
+    '<span class="it"><span class="llave rayada"></span>negativa</span>' +
+    '<span class="it"><span class="llave" style="background:rgba(140,90,200,0.55)"></span><span class="llave" style="background:rgba(90,105,120,0.4)"></span>seleccionado y bajo el ratón</span>';
+  cajaD.appendChild(ley);
+  nodos.pie = document.createElement('div'); nodos.pie.className = 'pie'; cajaD.appendChild(nodos.pie);
+  tablero.appendChild(cajaD);
+  var cajaP = document.createElement('div'); cajaP.className = 'caja'; cajaP.style.width = '330px';
+  nodos.panel = document.createElement('div'); nodos.panel.className = 'panel'; cajaP.appendChild(nodos.panel);
+  tablero.appendChild(cajaP);
+  raiz.appendChild(tablero);
+
+  function aLienzo(ev) {
+    var r = vista.el.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * (vista.w / r.width), y: (ev.clientY - r.top) * (vista.h / r.height) };
+  }
+  /* La regla de la 2: el punto más cercano a 6 px, la segunda al doble y a
+     2.5 px aparte; si no, ninguno. */
+  function puntoEn(P) {
+    var E = tabla(), d = ANCLA.puntos.map(function (p) { var q = aPantalla(buscar(p.i, E)); return { i: p.i, d: Math.hypot(P.x - q.x, P.y - q.y) }; })
+                         .sort(function (a, b) { return a.d - b.d; });
+    if (d[0].d > TOL_CAPTURA || d[1].d < 2 * d[0].d || d[1].d - d[0].d < MARGEN_SEPARACION) return null;
+    return d[0].i;
+  }
+  function renglonEn(P) {
+    for (var k = 0; k < V; k++) { var r = ANCLA.renglones[k]; if (P.x >= r.x && P.x < r.x + r.w && P.y >= r.y && P.y < r.y + r.h) return r.i; }
+    return null;
+  }
+  function celdaEn(P) {
+    for (var k = 0; k < ANCLA.celdas.length; k++) { var c = ANCLA.celdas[k]; if (P.x >= c.x && P.x < c.x + c.w && P.y >= c.y && P.y < c.y + c.h) return c; }
+    return null;
+  }
+  function mover(i, P) {
+    var E = tabla(), x = enRejilla((P.x - CX) / ESC);
+    if (est.modo === 1) { if (x === E[i][0]) return; E[i] = [x]; }
+    else { var y = enRejilla((CY - P.y) / ESC); if (x === E[i][0] && y === E[i][1]) return; E[i] = [x, y]; }
+    redibujar();
+  }
+  vista.el.addEventListener('pointerdown', function (ev) {
+    var P = aLienzo(ev), i = puntoEn(P);
+    if (i === null) return;
+    est.arrastre = { i: i, x0: P.x, y0: P.y, movido: false };
+    vista.el.setPointerCapture(ev.pointerId); ev.preventDefault();
+  });
+  vista.el.addEventListener('pointerup', function (ev) {
+    var a = est.arrastre;
+    if (!a) return;
+    est.arrastre = null; vista.el.releasePointerCapture(ev.pointerId);
+    if (!a.movido) est.sel = est.sel && est.sel.tipo === 'palabra' && est.sel.i === a.i ? null : { tipo: 'palabra', i: a.i };
+    redibujar();
+  });
+  vista.el.addEventListener('click', function (ev) {
+    var P = aLienzo(ev);
+    if (puntoEn(P) !== null) return;
+    var r = renglonEn(P);
+    if (r !== null) { est.sel = est.sel && est.sel.tipo === 'palabra' && est.sel.i === r ? null : { tipo: 'palabra', i: r }; redibujar(); return; }
+    var c = celdaEn(P);
+    if (c) { est.sel = est.sel && est.sel.tipo === 'par' && est.sel.i === c.i && est.sel.j === c.j ? null : { tipo: 'par', i: c.i, j: c.j }; redibujar(); }
+  });
+  vista.el.addEventListener('pointermove', function (ev) {
+    var P = aLienzo(ev), a = est.arrastre;
+    if (a) {
+      if (!a.movido && Math.hypot(P.x - a.x0, P.y - a.y0) > UMBRAL_ARRASTRE) { a.movido = true; vista.el.style.cursor = 'grabbing'; }
+      if (a.movido) mover(a.i, P);
+      return;
+    }
+    var i = puntoEn(P), r = i === null ? renglonEn(P) : null, c = i === null && r === null ? celdaEn(P) : null;
+    var s = i !== null ? { tipo: 'punto', i: i } : r !== null ? { tipo: 'renglon', i: r } : c ? { tipo: 'celda', i: c.i, j: c.j } : null;
+    vista.el.style.cursor = i !== null ? 'grab' : s ? 'pointer' : 'default';
+    if (JSON.stringify(s) !== JSON.stringify(est.sobre)) { est.sobre = s; dibujar(vista, calcular()); }
+  });
+  vista.el.addEventListener('pointerleave', function () {
+    if (est.arrastre) return;
+    if (est.sobre) { est.sobre = null; dibujar(vista, calcular()); }
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { est.sel = null; redibujar(); } });
+  redibujar();
+}
+
+function fallar(err) {
+  var caja = document.createElement('div'); caja.id = 'fallo';
+  caja.textContent = 'La página no arrancó y no se dibujó ningún lienzo.\n\n' + err.message;
+  document.getElementById('raiz').appendChild(caja);
+}
+
+/* Las verificaciones corren ANTES de crear ningún lienzo. */
+try {
+  verificar();
+  montar();
+} catch (err) {
+  fallar(err);
+  throw err;
+}
+
+/* Lo que la página expone para poder verificarse desde fuera. */
+window.EXPL = {
+  VERIF: VERIF, ANCLA: ANCLA, CIFRAS: CIFRAS, TABLA_INICIAL: TABLA_INICIAL, APERTURA_UNO: APERTURA_UNO, PALABRAS: PALABRAS,
+  compatibilidades: compatibilidades, medir: medir, textoPie: textoPie,
+  estado: function () { return JSON.parse(JSON.stringify({ modo: est.modo, tablas: est.tablas, sel: est.sel })); },
+  fijar: function (o) {
+    if (o.modo) est.modo = o.modo;
+    if (o.tabla) est.tablas[est.modo] = copiaTabla(o.tabla);
+    if ('sel' in o) est.sel = o.sel;
+    est.sobre = null; est.arrastre = null; redibujar();
+  },
+  contador: function () { return document.querySelector('.cuenta b').textContent; },
+  reiniciar: reiniciar, tablaInicial: tablaInicial, redibujar: redibujar,
+  cajas: function () { return CAJAS.map(function (c) { return { nombre: c.nombre, s: c.s, x: c.x, y: c.y, w: c.w, h: c.h }; }); },
+  puntos: function () { return PUNTOS.map(function (c) { return { nombre: c.nombre, x: c.x, y: c.y, w: c.w, h: c.h }; }); },
+  lienzo: { w: DIAG_W, h: DIAG_H }
+};
+
+})();
+</script>
+</body>
+</html>

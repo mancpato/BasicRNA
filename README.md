@@ -1,6 +1,6 @@
 # BasicRNA
 
-Dieciocho páginas HTML para las primeras clases de redes neuronales: una idea por página.
+Diecinueve páginas HTML para las primeras clases de redes neuronales: una idea por página.
 
 ![La portada: una neurona con su recta separadora, la red 2→4→1 con diecisiete deslizadores, la misma red con una activación distinta por neurona, y la animación de un paso de retropropagación](img/portada.png)
 
@@ -8,13 +8,13 @@ Dieciocho páginas HTML para las primeras clases de redes neuronales: una idea p
 
 Cada página es un solo archivo HTML: se abre con doble clic, sin instalar nada y sin
 conexión. No hay bibliotecas, CDN ni compilación; el dibujo es canvas 2D y la aritmética
-es la nativa de JavaScript. Las dieciocho comprueban sus cuentas antes de dibujar: si una
+es la nativa de JavaScript. Las diecinueve comprueban sus cuentas antes de dibujar: si una
 comprobación falla, la página no crea ningún lienzo y dice por qué.
 
 Para recorrerlas, abre `index.html`, el portal con una miniatura por página. El orden
 importa: cada una deja una pregunta que contesta la siguiente.
 
-## Las dieciocho páginas, en orden
+## Las diecinueve páginas, en orden
 
 1. **`RNA/1-Perceptron.html` — Una neurona: los tres parámetros del perceptrón.** Cada parámetro hace algo que se puede decir en una frase: los dos pesos giran la recta, el sesgo la desplaza.
 2. **`RNA/2-EditParam.html` — Explorador de parámetros, red 2→4→1.** Diecisiete parámetros sobre dos clases que ninguna recta separa, y mover un peso cambia el mapa de un modo que nadie puede anticipar.
@@ -44,7 +44,11 @@ La atención, desde la 14:
 17. **`ATTN/17-Autoatencion.html` — Autoatención.** Pregunta cada momento, con su propia posición girada el mismo ángulo, y la matriz de atención aparece completa. Un paso atrás corre la diagonal: cada momento compara su píxel con el anterior.
 18. **`ATTN/18-VariasCabezas.html` — Varias cabezas.** ¿El primero negro y el último blanco? Una cabeza entrega un número que sube con cualquier píxel negro y no baja de 32 errores; con dos, una mira el primero y suma, la otra el último y resta.
 
-Las páginas van en una carpeta por bloque: `RNA/` (1 a 4), `CNN/` (5 y 6), `RNN/` (7 a 13) y `ATTN/` (desde la 14).
+El transformer, desde la 19:
+
+19. **`TRANSF/19-Embedding.html` — Del símbolo al vector.** Cada palabra es un renglón de una tabla, un punto del plano; buscarla es multiplicar por un one-hot, y el producto punto de dos renglones es su compatibilidad. Con dos números por palabra las 8 encuentran a su pareja; con uno, a lo más 4.
+
+Las páginas van en una carpeta por bloque: `RNA/` (1 a 4), `CNN/` (5 y 6), `RNN/` (7 a 13), `ATTN/` (14 a 18) y `TRANSF/` (desde la 19).
 Todos los documentos van en `doc/`, salvo este `README.md` y `CLAUDE.md`. `doc/Explica.md` documenta el desarrollo de las páginas: las arquitecturas, los datos y las cifras medidas.
 `doc/LazoComoMatriz.md` es apoyo didáctico: la teoría de la página 11, con los vectores y las matrices escritos como arreglos.
 `CLAUDE.md` y, en `doc/`, `DECISIONES.md`, `PROGRESO.md`, `TODO.md`, los `PLAN-*.md` y los `ESPEC-*.md` son del proceso de trabajo.

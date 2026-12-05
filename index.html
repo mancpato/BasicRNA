@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BasicRNA — dieciocho páginas para las primeras clases sobre redes neuronales</title>
-<meta name="description" content="Dieciocho páginas interactivas en el navegador para las primeras clases sobre redes neuronales: redes densas, convolucionales y recurrentes, la celda LSTM, el camino de la señal de error en el tiempo y la atención.">
+<title>BasicRNA — diecinueve páginas para las primeras clases sobre redes neuronales</title>
+<meta name="description" content="Diecinueve páginas interactivas en el navegador para las primeras clases sobre redes neuronales: redes densas, convolucionales y recurrentes, la celda LSTM, el camino de la señal de error en el tiempo, la atención y el transformer.">
 <style>
   /* La paleta y la tipografía son las de las páginas, para que el portal
      se sienta parte del conjunto y no una carátula pegada encima. */
@@ -72,9 +72,9 @@
 
   <h1>BasicRNA</h1>
   <p class="entrada">
-    Dieciocho páginas sueltas para las primeras clases sobre redes neuronales, una
+    Diecinueve páginas sueltas para las primeras clases sobre redes neuronales, una
     idea por página: de una neurona a la red densa, la convolucional, la
-    recurrente, la celda LSTM y la atención. Cada una es un archivo HTML único, sin
+    recurrente, la celda LSTM, la atención y el transformer. Cada una es un archivo HTML único, sin
     dependencias y sin instalación: se abre y dibuja. <strong>Aquí no se
     configura nada</strong> —los hiperparámetros llegan después, con TalleRNA—:
     en unas el alumno mueve los parámetros a mano y ve qué le pasa a la
@@ -351,6 +351,21 @@
           la salida combina lo que consulta cada una.
         </p>
         <span class="archivo">ATTN/18-VariasCabezas.html</span>
+      </div>
+    </a>
+
+    <a class="tarjeta" href="TRANSF/19-Embedding.html">
+      <img src="img/19-Embedding.png"
+           alt="El plano de la tabla con un punto por palabra (vaca, oso, gato, pato, melón, coco, uva, fresa), cada pareja en su esquina; a la derecha, la matriz de compatibilidades de 8 por 8 en gris, con los negativos rayados.">
+      <div class="cuerpo">
+        <h2>Del símbolo al vector</h2>
+        <p>
+          Cada palabra es un renglón de una tabla, un punto del plano, y
+          buscarla es multiplicar por un vector de ceros con un 1. El producto
+          punto de dos renglones es su compatibilidad. Con dos números por
+          palabra las 8 encuentran a su pareja; con uno, a lo más 4.
+        </p>
+        <span class="archivo">TRANSF/19-Embedding.html</span>
       </div>
     </a>
 
